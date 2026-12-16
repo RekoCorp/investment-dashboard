@@ -653,7 +653,7 @@ def statcan(vecteur: int, periodes: int = 400, **_) -> pd.Series:
     return _clean(pd.Series({p["refPer"]: p["value"] for p in pts}))
 
 
-def estat_japon(region: str = "全国", feuille: str = "A00101", debut: str = "2000-01-01", **_) -> pd.Series:
+def estat_japon(region: str = "全国", feuille: str = "A00101", mesure: str = "glissement", debut: str = "2000-01-01", **_) -> pd.Series:
     """Bureau des statistiques du Japon (e-Stat) : indice des prix «総合 » (ensemble), séries longues officielles, mensuel.
     L'identifiant du fichier est relu à chaque fois sur la page de liste, au cas où il changerait."""
     liste = ("https://www.e-stat.go.jp/stat-search/files?tstat=000001243876&toukei=00200573&cycle=0"
@@ -672,17 +672,38 @@ def estat_japon(region: str = "全国", feuille: str = "A00101", debut: str = "2
         raise SourceError(f"e-Stat : la feuille {feuille} ne concerne pas « {region} »")
     ligne_annees = next(i for i in range(len(df)) if texte.iloc[i].str.fullmatch(r"\d{4}年").sum() > 10)
     annees = {j: int(v[:4]) for j, v in texte.iloc[ligne_annees].items() if re.fullmatch(r"\d{4}年", v)}
-    out, vus = {}, set()
-    for i in range(ligne_annees + 1, len(df)):
+    blocs, courant = [], {}
+    for i in range(ligne_annees + 1, len(df)):         # la feuille empile plusieurs tableaux de 12 mois
         m = next((re.fullmatch(r"(\d{1,2})月", v) for v in texte.iloc[i] if re.fullmatch(r"\d{1,2}月", v)), None)
-        if not m or m.group(1) in vus:
-            if m:
-                break                       # le premier bloc de 12 mois est celui de l'indice ; la suite = autres tableaux
+        if not m:
             continue
-        vus.add(m.group(1))
+        if int(m.group(1)) == 1 and courant:
+            blocs.append(courant); courant = {}
         for j, an in annees.items():
-            out[pd.Timestamp(an, int(m.group(1)), 1)] = df.iat[i, j]
-    s = _clean(pd.Series(out))
+            courant[pd.Timestamp(an, int(m.group(1)), 1)] = df.iat[i, j]
+    if courant:
+        blocs.append(courant)
+    series = []
+    for bl in blocs:
+        try:
+            series.append(_clean(pd.Series(bl)))
+        except SourceError:
+            pass
+    if not series:
+        raise SourceError("e-Stat : aucun tableau mensuel lisible")
+    indice = series[0]
+    if mesure == "indice":
+        s = indice
+    else:
+        # la variation sur un an officielle (calculée sur l'indice non arrondi) est le tableau qui colle au glissement de l'indice
+        approx = (indice / indice.shift(12) - 1).dropna() * 100
+        def ecart(x):
+            j = pd.concat([x, approx], axis=1, join="inner").dropna().tail(60)
+            return float((j.iloc[:, 0] - j.iloc[:, 1]).abs().median()) if len(j) >= 24 else 9e9
+        cand = sorted(series[1:], key=ecart)
+        if not cand or ecart(cand[0]) > 0.15:
+            raise SourceError("e-Stat : variation sur un an officielle introuvable dans le fichier")
+        s = cand[0]
     return s[s.index >= pd.Timestamp(debut)]
 
 

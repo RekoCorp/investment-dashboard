@@ -635,15 +635,20 @@ def test_estat_japon_lit_le_bloc_des_indices(monkeypatch, tmp_path):
         g.iat[10 + m, 0] = f"{m + 1}月"
         for j in range(11):
             g.iat[10 + m, j + 1] = 100 + j + m / 12 if not (j == 10 and m > 9) else None   # 2025 : jusqu'en octobre
-    for m in range(3):
-        g.iat[24 + m, 0] = f"{m + 1}月"; g.iat[24 + m, 1] = 999.0                           # autre tableau, à ignorer
+    g = pd.concat([g, pd.DataFrame([[None] * 13 for _ in range(14)], dtype=object)], ignore_index=True)
+    for m in range(12):                                                                     # 2e tableau : variation officielle sur un an
+        g.iat[24 + m, 0] = f"{m + 1}月"
+        for j in range(1, 11):
+            g.iat[24 + m, j + 1] = round((100 + j + m / 12) / (100 + j - 1 + m / 12) * 100 - 100, 1) + 0.04 if not (j == 10 and m > 9) else None
     buf = _io.BytesIO()
     with pd.ExcelWriter(buf) as w:
         g.to_excel(w, sheet_name="A00101", header=False, index=False)
     page = '<a href="/stat-search/file-download?statInfId=000040482748&amp;fileKind=0">'
     monkeypatch.setattr(S, "_get", lambda url, **k: _Rep(page) if "files?" in url else _Rep(contenu=buf.getvalue()))
-    s = S.estat_japon(debut="2015-01-01")
-    assert s.index[-1] == pd.Timestamp("2025-10-01") and 999.0 not in s.values and len(s) == 10 * 12 + 10
+    s = S.estat_japon(mesure="indice", debut="2015-01-01")
+    assert s.index[-1] == pd.Timestamp("2025-10-01") and len(s) == 10 * 12 + 10
+    v = S.estat_japon(debut="2015-01-01")                                                  # la variation officielle, pas un recalcul
+    assert v.index[-1] == pd.Timestamp("2025-10-01") and round(v.iloc[-1] * 100) % 10 == 4
 
 
 def test_historique_complete_une_source_courte(monkeypatch):
