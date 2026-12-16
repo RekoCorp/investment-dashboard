@@ -394,7 +394,8 @@ def test_disposition_identique_pour_tous_les_pays():
     fr = next(z for z in pays if z["cle"] == "fr")
     bm = next(g for g in fr["graphiques"] if g["id"] == "fr_bigmac")
     assert not bm.get("absent") and "dollar" in bm["titre"]                         # zone euro : l'euro face au dollar
-    assert not [g for z in pays for g in z["graphiques"] if g.get("absent") and z["cle"] != "cn"]   # fiches complètes
+    retires = {"jp_immo"}                                                    # retiré volontairement : source gratuite trop en retard
+    assert not [g for z in pays for g in z["graphiques"] if g.get("absent") and z["cle"] != "cn" and g["id"] not in retires]   # fiches complètes
 
 
 def test_source_en_retard_cede_la_place(monkeypatch):
