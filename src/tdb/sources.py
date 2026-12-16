@@ -525,6 +525,24 @@ def bls(serie: str, debut: str = "2000-01-01", **_) -> pd.Series:
     return _clean(pd.Series(out))
 
 
+# --- Réserve fédérale de New York : taux des fonds fédéraux, quotidien, officiel, sans clé ------------------
+def nyfed(debut: str = "2000-01-01", **_) -> pd.Series:
+    """Milieu de la fourchette cible de la Fed (taux effectif à défaut), chaque jour ouvré."""
+    fin = pd.Timestamp.now("UTC").strftime("%Y-%m-%d")
+    r = _get("https://markets.newyorkfed.org/api/rates/unsecured/effr/search.json",
+             params={"startDate": max(debut[:10], "2000-07-03"), "endDate": fin})
+    try:
+        out = {}
+        for o in r.json()["refRates"]:
+            a, b = o.get("targetRateFrom"), o.get("targetRateTo")
+            v = (float(a) + float(b)) / 2 if a is not None and b is not None else o.get("percentRate")
+            if v is not None:
+                out[pd.Timestamp(o["effectiveDate"])] = float(v)
+    except (KeyError, ValueError, TypeError) as e:
+        raise SourceError(f"Fed de New York : format inattendu ({str(e)[:80]})")
+    return _clean(pd.Series(out))
+
+
 # --- NBER : dates officielles des récessions américaines (liste courte, mise à jour à la main) ---------------
 def nber(recessions: list, debut: str = "2000-01-01", **_) -> pd.Series:
     """1 pendant une récession (du mois suivant le pic jusqu'au creux inclus, convention du NBER), 0 sinon."""
@@ -543,7 +561,7 @@ def bis_eer(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
         return _bis_csv("WS_EER", f"M.N.B.{pays}", debut)
 
 
-SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer}
+SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed}
 
 
 def libelle(src: dict) -> str:
@@ -569,4 +587,5 @@ def libelle(src: dict) -> str:
         "bls": "BLS (statistiques du travail)",
         "nber": "NBER (dates officielles)",
         "bis_eer": "BRI (change effectif)",
+        "nyfed": "Fed de New York (officiel)",
     }.get(t, t)

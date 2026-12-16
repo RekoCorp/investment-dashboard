@@ -549,3 +549,22 @@ def test_pic_isole_signale_vraie_secousse_non():
     pic = pd.Series(base, idx); pic.iloc[150] *= 1.5                      # +50 % un seul jour : erreur de donnée
     assert controles.sauts(krach, "bourses", 6) == []
     assert len(controles.sauts(pic, "bourses", 6)) == 1
+
+
+def test_nyfed_milieu_de_fourchette(monkeypatch):
+    from tdb import sources as S
+    js = {"refRates": [{"effectiveDate": "2026-12-15", "percentRate": 4.14, "targetRateFrom": 4.0, "targetRateTo": 4.25},
+                       {"effectiveDate": "2026-12-08", "percentRate": 3.89, "targetRateFrom": 3.75, "targetRateTo": 4.0}]}
+    class R:
+        def json(self):
+            return js
+    monkeypatch.setattr(S, "_get", lambda *a, **k: R())
+    s = S.nyfed(debut="2026-12-01")
+    assert s.index[-1] == pd.Timestamp("2026-12-15") and s.iloc[-1] == 4.125 and s.iloc[0] == 3.875
+
+
+def test_taux_fed_soumis_a_la_fraicheur():
+    from tdb import donnees
+    cfg = donnees.charger_config()
+    fed = cfg["series"]["cycle_us"]["fed"] if "cycle_us" in cfg["series"] else next(g["fed"] for g in cfg["series"].values() if isinstance(g, dict) and "fed" in g)
+    assert fed["sources"][0]["type"] == "nyfed" and "escalier" not in fed    # un taux figé ne doit plus passer pour frais
