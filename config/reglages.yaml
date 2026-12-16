@@ -13,7 +13,7 @@ boussole:
   duration_obligations: 8  # pour reconstituer un indice d'obligations à 10 ans à partir du taux
 
 controles:
-  fraicheur_jours: {D: 7, M: 100, Q: 300, S: 240, A: 850}   # au-delà : pastille orange
+  fraicheur_jours: {D: 7, M: 85, Q: 300, S: 240, A: 850}   # au-delà : pastille orange
   masquer_apres_jours: {D: 10, M: 150, Q: 330, S: 270, A: 900}   # au-delà : série jugée arrêtée, retirée des graphiques
   saisie_manuelle_jours: 120                                      # au-delà : la saisie manuelle n'est plus affichée
   saut_sigma: 6                             # variation anormale : plus de 6 fois la variation habituelle

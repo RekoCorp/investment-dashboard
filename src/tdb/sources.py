@@ -6,6 +6,7 @@ Si une source change de format, c'est ici qu'on répare : une fonction par sourc
 from __future__ import annotations
 
 import io
+import re
 import time
 
 import pandas as pd
@@ -543,6 +544,148 @@ def nyfed(debut: str = "2000-01-01", **_) -> pd.Series:
     return _clean(pd.Series(out))
 
 
+# =====================================================================================================
+# Sources officielles nationales, publiées plus vite que les bases internationales (OCDE, FMI)
+# =====================================================================================================
+def _csv_lignes(r) -> list[str]:
+    return r.content.decode("utf-8-sig", "replace").replace("\r", "").splitlines()
+
+
+def mof_japon(echeance: str = "10Y", debut: str = "2000-01-01", **_) -> pd.Series:
+    """Ministère des Finances du Japon : taux des emprunts d'État, chaque jour (historique depuis 1974 + mois en cours)."""
+    base = "https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/"
+    morceaux = []
+    for f in ("historical/jgbcme_all.csv", "jgbcme.csv"):
+        try:
+            df = pd.read_csv(io.StringIO("\n".join(_csv_lignes(_get(base + f, lent=True))[1:])), na_values=["-"])
+            df = df[pd.to_datetime(df["Date"], format="%Y/%m/%d", errors="coerce").notna()]
+            morceaux.append(pd.Series(df[echeance].values, index=pd.to_datetime(df["Date"], format="%Y/%m/%d")))
+        except (SourceError, KeyError, ValueError) as e:
+            if f == "jgbcme.csv" and morceaux:
+                continue                    # le mois en cours peut manquer en tout début de mois
+            raise SourceError(f"MoF Japon {f} : {str(e)[:120]}")
+    s = _clean(pd.concat(morceaux))
+    return s[s.index >= pd.Timestamp(debut)]
+
+
+def bundesbank(cle: str, flux: str = "BBSIS", debut: str = "2000-01-01", **_) -> pd.Series:
+    """Bundesbank (API SDMX publique) : ex. taux allemand à 10 ans, chaque jour."""
+    r = _get(f"https://api.statistiken.bundesbank.de/rest/data/{flux}/{cle}",
+             params={"format": "csv", "lang": "en", "startPeriod": debut[:10]}, lent=True)
+    out = {}
+    for l in _csv_lignes(r):
+        c = l.split(",")
+        if len(c) >= 2 and re.fullmatch(r"\d{4}-\d{2}(-\d{2})?", c[0].strip('"')):
+            out[c[0].strip('"')] = c[1]                       # « . » = pas de valeur (week-end) : écarté par _clean
+    return _clean(pd.Series(out))
+
+
+def banque_canada(serie: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    """Banque du Canada (API Valet) : ex. rendement de l'obligation de référence à 10 ans, chaque jour."""
+    js = _get(f"https://www.bankofcanada.ca/valet/observations/{serie}/json", params={"start_date": debut[:10]}, lent=True).json()
+    try:
+        return _clean(pd.Series({o["d"]: (o.get(serie) or {}).get("v") for o in js["observations"]}))
+    except (KeyError, TypeError) as e:
+        raise SourceError(f"Banque du Canada {serie} : format inattendu ({e})")
+
+
+def rba(table: str, serie: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    """Banque de réserve d'Australie : tableaux statistiques CSV (ex. F2, taux d'État chaque jour)."""
+    lignes = _csv_lignes(_get(f"https://www.rba.gov.au/statistics/tables/csv/{table}-data.csv", lent=True))
+    ids = next((l.split(",") for l in lignes if l.startswith("Series ID")), None)
+    if not ids or serie not in ids:
+        raise SourceError(f"RBA {table} : série {serie} introuvable")
+    j, out = ids.index(serie), {}
+    for l in lignes:
+        c = l.split(",")
+        d = pd.to_datetime(c[0], format="%d-%b-%Y", errors="coerce")
+        if pd.notna(d) and len(c) > j:
+            out[d] = c[j]
+    s = _clean(pd.Series(out))
+    return s[s.index >= pd.Timestamp(debut)]
+
+
+def banque_angleterre(serie: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    """Banque d'Angleterre (base IADB) : ex. IUDMNPY, rendement au pair des emprunts d'État à 10 ans, chaque jour."""
+    r = _get("https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp", lent=True,
+             params={"csv.x": "yes", "Datefrom": pd.Timestamp(debut).strftime("%d/%b/%Y"), "Dateto": "now", "SeriesCodes": serie,
+                     "CSVF": "TN", "UsingCodes": "Y", "VPD": "Y", "VFD": "N"})
+    try:
+        df = pd.read_csv(io.StringIO(r.text))
+        return _clean(pd.Series(df[serie].values, index=pd.to_datetime(df["DATE"], format="%d %b %Y")))
+    except (KeyError, ValueError) as e:
+        raise SourceError(f"Banque d'Angleterre {serie} : format inattendu ({str(e)[:80]})")
+
+
+def ons(cdid: str, jeu: str, chemin: str = "economy/inflationandpriceindices", debut: str = "2000-01-01", **_) -> pd.Series:
+    """Office national des statistiques britannique : ex. D7G7, inflation annuelle (IPC), publiée le jour même."""
+    js = _get(f"https://www.ons.gov.uk/{chemin}/timeseries/{cdid.lower()}/{jeu.lower()}/data").json()
+    try:
+        s = _clean(pd.Series({pd.to_datetime(o["date"], format="%Y %b"): o["value"] for o in js["months"]}))
+    except (KeyError, ValueError) as e:
+        raise SourceError(f"ONS {cdid} : format inattendu ({str(e)[:80]})")
+    return s[s.index >= pd.Timestamp(debut)]
+
+
+def abs_aus(flux: str, cle: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    """Bureau australien des statistiques (API SDMX) : ex. inflation mensuelle sur un an."""
+    r = _get(f"https://data.api.abs.gov.au/rest/data/{flux}/{cle}", params={"startPeriod": debut[:7], "format": "csvfile"}, lent=True)
+    df = pd.read_csv(io.StringIO(r.text))
+    if "TIME_PERIOD" not in df or "OBS_VALUE" not in df:
+        raise SourceError(f"ABS {flux} : format inattendu")
+    return _clean(pd.Series(df["OBS_VALUE"].values, index=[_period_to_date(p) for p in df["TIME_PERIOD"]]))
+
+
+def statcan(vecteur: int, periodes: int = 400, **_) -> pd.Series:
+    """Statistique Canada (service web WDS) : ex. vecteur 41690973, indice des prix à la consommation."""
+    site = _site("https://www150.statcan.gc.ca")
+    if _echecs_site.get(site, 0) >= SEUIL_DISJONCTEUR:
+        raise SourceError(f"{site} : ne répond pas pendant cette mise à jour (ignoré)")
+    try:
+        r = requests.post("https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorsAndLatestNPeriods",
+                          json=[{"vectorId": int(vecteur), "latestN": int(periodes)}], headers=HEADERS, timeout=(10, 120))
+        pts = r.json()[0]["object"]["vectorDataPoint"]
+    except (requests.Timeout, requests.ConnectionError) as e:
+        _echecs_site[site] = _echecs_site.get(site, 0) + 1
+        raise SourceError(f"Statistique Canada : {str(e)[:120]}")
+    except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as e:
+        raise SourceError(f"Statistique Canada {vecteur} : {str(e)[:120]}")
+    return _clean(pd.Series({p["refPer"]: p["value"] for p in pts}))
+
+
+def estat_japon(region: str = "全国", feuille: str = "A00101", debut: str = "2000-01-01", **_) -> pd.Series:
+    """Bureau des statistiques du Japon (e-Stat) : indice des prix «総合 » (ensemble), séries longues officielles, mensuel.
+    L'identifiant du fichier est relu à chaque fois sur la page de liste, au cas où il changerait."""
+    liste = ("https://www.e-stat.go.jp/stat-search/files?tstat=000001243876&toukei=00200573&cycle=0"
+             "&tclass1=000001243880&tclass2=000001243882&layout=datalist&page=1&tclass3val=0")
+    page = _get(liste, lent=True).text
+    ids = re.findall(r"statInfId=(\d+)&(?:amp;)?fileKind=0", page)
+    if not ids:
+        raise SourceError("e-Stat : liste des fichiers illisible")
+    r = _get("https://www.e-stat.go.jp/stat-search/file-download", params={"statInfId": ids[0], "fileKind": 0}, lent=True)
+    try:
+        df = pd.read_excel(io.BytesIO(r.content), sheet_name=feuille, header=None)
+    except Exception as e:
+        raise SourceError(f"e-Stat : fichier illisible ({str(e)[:100]})")
+    texte = df.map(lambda v: "" if pd.isna(v) else str(v).strip())
+    if not texte.apply(lambda c: c.str.contains(region)).any().any():
+        raise SourceError(f"e-Stat : la feuille {feuille} ne concerne pas « {region} »")
+    ligne_annees = next(i for i in range(len(df)) if texte.iloc[i].str.fullmatch(r"\d{4}年").sum() > 10)
+    annees = {j: int(v[:4]) for j, v in texte.iloc[ligne_annees].items() if re.fullmatch(r"\d{4}年", v)}
+    out, vus = {}, set()
+    for i in range(ligne_annees + 1, len(df)):
+        m = next((re.fullmatch(r"(\d{1,2})月", v) for v in texte.iloc[i] if re.fullmatch(r"\d{1,2}月", v)), None)
+        if not m or m.group(1) in vus:
+            if m:
+                break                       # le premier bloc de 12 mois est celui de l'indice ; la suite = autres tableaux
+            continue
+        vus.add(m.group(1))
+        for j, an in annees.items():
+            out[pd.Timestamp(an, int(m.group(1)), 1)] = df.iat[i, j]
+    s = _clean(pd.Series(out))
+    return s[s.index >= pd.Timestamp(debut)]
+
+
 # --- NBER : dates officielles des récessions américaines (liste courte, mise à jour à la main) ---------------
 def nber(recessions: list, debut: str = "2000-01-01", **_) -> pd.Series:
     """1 pendant une récession (du mois suivant le pic jusqu'au creux inclus, convention du NBER), 0 sinon."""
@@ -561,7 +704,7 @@ def bis_eer(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
         return _bis_csv("WS_EER", f"M.N.B.{pays}", debut)
 
 
-SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed}
+SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon}
 
 
 def libelle(src: dict) -> str:
@@ -588,4 +731,13 @@ def libelle(src: dict) -> str:
         "nber": "NBER (dates officielles)",
         "bis_eer": "BRI (change effectif)",
         "nyfed": "Fed de New York (officiel)",
+        "mof_japon": "Ministère des Finances du Japon (officiel)",
+        "bundesbank": "Bundesbank (officiel)",
+        "banque_canada": "Banque du Canada (officiel)",
+        "rba": "Banque de réserve d'Australie (officiel)",
+        "banque_angleterre": "Banque d'Angleterre (officiel)",
+        "ons": "ONS britannique (officiel)",
+        "abs_aus": "Bureau australien des statistiques (officiel)",
+        "statcan": "Statistique Canada (officiel)",
+        "estat_japon": "Bureau des statistiques du Japon (officiel)",
     }.get(t, t)

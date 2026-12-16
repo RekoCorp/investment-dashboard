@@ -2,7 +2,10 @@ name: Mise à jour du tableau de bord
 
 on:
   schedule:
-    - cron: "17 6 * * *"   # chaque jour à 6 h 17 UTC (après la clôture américaine et les publications de la BCE)
+    # trois fois par jour, pour coller aux publications officielles (heures UTC) :
+    - cron: "17 6 * * *"    # Asie fermée (Tokyo, Sydney), taux japonais du jour, clôture américaine de la veille
+    - cron: "47 13 * * *"   # après les chiffres américains de 13 h 30 (inflation, emploi) et ceux de l'Europe du matin
+    - cron: "17 22 * * *"   # après la clôture de Wall Street et les taux du Trésor américain du jour
   workflow_dispatch:         # bouton « Run workflow » pour lancer à la main
   push:
     branches: [main]

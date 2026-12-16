@@ -568,3 +568,90 @@ def test_taux_fed_soumis_a_la_fraicheur():
     cfg = donnees.charger_config()
     fed = cfg["series"]["cycle_us"]["fed"] if "cycle_us" in cfg["series"] else next(g["fed"] for g in cfg["series"].values() if isinstance(g, dict) and "fed" in g)
     assert fed["sources"][0]["type"] == "nyfed" and "escalier" not in fed    # un taux figé ne doit plus passer pour frais
+
+
+class _Rep:
+    def __init__(self, texte="", js=None, contenu=None):
+        self.text, self._js = texte, js
+        self.content = contenu if contenu is not None else texte.encode("utf-8")
+    def json(self):
+        return self._js
+
+
+def test_mof_japon_format_reel(monkeypatch):
+    from tdb import sources as S
+    hist = "Interest Rate,,(Unit : %)\nDate,1Y,10Y\n1974/9/24,10.3,-\n2026/11/30,1.68,2.71\n"
+    mois = "Interest Rate (December 2026),,(Unit : %)\nDate,1Y,10Y\n2026/12/15,1.72,2.621\n,,\n\"If you cannot download...\",,\n"
+    monkeypatch.setattr(S, "_get", lambda url, **k: _Rep(hist if "historical" in url else mois))
+    s = S.mof_japon(debut="2020-01-01")
+    assert list(s.round(3)) == [2.71, 2.621] and s.index[-1] == pd.Timestamp("2026-12-15")
+
+
+def test_bundesbank_ignore_metadonnees_et_week_ends(monkeypatch):
+    from tdb import sources as S
+    txt = '\ufeff"",BBSIS.X,BBSIS.X_FLAGS\nunit,Prozent,\nlast update,2026-12-16 12:10:12,\n2026-12-12,.,No value available\n2026-12-14,3.18,\n2026-12-16,3.17,\n'
+    monkeypatch.setattr(S, "_get", lambda *a, **k: _Rep(txt))
+    s = S.bundesbank("X")
+    assert list(s) == [3.18, 3.17]
+
+
+def test_rba_trouve_la_bonne_colonne(monkeypatch):
+    from tdb import sources as S
+    txt = "\ufeffF2 CAPITAL MARKET YIELDS\nTitle,a,b\nSeries ID,FCMYGBAG2D,FCMYGBAG10D\n20-May-2013,,3.229\n09-Dec-2026,4.545,4.762\n\n"
+    monkeypatch.setattr(S, "_get", lambda *a, **k: _Rep(txt))
+    s = S.rba("f2", "FCMYGBAG10D")
+    assert s.iloc[-1] == 4.762 and s.index[0] == pd.Timestamp("2013-05-20")
+
+
+def test_banque_angleterre_et_ons(monkeypatch):
+    from tdb import sources as S
+    monkeypatch.setattr(S, "_get", lambda url, **k: _Rep("DATE,IUDMNPY\n11 Dec 2026,4.9878\n14 Dec 2026,4.9753\n") if "bankofengland" in url
+                        else _Rep(js={"months": [{"date": "2026 OCT", "value": "3.4"}, {"date": "2026 NOV", "value": "3.6"}]}))
+    assert S.banque_angleterre("IUDMNPY").index[-1] == pd.Timestamp("2026-12-14")
+    s = S.ons("D7G7", "MM23")
+    assert s.index[-1] == pd.Timestamp("2026-11-01") and s.iloc[-1] == 3.6
+
+
+def test_abs_mensuel(monkeypatch):
+    from tdb import sources as S
+    txt = ("DATAFLOW,MEASURE,INDEX,TSEST,REGION,FREQ,TIME_PERIOD,OBS_VALUE\nABS:CPI(2.0.0),3,10001,10,50,M,2026-10,4.9\n"
+           "ABS:CPI(2.0.0),3,10001,10,50,M,2026-09,4.3\n")
+    monkeypatch.setattr(S, "_get", lambda *a, **k: _Rep(txt))
+    s = S.abs_aus("ABS,CPI,2.0.0", "3.10001.10.50.M")
+    assert s.index[-1] == pd.Timestamp("2026-10-01") and s.iloc[-1] == 4.9
+
+
+def test_estat_japon_lit_le_bloc_des_indices(monkeypatch, tmp_path):
+    from tdb import sources as S
+    import io as _io
+    g = pd.DataFrame([[None] * 12 for _ in range(30)], dtype=object)
+    g.iat[5, 7] = "全国　　"; g.iat[6, 7] = "001 0001：総合"
+    for j, an in enumerate(range(2015, 2027)):
+        if j + 1 < 12:
+            g.iat[9, j + 1] = f"{an}年"
+    g = g.reindex(columns=range(13))
+    for m in range(12):
+        g.iat[10 + m, 0] = f"{m + 1}月"
+        for j in range(11):
+            g.iat[10 + m, j + 1] = 100 + j + m / 12 if not (j == 10 and m > 9) else None   # 2025 : jusqu'en octobre
+    for m in range(3):
+        g.iat[24 + m, 0] = f"{m + 1}月"; g.iat[24 + m, 1] = 999.0                           # autre tableau, à ignorer
+    buf = _io.BytesIO()
+    with pd.ExcelWriter(buf) as w:
+        g.to_excel(w, sheet_name="A00101", header=False, index=False)
+    page = '<a href="/stat-search/file-download?statInfId=000040482748&amp;fileKind=0">'
+    monkeypatch.setattr(S, "_get", lambda url, **k: _Rep(page) if "files?" in url else _Rep(contenu=buf.getvalue()))
+    s = S.estat_japon(debut="2015-01-01")
+    assert s.index[-1] == pd.Timestamp("2025-10-01") and 999.0 not in s.values and len(s) == 10 * 12 + 10
+
+
+def test_historique_complete_une_source_courte(monkeypatch):
+    from tdb import donnees, sources as S
+    recent = pd.Series([4.0, 4.1], index=pd.to_datetime(["2013-05-20", "2026-12-09"]))
+    vieux = pd.Series([5.0, 4.5, 3.9], index=pd.to_datetime(["2000-01-01", "2013-04-01", "2013-05-01"]))
+    monkeypatch.setitem(S.SOURCES, "rapide", lambda **k: recent)
+    monkeypatch.setitem(S.SOURCES, "ancienne", lambda **k: vieux)
+    monkeypatch.setattr(donnees, "sauver", lambda *a: None)
+    s, etat = donnees.recuperer_serie("taux10", "xx", {"frequence": "D", "sources": [{"type": "rapide"}], "historique": {"type": "ancienne"}},
+                                      "2000-01-01", 0.05)
+    assert list(s) == [5.0, 4.5, 3.9, 4.0, 4.1] and s.index.is_monotonic_increasing

@@ -115,6 +115,18 @@ def recuperer_serie(groupe: str, cle: str, defn: dict, debut: str, tolerance: fl
         etat["secours"] = i > 0
         if etat["secours"]:
             etat["messages"].append("source principale indisponible, source de secours utilisée")
+        h = defn.get("historique")
+        if h and len(s) and S.SOURCES.get(h.get("type")):
+            # source récente et rapide, mais courte : on la complète vers le passé avec une série plus ancienne
+            try:
+                hp = {k: v for k, v in h.items() if k not in ("type", "echelle", "glissement_annuel")}
+                ancien = _appliquer(h, S.SOURCES[h["type"]](debut=debut, **hp))
+                ancien = ancien[ancien.index < s.index[0]]
+                if len(ancien):
+                    s = pd.concat([ancien, s])
+                    etat["infos"].append(f"avant le {s.index[len(ancien)]:%d/%m/%Y} : historique {S.libelle(h)}")
+            except Exception as e:
+                etat["infos"].append(f"historique {S.libelle(h)} : échec ({str(e)[:120]})")
         if len(resultats) >= 2 and _oui(defn.get("recoupement")):
             e = _ecart_median(resultats[0][2], resultats[1][2])
             etat["recoupement"] = {"avec": S.libelle(resultats[1][1]), "ecart": e}
