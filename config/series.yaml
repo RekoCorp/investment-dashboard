@@ -79,7 +79,7 @@ changes:
 # Indices boursiers en monnaie locale (cours, hors dividendes : les indices avec dividendes sont sous licence).
 bourses:
   jp: {nom: Nikkei 225, frequence: D, recoupement: oui, sources: [{type: yahoo, ticker: ^N225}, {type: fred, id: NIKKEI225}, {type: stooq, symbole: "^nkx"}]}
-  cn: {nom: CSI 300, frequence: D, sources: [{type: yahoo, ticker: 000300.SS}]}
+  cn: {nom: Shanghai Composite, frequence: D, sources: [{type: yahoo, ticker: 000001.SS}]}   # Yahoo ne fournit plus l'historique du CSI 300
   kr: {nom: KOSPI, frequence: D, sources: [{type: yahoo, ticker: ^KS11}, {type: stooq, symbole: "^kospi"}]}
   au: {nom: ASX 200, frequence: D, sources: [{type: yahoo, ticker: ^AXJO}]}
   in: {nom: Nifty 50, frequence: D, sources: [{type: yahoo, ticker: ^NSEI}]}

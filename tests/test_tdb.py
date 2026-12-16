@@ -431,7 +431,7 @@ def test_donnees_non_fiables_supprimees():
     assert not [x for x in srcs if x[2]["type"] == "imf" and x[2].get("flux") == "MFS_IR"]     # taux FMI d'échéance inconnue
     assert "vn" not in S["bourses"]                                                              # ETF à la place du VN-Index
     assert not [x for x in srcs if x[2].get("ticker") in ("^STOXX", "^BSESN")]                   # autres indices en secours
-    assert not [x for x in srcs if x[2].get("ticker") == "000001.SS"]                            # autre indice que le CSI 300
+    assert not [k for k, d in S["bourses"].items() if len({s.get("ticker") for s in d["sources"] if s["type"] == "yahoo"}) > 1]   # jamais deux indices différents
     assert not [x for x in srcs if x[2].get("id") == "PCOPPUSDM"]                                # FRED : copie FMI arrêtée en 2025
 
 

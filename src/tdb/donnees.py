@@ -138,6 +138,8 @@ def recuperer_etf(poche: dict, debut: str) -> tuple[pd.Series | None, dict]:
             "messages": [], "source": None, "secours": False, "cache": False}
     try:
         s, devise, ticker = S.yahoo_etf(poche["isin"], poche.get("ticker"), debut)
+        if poche.get("debut_cotation"):   # un code de cotation réutilisé peut porter l'historique d'un autre produit
+            s = s[s.index >= pd.Timestamp(str(poche["debut_cotation"]))]
         etat["source"] = f"Yahoo {ticker} ({devise})"
         etat["devise"] = devise
         sauver("etf", cle, s)

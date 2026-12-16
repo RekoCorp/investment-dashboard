@@ -95,4 +95,6 @@ Trois exécutions réelles ont permis de corriger ce que les tests simulés ne p
 | Alertes « variation inhabituelle » sur de vrais mouvements de marché | seuls les pics isolés, annulés le lendemain, sont signalés |
 | Un pays sans historique commun suffisant faisait planter la construction de la page | pas de boussole plutôt qu'un plantage ; l'audit est écrit avant la page |
 
+Corrigés ensuite grâce aux valeurs réelles : WNRG introuvable par son ISIN (code Euronext Amsterdam WNRG.AS, historique coupé avant le lancement de l'ETF en 2016) ; ETC or trouvé sous un code hors bourse à l'historique court (code IGLN.L, Londres, depuis 2011) ; Yahoo ne renvoie plus qu'un seul point pour le CSI 300 (Chine) : remplacé par l'indice composite de Shanghai.
+
 Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 2024 : pas de boussole indonésienne) et l'immobilier japonais (dernière donnée 4e trimestre 2025, publiée avec 14 mois de retard).
