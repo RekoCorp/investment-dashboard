@@ -79,3 +79,20 @@ Règle : une donnée qui n'est pas officielle, pas vérifiable ou pas tenue à j
 ## 6. Vérifier pour de vrai
 
 À chaque mise à jour, GitHub affiche la **matrice d'audit réelle** (pays × indicateur, pastille et date de la dernière donnée, ↺ si un secours a servi) sur la page de l'exécution : onglet *Actions*, puis la dernière exécution, section *Summary*. Elle est aussi enregistrée dans `data/audit.md`. En local : `python -m tdb diagnostic`.
+
+## 7. Premier vrai lancement sur GitHub (16 décembre 2026)
+
+Trois exécutions réelles ont permis de corriger ce que les tests simulés ne pouvaient pas voir. Résultat final : **216 séries fiables, 6 à vérifier, 1 retirée**.
+
+| Constat réel | Correction |
+|---|---|
+| FRED ne répond pas depuis les serveurs de GitHub (délai dépassé, même à 2 minutes) | OCDE, Eurostat, Trésor américain, BLS, BRI et Yahoo en source principale ; FRED en dernier secours ; disjoncteur par site |
+| Le DataMapper du FMI refuse les serveurs (HTTP 403) | même base WEO par l'API SDMX du FMI, qui répond |
+| Eurostat : l'ancien jeu d'inflation (prc_hicp_manr) s'arrête en décembre 2025 | nouveau jeu prc_hicp_minr (classification ECOICOP 2) |
+| OCDE : inflation du Japon arrêtée en 2021, du Mexique en 2024 ; taux 3 mois du Royaume-Uni et de l'Indonésie arrêtés | sources mortes retirées ; FMI et BRI à la place |
+| Masse monétaire M2 : seulement sur FRED | retirée |
+| Chômage américain (BLS) : un mois non publié (« - ») faisait échouer la lecture | mois manquant ignoré |
+| Alertes « variation inhabituelle » sur de vrais mouvements de marché | seuls les pics isolés, annulés le lendemain, sont signalés |
+| Un pays sans historique commun suffisant faisait planter la construction de la page | pas de boussole plutôt qu'un plantage ; l'audit est écrit avant la page |
+
+Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 2024 : pas de boussole indonésienne) et l'immobilier japonais (dernière donnée 4e trimestre 2025, publiée avec 14 mois de retard).
