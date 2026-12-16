@@ -1,11 +1,24 @@
-"""Sonde temporaire, 3e passage : inflation officielle du Japon."""
+"""Sonde temporaire, 4e passage : fichier officiel e-Stat (inflation du Japon)."""
+import io, re
 import requests
-for f in ("zmy2025s", "zmi2025s"):
-    r = requests.get(f"https://www.stat.go.jp/data/cpi/2025/youshiki/csv/{f}.csv", headers={"User-Agent": "tableau-de-bord-personnel/1.0"}, timeout=(10, 40))
-    l = r.content.decode("shift_jis", "replace").splitlines()
-    print(f"== {f} : {len(l)} lignes · Last-Modified {r.headers.get('last-modified')}")
-    for x in l[:8]:
-        print(x[:160])
-    pleines = [x for x in l if x[:6].isdigit() and x.split(",")[1].strip()]
-    print("premières :", [x[:40] for x in pleines[:3]])
-    print("dernières :", [x[:40] for x in pleines[-15:]])
+import pandas as pd
+H = {"User-Agent": "tableau-de-bord-personnel/1.0 (usage personnel, non commercial)"}
+liste = ("https://www.e-stat.go.jp/stat-search/files?tstat=000001243876&toukei=00200573&cycle=0"
+         "&tclass1=000001243880&tclass2=000001243882&layout=datalist&page=1&tclass3val=0")
+t = requests.get(liste, headers=H, timeout=(10, 40)).text
+ids = re.findall(r"statInfId=(\d+)&(?:amp;)?fileKind=(\d)", t)
+print("identifiants :", ids[:8])
+sid = ids[0][0]
+for k in ("0", "1", "4"):
+    r = requests.get("https://www.e-stat.go.jp/stat-search/file-download", params={"statInfId": sid, "fileKind": k}, headers=H, timeout=(10, 60))
+    print(f"\n== fileKind {k} : {r.status_code} {r.headers.get('content-type')} {r.headers.get('content-disposition')} {len(r.content)}")
+    if r.ok and len(r.content) > 1000:
+        try:
+            x = pd.read_excel(io.BytesIO(r.content), header=None, sheet_name=None)
+            for nom, df in x.items():
+                print("feuille", nom, df.shape)
+                print(df.iloc[:12, :6].to_string()[:1500])
+                print(df.dropna(subset=[df.columns[0]]).iloc[-6:, :6].to_string()[:900])
+                break
+        except Exception as e:
+            print("pas Excel :", e, r.content[:300])
