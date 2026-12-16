@@ -1,0 +1,153 @@
+"""Bilan de santé économique de chaque pays : chaque indicateur est jugé bien / moyen / mauvais, puis noté."""
+from __future__ import annotations
+
+import pandas as pd
+
+from .calculs import REGIMES, Contexte, mensuel
+
+POINTS = {"bien": 2, "moyen": 1, "mauvais": 0}
+COURT = {"croissance": "Croissance", "inflation": "Inflation", "chomage": "Chômage", "dette": "Dette",
+         "solde": "Solde public", "courant": "Bal. courante", "taux_reel": "Taux réel", "monnaie": "Monnaie",
+         "avance": "Avancé", "regime": "Cadran"}
+
+
+def niveau_bandes(v: float, bandes: list) -> str | None:
+    for lo, hi, niv in bandes:
+        if lo <= v < hi:
+            return niv
+    return None
+
+
+def _f(x: float) -> str:
+    return f"{x:g}".replace(".", ",").replace("-", "−")
+
+
+def legende(bandes: list, unite: str) -> str:
+    """« bien : 1 à 3 % · moyen : 0 à 1 ou 3 à 5 % · mauvais : sous 0 ou au-dessus de 5 % »"""
+    morceaux = {}
+    for lo, hi, niv in bandes:
+        if lo <= -98:
+            t = f"sous {_f(hi)}"
+        elif hi >= 98:
+            t = f"au-dessus de {_f(lo)}"
+        else:
+            t = f"{_f(lo)} à {_f(hi)}"
+        morceaux.setdefault(niv, []).append(t)
+    u = f" {unite}" if unite else ""
+    return " · ".join(f"{n} : {' ou '.join(morceaux[n])}{u}" for n in ("bien", "moyen", "mauvais") if n in morceaux)
+
+
+def _dernier(s: pd.Series | None) -> tuple:
+    """(valeur, valeur précédente, date) de la série."""
+    if s is None or not len(s.dropna()):
+        return None, None, None
+    s = s.dropna()
+    return float(s.iloc[-1]), (float(s.iloc[-2]) if len(s) > 1 else None), s.index[-1]
+
+
+def _mesures(ctx: Contexte, z: dict, sg: dict) -> dict:
+    """Valeur actuelle, précédente, période et séries utilisées de chaque indicateur disponible."""
+    cle, dev, m = z["cle"], z["devise"], {}
+    for nom in ("croissance", "chomage", "dette", "solde", "courant"):
+        v, p, d = _dernier(ctx.s(f"fmi_{nom}", cle))
+        if v is not None:
+            m[nom] = {"valeur": v, "avant": p, "periode": f"{d.year} (FMI)", "cles": [(f"fmi_{nom}", cle)]}
+    v, p, d = _dernier(ctx.s("inflation", cle))
+    if v is not None:
+        m["inflation"] = {"valeur": v, "avant": p, "periode": d.strftime("%m/%Y"), "cles": [("inflation", cle)]}
+    else:
+        v, p, d = _dernier(ctx.s("fmi_inflation", cle))
+        if v is not None:
+            m["inflation"] = {"valeur": v, "avant": p, "periode": f"{d.year} (FMI)", "cles": [("fmi_inflation", cle)]}
+    tx, inf = ctx.s("taux10", cle), ctx.s("inflation", cle)
+    if tx is not None and inf is not None:
+        r = (mensuel(tx) - mensuel(inf)).dropna()
+        v, p, d = _dernier(r)
+        if v is not None:
+            m["taux_reel"] = {"valeur": v, "avant": p, "periode": d.strftime("%m/%Y"), "cles": [("taux10", cle), ("inflation", cle)]}
+    # monnaie : face à l'euro ; l'euro lui-même face au dollar
+    if dev == "eur":
+        s, sens, cles = ctx.s("changes", "usd"), 1, [("changes", "usd")]     # dollars pour 1 € : hausse = euro plus fort
+    else:
+        s, sens, cles = ctx.s("changes", dev), -1, [("changes", dev)]        # monnaie locale pour 1 € : hausse = monnaie plus faible
+    if s is not None and len(s) > 300:
+        def var(t):
+            a, b = s[s.index <= t], s[s.index <= t - pd.Timedelta(days=365)]
+            if not len(a) or not len(b):
+                return None
+            x = a.iloc[-1] / b.iloc[-1]
+            return float((x - 1) * 100) if sens == 1 else float((1 / x - 1) * 100)
+        v = var(s.index[-1])
+        if v is not None:
+            m["monnaie"] = {"valeur": v, "avant": var(s.index[-1] - pd.Timedelta(days=30)),
+                            "periode": s.index[-1].strftime("%d/%m/%Y"), "cles": cles,
+                            "note": "euro face au dollar" if dev == "eur" else "face à l'euro"}
+    cli = ctx.s("avance", cle)
+    if cli is not None and len(cli) > 6:
+        c = mensuel(cli).dropna()
+        def juge(i):
+            hausse = c.iloc[i] > c.iloc[i - 3]
+            return "bien" if c.iloc[i] >= 100 and hausse else "mauvais" if c.iloc[i] < 100 and not hausse else "moyen", hausse
+        niv, h = juge(-1)
+        m["avance"] = {"valeur": float(c.iloc[-1]), "texte": f"{c.iloc[-1]:.1f}".replace(".", ",") + (" ↗" if h else " ↘"),
+                       "niveau": niv, "avant": juge(-2)[0], "periode": c.index[-1].strftime("%m/%Y"), "cles": [("avance", cle)]}
+    reg = sg.get("regimes")
+    if reg is not None and len(reg):
+        niveaux = ctx.cfg["sante"]["indicateurs"]["regime"]["niveaux"]
+        nom = REGIMES[int(reg.iloc[-1])]
+        m["regime"] = {"valeur": None, "texte": nom, "niveau": niveaux[nom],
+                       "avant": niveaux[REGIMES[int(reg.iloc[-2])]] if len(reg) > 1 else None,
+                       "periode": reg.index[-1].strftime("%m/%Y"),
+                       "cles": [("bourses", cle), ("matieres", "brent_usd"), ("matieres", "or_usd"), ctx.cle_oblig(cle)]}
+    return m
+
+
+def bilan_sante(ctx: Contexte, z: dict, sg: dict) -> dict:
+    cs = ctx.cfg["sante"]
+    cat = z.get("categorie", "emergent")
+    mes, items, absents = _mesures(ctx, z, sg), [], []
+    for k, d in cs["indicateurs"].items():
+        if k not in mes:
+            absents.append(d["nom"])
+            continue
+        x = mes[k]
+        it = {"cle": k, "nom": d["nom"], "court": COURT.get(k, d["nom"]), "unite": d.get("unite", ""), "dec": d.get("dec", 1),
+              "pourquoi": d["pourquoi"], "valeur": None if x["valeur"] is None else round(x["valeur"], 3),
+              "texte": x.get("texte"), "periode": x["periode"], "note": x.get("note"), **ctx.meta(x["cles"])}
+        if cat in d:   # indicateur à bandes
+            b = d[cat]
+            it.update(niveau=niveau_bandes(x["valeur"], b["bandes"]), echelle=b["echelle"],
+                      avant=None if x["avant"] is None else niveau_bandes(x["avant"], b["bandes"]),
+                      bandes=[[max(lo, b["echelle"][0]), min(hi, b["echelle"][1]), n] for lo, hi, n in b["bandes"]
+                              if hi > b["echelle"][0] and lo < b["echelle"][1]],
+                      legende=legende(b["bandes"], d.get("unite", "")))
+        else:
+            it.update(niveau=x["niveau"], avant=x.get("avant"), bandes=[], echelle=[],
+                      legende="bien : au-dessus de 100 et en hausse · mauvais : sous 100 et en baisse · moyen : entre les deux"
+                      if k == "avance" else "bien : boom déflationniste · moyen : boom inflationniste ou récession déflationniste · mauvais : récession inflationniste")
+        items.append(it)
+    n = len(items)
+    out = {"indicateurs": items, "absents": absents, "nb": n, "categorie": "pays avancé" if cat == "avance" else "pays émergent"}
+    if n < cs.get("minimum_indicateurs", 5):
+        out.update(note=None, etat="Données insuffisantes", niveau=None)
+        return out
+    note = round(100 * sum(POINTS[i["niveau"]] for i in items) / (2 * n))
+    e = next(e for e in cs["etats"] if note >= e["min"])
+    out.update(note=note, etat=e["nom"], niveau=e["niveau"],
+               forces=[i["nom"] for i in items if i["niveau"] == "bien"],
+               faiblesses=[i["nom"] for i in items if i["niveau"] == "mauvais"])
+    return out
+
+
+def sante_tableau(zones: list, sante: dict) -> dict:
+    """Vue d'ensemble : un pays par ligne, un indicateur par colonne, classés par note."""
+    cols = list(COURT.items())
+    lignes = []
+    for z in zones:
+        b = sante.get(z["cle"]) or {}
+        cell = {i["cle"]: {"niveau": i["niveau"], "valeur": i["valeur"], "texte": i["texte"], "dec": i["dec"], "unite": i["unite"],
+                           "titre": f"{i['nom']} : {i['periode']}"} for i in b.get("indicateurs", [])}
+        lignes.append({"cle": z["cle"], "nom": z["nom"], "region": z.get("region"), "note": b.get("note"), "etat": b.get("etat"),
+                       "niveau": b.get("niveau"), "cellules": cell})
+    lignes.sort(key=lambda l: -1 if l["note"] is None else l["note"], reverse=True)
+    return {"colonnes": cols, "lignes": lignes}

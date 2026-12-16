@@ -1,0 +1,73 @@
+name: Mise à jour du tableau de bord
+
+on:
+  schedule:
+    - cron: "17 6 * * *"   # chaque jour à 6 h 17 UTC (après la clôture américaine et les publications de la BCE)
+  workflow_dispatch:         # bouton « Run workflow » pour lancer à la main
+  push:
+    branches: [main]
+    paths: ["config/**", "src/**", "templates/**"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: tableau-de-bord
+  cancel-in-progress: false
+
+jobs:
+  mise-a-jour:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Installer
+        run: pip install -r requirements.txt
+
+      - name: Reprendre les dernières données valides
+        uses: actions/cache@v5
+        with:
+          path: data
+          key: donnees-${{ github.run_id }}
+          restore-keys: donnees-
+
+      - name: Tests
+        run: python -m pytest -q tests
+
+      - name: Récupérer, contrôler, construire
+        env:
+          STOOQ_APIKEY: ${{ secrets.STOOQ_APIKEY }}   # facultatif : secours des indices boursiers
+          IMF_SDMX_KEY: ${{ secrets.IMF_SDMX_KEY }}   # facultatif : seulement si le FMI exige une clé
+        run: PYTHONPATH=src python -m tdb mettre-a-jour
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - id: deploiement
+        uses: actions/deploy-pages@v5
+
+      # GitHub suspend les tâches planifiées d'un dépôt sans activité depuis 60 jours.
+      # Une petite trace mensuelle garde le dépôt actif.
+      - name: Garder le dépôt actif
+        if: github.event_name == 'schedule'
+        run: |
+          mois=$(date -u +%Y-%m)
+          if [ "$(cat .derniere-execution 2>/dev/null)" != "$mois" ]; then
+            echo "$mois" > .derniere-execution
+            git config user.name "tableau-de-bord"
+            git config user.email "tableau-de-bord@users.noreply.github.com"
+            git add .derniere-execution
+            git commit -m "Trace mensuelle $mois"
+            git push
+          fi

@@ -1,0 +1,23 @@
+# Réglages de calcul. Les valeurs par défaut sont pensées pour un horizon de 10 à 15 ans.
+
+historique_debut: 2000-01-01
+
+boussole:
+  # Règle de Charles Gave : la moyenne du ratio sur 1 an comparée à sa moyenne sur 7 ans.
+  # Au-dessus (rapport > 1) : croissance (actions ÷ énergie) ou inflation (or ÷ obligations).
+  moyenne_courte_mois: 12
+  moyenne_longue_mois: 84
+  normalisation_mois: 60   # pour la boussole seulement : écart rapporté à sa variabilité habituelle sur 5 ans
+  marge_bascule: 0         # 0 = simple croisement des moyennes, comme Gave. Monter à 0,25 pour filtrer les allers-retours
+  trace_mois: 12           # longueur de la trace affichée
+  duration_obligations: 8  # pour reconstituer un indice d'obligations à 10 ans à partir du taux
+
+controles:
+  fraicheur_jours: {D: 7, M: 100, Q: 300, S: 240, A: 850}   # au-delà : pastille orange
+  masquer_apres_jours: {D: 10, M: 150, Q: 330, S: 270, A: 900}   # au-delà : série jugée arrêtée, retirée des graphiques
+  saisie_manuelle_jours: 120                                      # au-delà : la saisie manuelle n'est plus affichée
+  saut_sigma: 6                             # variation anormale : plus de 6 fois la variation habituelle
+  recoupement_tolerance: 0.02               # 2 % d'écart médian entre deux sources : pastille orange
+
+portefeuille:
+  correlation_recente_semaines: 26

@@ -1,0 +1,7 @@
+# Versions testées ensemble. Les figer évite qu'une mise à jour d'une bibliothèque casse le tableau de bord.
+pandas==3.0.5
+numpy==2.5.3
+requests==2.34.2
+PyYAML==6.0.3
+yfinance==1.8.0
+pytest==9.1.1

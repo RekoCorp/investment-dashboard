@@ -1,0 +1,94 @@
+# Bilan de santé économique de chaque pays.
+#
+# Chaque indicateur reçoit un niveau : bien (2 points), moyen (1 point) ou mauvais (0 point).
+# La note du pays = points obtenus ÷ points possibles × 100, sur les indicateurs disponibles (au moins 5).
+# Un indicateur sans donnée sûre et à jour n'est pas compté (règle de sécurité) : il est listé comme absent.
+#
+# Les seuils sont des repères usuels, pas des lois : réglables ici. Les pays émergents ont des seuils différents
+# (le FMI n'applique plus les mêmes seuils de dette aux pays avancés et émergents).
+# bandes : [début, fin, niveau] dans l'ordre croissant ; echelle : bornes de la jauge affichée.
+
+etats:            # note minimale → état affiché
+  - {min: 75, nom: Solide, niveau: bien}
+  - {min: 55, nom: Correcte, niveau: moyen}
+  - {min: 35, nom: Fragile, niveau: moyen}
+  - {min: 0, nom: Préoccupante, niveau: mauvais}
+minimum_indicateurs: 5
+
+# Données annuelles du FMI (Perspectives de l'économie mondiale, API DataMapper gratuite).
+# Seules les années passées sont gardées : jamais de prévision présentée comme un fait.
+fmi:
+  croissance: NGDP_RPCH
+  chomage: LUR
+  dette: GGXWDG_NGDP
+  solde: GGXCNL_NGDP
+  courant: BCA_NGDPD
+  inflation: PCPIPCH      # secours si l'inflation mensuelle manque
+
+indicateurs:
+  croissance:
+    nom: Croissance du PIB
+    unite: "%"
+    dec: 1
+    pourquoi: "Une économie qui produit plus crée des revenus, des emplois et des recettes fiscales."
+    avance:   {echelle: [-4, 6], bandes: [[-99, 0, mauvais], [0, 1.5, moyen], [1.5, 99, bien]]}
+    emergent: {echelle: [-4, 10], bandes: [[-99, 2, mauvais], [2, 4, moyen], [4, 99, bien]]}
+  inflation:
+    nom: Inflation
+    unite: "%"
+    dec: 1
+    pourquoi: "Trop haute, elle ronge l'épargne et force à monter les taux ; négative, elle signale une demande en panne."
+    avance:   {echelle: [-2, 10], bandes: [[-99, 0, mauvais], [0, 1, moyen], [1, 3, bien], [3, 5, moyen], [5, 99, mauvais]]}
+    emergent: {echelle: [-2, 14], bandes: [[-99, 0, mauvais], [0, 1, moyen], [1, 4, bien], [4, 7, moyen], [7, 99, mauvais]]}
+  chomage:
+    nom: Chômage
+    unite: "%"
+    dec: 1
+    pourquoi: "Un chômage bas soutient la consommation ; un chômage haut pèse sur les finances publiques."
+    avance:   {echelle: [0, 15], bandes: [[0, 5, bien], [5, 8, moyen], [8, 99, mauvais]]}
+    emergent: {echelle: [0, 15], bandes: [[0, 5, bien], [5, 8, moyen], [8, 99, mauvais]]}
+  dette:
+    nom: Dette publique
+    unite: "% PIB"
+    dec: 0
+    pourquoi: "Plus la dette est lourde, moins l'État a de marge en cas de crise, et plus les marchés exigent un taux élevé."
+    avance:   {echelle: [0, 250], bandes: [[0, 60, bien], [60, 90, moyen], [90, 999, mauvais]]}
+    emergent: {echelle: [0, 150], bandes: [[0, 50, bien], [50, 70, moyen], [70, 999, mauvais]]}
+  solde:
+    nom: Solde public
+    unite: "% PIB"
+    dec: 1
+    pourquoi: "Un déficit durable au-delà de 3 % du PIB fait grossir la dette plus vite que l'économie."
+    avance:   {echelle: [-12, 4], bandes: [[-99, -5, mauvais], [-5, -3, moyen], [-3, 99, bien]]}
+    emergent: {echelle: [-12, 4], bandes: [[-99, -5, mauvais], [-5, -3, moyen], [-3, 99, bien]]}
+  courant:
+    nom: Balance courante
+    unite: "% PIB"
+    dec: 1
+    pourquoi: "Un déficit extérieur important rend le pays dépendant des capitaux étrangers, et sa monnaie fragile."
+    avance:   {echelle: [-10, 10], bandes: [[-99, -4, mauvais], [-4, -2, moyen], [-2, 99, bien]]}
+    emergent: {echelle: [-10, 10], bandes: [[-99, -4, mauvais], [-4, -2, moyen], [-2, 99, bien]]}
+  taux_reel:
+    nom: Taux réel à long terme
+    unite: "pt"
+    dec: 1
+    pourquoi: "Taux d'État moins inflation. Très négatif : l'épargnant est spolié. Très élevé : la dette coûte cher et freine l'économie."
+    avance:   {echelle: [-6, 8], bandes: [[-99, -3, mauvais], [-3, -1, moyen], [-1, 3, bien], [3, 5, moyen], [5, 99, mauvais]]}
+    emergent: {echelle: [-6, 10], bandes: [[-99, -3, mauvais], [-3, -1, moyen], [-1, 4, bien], [4, 6, moyen], [6, 99, mauvais]]}
+  monnaie:
+    nom: Monnaie sur 1 an
+    unite: "%"
+    dec: 1
+    pourquoi: "Une monnaie qui s'effondre importe de l'inflation et signale une perte de confiance (face à l'euro ; pour l'euro, face au dollar)."
+    avance:   {echelle: [-40, 20], bandes: [[-999, -15, mauvais], [-15, -5, moyen], [-5, 999, bien]]}
+    emergent: {echelle: [-40, 20], bandes: [[-999, -15, mauvais], [-15, -5, moyen], [-5, 999, bien]]}
+  avance:
+    nom: Indicateur avancé (OCDE)
+    unite: ""
+    dec: 1
+    pourquoi: "Anticipe l'activité de 6 à 9 mois. Au-dessus de 100 et en hausse : l'économie accélère."
+  regime:
+    nom: Cadran de Charles Gave
+    unite: ""
+    pourquoi: "Croissance sans inflation : le meilleur cadran. Récession avec inflation : le pire."
+    niveaux: {Boom déflationniste: bien, Boom inflationniste: moyen, Récession déflationniste: moyen, Récession inflationniste: mauvais}

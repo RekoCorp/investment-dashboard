@@ -1,0 +1,412 @@
+"""Connecteurs vers les sources gratuites.
+
+Chaque fonction renvoie une pd.Series (index = dates, valeurs = float), triée, sans trous.
+Si une source change de format, c'est ici qu'on répare : une fonction par source.
+"""
+from __future__ import annotations
+
+import io
+import time
+
+import pandas as pd
+import requests
+
+HEADERS = {"User-Agent": "tableau-de-bord-personnel/1.0 (usage personnel, non commercial)"}
+TIMEOUT = 60
+
+
+class SourceError(Exception):
+    pass
+
+
+def _get(url: str, params: dict | None = None, headers: dict | None = None) -> requests.Response:
+    last = None
+    for attempt in range(3):
+        try:
+            r = requests.get(url, params=params, headers={**HEADERS, **(headers or {})}, timeout=TIMEOUT)
+            if r.status_code == 200 and r.content:
+                return r
+            last = f"HTTP {r.status_code}"
+        except requests.RequestException as e:
+            last = str(e)
+        time.sleep(2 * (attempt + 1))
+    raise SourceError(f"{url} : {last}")
+
+
+def _clean(s: pd.Series) -> pd.Series:
+    s = pd.to_numeric(s, errors="coerce").dropna()
+    s.index = pd.to_datetime(s.index).tz_localize(None) if getattr(s.index, "tz", None) else pd.to_datetime(s.index)
+    s = s[~s.index.duplicated(keep="last")].sort_index()
+    if s.empty:
+        raise SourceError("série vide")
+    return s.astype(float)
+
+
+def _period_to_date(p: str) -> pd.Timestamp:
+    p = str(p).strip()
+    if "-Q" in p or "Q" in p and len(p) <= 7:
+        y, q = p.replace("-", "").split("Q")
+        return pd.Timestamp(int(y), 3 * int(q) - 2, 1)
+    if "M" in p and len(p) == 7:
+        p = p.replace("M", "-")
+    return pd.Timestamp(p)
+
+
+# --- FRED : fichiers CSV publics, sans clé -------------------------------------------------------
+def fred(id: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    r = _get("https://fred.stlouisfed.org/graph/fredgraph.csv", params={"id": id, "cosd": debut})
+    df = pd.read_csv(io.StringIO(r.text), na_values=[".", ""])
+    if df.shape[1] < 2:
+        raise SourceError(f"FRED {id} : format inattendu")
+    return _clean(df.set_index(df.columns[0])[df.columns[1]])
+
+
+def fred_cross(id: str, invert: bool = False, debut: str = "2000-01-01", **_) -> pd.Series:
+    """Monnaie locale pour 1 euro, reconstituée via le dollar."""
+    loc_par_usd = fred(id, debut)
+    if invert:
+        loc_par_usd = 1 / loc_par_usd
+    usd_par_eur = fred("DEXUSEU", debut)
+    out = (loc_par_usd * usd_par_eur).dropna()
+    return _clean(out)
+
+
+# --- BCE : taux de référence --------------------------------------------------------------------
+def ecb(devise: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    url = f"https://data-api.ecb.europa.eu/service/data/EXR/D.{devise}.EUR.SP00.A"
+    r = _get(url, params={"format": "csvdata", "startPeriod": debut})
+    df = pd.read_csv(io.StringIO(r.text))
+    if "TIME_PERIOD" not in df or "OBS_VALUE" not in df:
+        raise SourceError(f"BCE {devise} : format inattendu")
+    return _clean(df.set_index("TIME_PERIOD")["OBS_VALUE"])
+
+
+# --- Eurostat : API JSON-stat ------------------------------------------------------------------------
+def eurostat(geo: str, dataset: str = "prc_hicp_manr", filtres: dict | None = None, debut: str = "2000-01-01", **_) -> pd.Series:
+    """Par défaut : inflation harmonisée sur un an. Sinon, n'importe quel jeu Eurostat avec ses filtres."""
+    url = f"https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/{dataset}"
+    params = {"format": "JSON", "lang": "EN", "geo": geo}
+    params.update(filtres if filtres is not None else {"coicop": "CP00", "unit": "RCH_A"})
+    js = _get(url, params=params).json()
+    try:
+        vals, dims = js["value"], js["dimension"]
+        ids, tailles = js.get("id", ["time"]), js.get("size", [len(dims["time"]["category"]["index"])])
+    except KeyError as e:
+        raise SourceError(f"Eurostat {dataset} {geo} : format inattendu ({e})")
+    # décodage des positions : on garde la première modalité de chaque dimension autre que le temps
+    pas = [1] * len(ids)
+    for k in range(len(ids) - 2, -1, -1):
+        pas[k] = pas[k + 1] * tailles[k + 1]
+    t = ids.index("time")
+    temps = {v: k for k, v in dims["time"]["category"]["index"].items()}
+    data = {}
+    for pos, v in vals.items():
+        pos = int(pos)
+        coords = [(pos // pas[k]) % tailles[k] for k in range(len(ids))]
+        if any(c != 0 for k, c in enumerate(coords) if k != t):
+            continue
+        data[_period_to_date(temps[coords[t]])] = v
+    s = _clean(pd.Series(data))
+    return s[s.index >= debut]
+
+
+# --- BCE : n'importe quelle série de l'entrepôt de données ---------------------------------------------
+def ecb_serie(flux: str, cle: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    r = _get(f"https://data-api.ecb.europa.eu/service/data/{flux}/{cle}", params={"format": "csvdata", "startPeriod": debut})
+    df = pd.read_csv(io.StringIO(r.text))
+    if "TIME_PERIOD" not in df or "OBS_VALUE" not in df:
+        raise SourceError(f"BCE {flux}/{cle} : format inattendu")
+    return _clean(df.set_index(df["TIME_PERIOD"].map(_period_to_date))["OBS_VALUE"])
+
+
+# --- OCDE : API SDMX ----------------------------------------------------------------------------
+_oecd_lots: dict = {}      # (dataflow, suite de clé) -> zones à demander ensemble
+_oecd_cache: dict = {}
+
+
+def oecd_preparer(liste: list[tuple[str, str]]) -> None:
+    """Enregistre toutes les séries OCDE du registre pour les demander en une seule requête par jeu."""
+    for dataflow, cle in liste:
+        zone, suite = cle.split(".", 1)
+        _oecd_lots.setdefault((dataflow, suite), set()).add(zone)
+
+
+def _oecd_csv(dataflow: str, cle: str, debut: str) -> pd.DataFrame:
+    r = _get(f"https://sdmx.oecd.org/public/rest/data/{dataflow}/{cle}", params={"startPeriod": debut[:4], "format": "csvfile"},
+             headers={"Accept": "application/vnd.sdmx.data+csv; charset=utf-8"})
+    df = pd.read_csv(io.StringIO(r.text))
+    if "TIME_PERIOD" not in df or "OBS_VALUE" not in df:
+        raise SourceError(f"OCDE {cle} : format inattendu")
+    return df
+
+
+def oecd(dataflow: str, cle: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    zone, suite = cle.split(".", 1)
+    lot = (dataflow, suite)
+    if lot in _oecd_lots and len(_oecd_lots[lot]) > 1:
+        if lot not in _oecd_cache:
+            try:
+                _oecd_cache[lot] = _oecd_csv(dataflow, "+".join(sorted(_oecd_lots[lot])) + "." + suite, debut)
+            except SourceError as e:
+                _oecd_cache[lot] = e
+            time.sleep(1)
+        df = _oecd_cache[lot]
+        if isinstance(df, Exception):
+            df = _oecd_csv(dataflow, cle, debut)  # nouvel essai, seul
+        elif "REF_AREA" in df:
+            df = df[df["REF_AREA"] == zone]
+    else:
+        df = _oecd_csv(dataflow, cle, debut)
+    if df.empty:
+        raise SourceError(f"OCDE {cle} : aucune donnée")
+    dims = [c for c in df.columns if c not in ("TIME_PERIOD", "OBS_VALUE") and df[c].nunique() > 1]
+    if dims:  # plusieurs séries renvoyées : on garde la plus longue
+        best = df.groupby(dims).size().idxmax()
+        best = best if isinstance(best, tuple) else (best,)
+        for c, v in zip(dims, best):
+            df = df[df[c] == v]
+    return _clean(df.set_index(df["TIME_PERIOD"].map(_period_to_date))["OBS_VALUE"])
+
+
+# --- DBnomics : miroir public (OCDE, FMI, BCE...), utilisé en secours ------------------------------
+def dbnomics(fournisseur: str, jeu: str, serie: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    r = _get(f"https://api.db.nomics.world/v22/series/{fournisseur}/{jeu}/{serie}", params={"observations": "1", "format": "json"})
+    try:
+        doc = r.json()["series"]["docs"][0]
+        s = pd.Series(doc["value"], index=[_period_to_date(p) for p in doc["period"]])
+    except (KeyError, IndexError, ValueError) as e:
+        raise SourceError(f"DBnomics {serie} : format inattendu ({e})")
+    s = _clean(s.replace("NA", None))
+    return s[s.index >= debut]
+
+
+# --- Yahoo Finance : non officiel, utilisé pour les indices et les ETF ----------------------------
+def yahoo(ticker: str, debut: str = "2000-01-01", ajuste: bool = False, **_) -> pd.Series:
+    """ajuste=True : cours corrigés des dividendes versés (indispensable pour un ETF distribuant)."""
+    try:
+        import yfinance as yf
+    except ImportError as e:
+        raise SourceError("yfinance non installé") from e
+    h, derniere = None, ""
+    for attente in (0, 8, 25):  # Yahoo limite parfois les appels depuis les serveurs : on patiente et on réessaie
+        time.sleep(attente + 0.5)
+        try:
+            h = yf.Ticker(ticker).history(start=debut, auto_adjust=ajuste, actions=False)
+            if h is not None and not h.empty:
+                break
+        except Exception as e:  # yfinance lève des erreurs variées
+            derniere = str(e)
+    if h is None or h.empty or "Close" not in h:
+        raise SourceError(f"Yahoo {ticker} : aucune donnée {derniere}".strip())
+    s = h["Close"]
+    s.index = s.index.tz_localize(None).normalize()
+    return _clean(s)
+
+
+def yahoo_etf(isin: str, ticker: str | None = None, debut: str = "2000-01-01") -> tuple[pd.Series, str, str]:
+    """Cours d'un ETF : renvoie (série, devise, ticker utilisé). Les cours en pence sont ramenés en livres."""
+    import yfinance as yf
+    from yfinance import utils as yfu
+
+    t = ticker
+    if not t:
+        try:
+            t = yfu.get_ticker_by_isin(isin)
+        except Exception as e:
+            raise SourceError(f"ISIN {isin} introuvable sur Yahoo : {e}")
+        if not t:
+            raise SourceError(f"ISIN {isin} introuvable sur Yahoo")
+    tk = yf.Ticker(t)
+    try:
+        devise = (tk.fast_info.get("currency") or "").strip()
+    except Exception:
+        devise = ""
+    s = yahoo(t, debut, ajuste=True)
+    if devise in ("GBp", "GBX"):
+        s, devise = s / 100, "GBP"
+    if not devise:
+        raise SourceError(f"{t} : devise inconnue")
+    return s, devise.upper(), t
+
+
+# --- Indice Big Mac : The Economist, fichier CSV public sur GitHub ------------------------------------
+BIGMAC_URL = "https://raw.githubusercontent.com/TheEconomist/big-mac-data/master/output-data/big-mac-full-index.csv"
+_bigmac_cache: dict = {}
+
+
+def bigmac(iso: str, debut: str = "2000-01-01", base: str = "EUR", **_) -> pd.Series:
+    """Sur- (+) ou sous-évaluation (−) de la monnaie face à une autre (l'euro par défaut ; le dollar pour l'euro), en %."""
+    if "df" not in _bigmac_cache:
+        _bigmac_cache["df"] = pd.read_csv(io.StringIO(_get(BIGMAC_URL).text))
+    df = _bigmac_cache["df"]
+    col = f"{base.upper()}_raw"
+    if not {"iso_a3", "date", col} <= set(df.columns):
+        raise SourceError("Big Mac : format inattendu")
+    d = df[df["iso_a3"] == iso]
+    if d.empty:
+        raise SourceError(f"Big Mac : pays {iso} absent")
+    return _clean(d.set_index("date")[col] * 100)
+
+
+# --- Coinbase : cours publics de la plateforme, sans clé (journaliers) ---------------------------------
+def coinbase(produit: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    """Cours de clôture journaliers d'une paire (ex. SOL-USD). L'API renvoie au plus 300 jours par appel."""
+    fin = pd.Timestamp.now("UTC").tz_localize(None).normalize()
+    t = max(pd.Timestamp(debut), pd.Timestamp("2015-01-01"))
+    morceaux = []
+    while t < fin:
+        t2 = min(t + pd.Timedelta(days=299), fin)
+        r = _get(f"https://api.exchange.coinbase.com/products/{produit}/candles",
+                 params={"granularity": 86400, "start": t.isoformat(), "end": t2.isoformat()})
+        lignes = r.json()
+        if isinstance(lignes, dict):
+            raise SourceError(f"Coinbase {produit} : {lignes.get('message', 'réponse inattendue')}")
+        morceaux += [(pd.Timestamp(x[0], unit="s"), x[4]) for x in lignes]
+        t = t2 + pd.Timedelta(days=1)
+        time.sleep(0.4)
+    if not morceaux:
+        raise SourceError(f"Coinbase {produit} : aucune donnée")
+    return _clean(pd.Series(dict(morceaux)))
+
+
+# --- FMI : API SDMX 3.0 publique, sans clé (inflation, rendements d'État des pays hors OCDE) -------------
+def _sdmx_json(doc: dict) -> pd.Series:
+    """Lit une réponse SDMX-JSON à une seule série."""
+    d = doc.get("data", doc)
+    temps = d["structure"]["dimensions"]["observation"][0]["values"]
+    series = d["dataSets"][0]["series"]
+    if not series:
+        raise SourceError("aucune série")
+    obs = next(iter(series.values()))["observations"]
+    return pd.Series({_period_to_date(temps[int(k)]["id"].replace("-M", "-")): v[0] for k, v in obs.items()})
+
+
+def imf(flux: str, cle: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    url = f"https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.STA/{flux}/+/{cle}"
+    import os
+    cle_api = os.environ.get("IMF_SDMX_KEY", "").strip()   # facultatif : clé gratuite du portail du FMI, si le FMI l'exige
+    auth = {"Ocp-Apim-Subscription-Key": cle_api} if cle_api else {}
+    try:  # CSV d'abord, puis SDMX-JSON si le serveur refuse ce format
+        r = _get(url, headers={"Accept": "application/vnd.sdmx.data+csv;version=2.0.0", **auth})
+    except SourceError:
+        r = _get(url, headers={"Accept": "application/vnd.sdmx.data+json;version=2.0.0", **auth})
+    texte = r.text.lstrip()
+    if texte.startswith("{"):
+        s = _sdmx_json(r.json())
+    else:
+        df = pd.read_csv(io.StringIO(texte))
+        if "TIME_PERIOD" not in df or "OBS_VALUE" not in df:
+            raise SourceError(f"FMI {flux} {cle} : format inattendu")
+        s = pd.Series(df["OBS_VALUE"].values, index=[_period_to_date(str(p).replace("-M", "-")) for p in df["TIME_PERIOD"]])
+    return _clean(s[s.index >= pd.Timestamp(debut)])
+
+
+# --- BRI (Banque des règlements internationaux) : changes contre dollar, taux directeurs ----------------
+def _bis_csv(flux: str, cle: str, debut: str) -> pd.Series:
+    r = _get(f"https://stats.bis.org/api/v1/data/{flux}/{cle}/all", params={"format": "csv", "startPeriod": debut[:10]})
+    df = pd.read_csv(io.StringIO(r.text))
+    if "TIME_PERIOD" not in df or "OBS_VALUE" not in df:
+        raise SourceError(f"BRI {flux} {cle} : format inattendu")
+    return _clean(df.set_index("TIME_PERIOD")["OBS_VALUE"])
+
+
+def _usd_par_eur(debut: str) -> pd.Series:
+    try:
+        return ecb("USD", debut)
+    except SourceError:
+        return fred("DEXUSEU", debut)
+
+
+def bis_change(pays: str, devise: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    """Monnaie locale pour 1 euro, à partir du cours contre dollar publié par la BRI."""
+    try:
+        par_usd = _bis_csv("WS_XRU", f"D.{pays}.{devise}.A", debut)
+    except SourceError:
+        par_usd = _bis_csv("WS_XRU", f"M.{pays}.{devise}.A", debut)
+    eur = _usd_par_eur(debut)
+    j = pd.concat([par_usd, eur], axis=1, sort=True).ffill().dropna()
+    return _clean(j.iloc[:, 0] * j.iloc[:, 1])
+
+
+def bis_taux(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    """Taux directeur de la banque centrale (moyenne mensuelle)."""
+    return _bis_csv("WS_CBPOL", f"M.{pays}", debut)
+
+
+
+
+
+
+# --- FMI DataMapper (Perspectives de l'économie mondiale) : annuel, gratuit, sans clé -----------------------
+_WEO: dict = {}
+
+
+def _annee_limite() -> int:
+    """Dernière année que l'on accepte comme « passée » (jamais une prévision).
+    Le FMI publie en avril et en octobre ; avant mai, l'année écoulée n'est souvent encore qu'une prévision."""
+    now = pd.Timestamp.now("UTC")
+    lim = now.year - 1 if now.month >= 5 else now.year - 2
+    try:  # l'API v2 indique la première année de prévision de chaque indicateur
+        info = _get("https://www.imf.org/external/datamapper/api/v2/indicators").json().get("indicators", {})
+        an = [int(v["projection-year"]) for v in info.values() if isinstance(v, dict) and v.get("projection-year")]
+        if an:
+            lim = min(lim, max(set(an), key=an.count) - 1)
+    except (SourceError, ValueError, KeyError, TypeError):
+        pass
+    return lim
+
+
+def imf_weo(indicateur: str, pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    if indicateur not in _WEO:   # une seule requête par indicateur pour tous les pays
+        r = _get(f"https://www.imf.org/external/datamapper/api/v1/{indicateur}")
+        try:
+            _WEO[indicateur] = r.json()["values"][indicateur]
+        except (KeyError, ValueError) as e:
+            raise SourceError(f"FMI {indicateur} : format inattendu ({e})")
+        _WEO.setdefault("_limite", _annee_limite())
+    val = _WEO[indicateur].get(pays)
+    if not val:
+        raise SourceError(f"FMI {indicateur} : pas de donnée pour {pays}")
+    s = pd.Series({pd.Timestamp(f"{int(a)}-01-01"): v for a, v in val.items() if int(a) <= _WEO["_limite"]})
+    return _clean(s[s.index >= pd.Timestamp(debut)])
+
+
+
+class SourceNonConfiguree(SourceError):
+    """Source facultative sans clé : ignorée sans alerte."""
+
+
+# --- Stooq : secours facultatif des indices boursiers (clé gratuite à demander une fois, voir README) ------
+def stooq(symbole: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    import os
+    cle = os.environ.get("STOOQ_APIKEY", "").strip()
+    if not cle:
+        raise SourceNonConfiguree("Stooq : clé STOOQ_APIKEY non renseignée (secours facultatif)")
+    r = _get("https://stooq.com/q/d/l/", params={"s": symbole, "i": "d", "d1": debut.replace("-", "")[:8], "apikey": cle})
+    if not r.text.lstrip().lower().startswith("date"):
+        raise SourceError(f"Stooq {symbole} : réponse inattendue ({r.text[:60]!r})")
+    df = pd.read_csv(io.StringIO(r.text))
+    return _clean(df.set_index("Date")["Close"])
+
+SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq}
+
+
+def libelle(src: dict) -> str:
+    t = src["type"]
+    return {
+        "fred": f"FRED {src.get('id')}",
+        "fred_cross": f"FRED {src.get('id')} (via dollar)",
+        "ecb": f"BCE {src.get('devise')}",
+        "eurostat": f"Eurostat {src.get('dataset', '')} {src.get('geo')}".replace("  ", " "),
+        "ecb_serie": f"BCE {src.get('flux')}",
+        "oecd": "OCDE",
+        "bigmac": "The Economist (Big Mac)",
+        "dbnomics": "DBnomics (OCDE)",
+        "coinbase": f"Coinbase {src.get('produit')}",
+        "yahoo": f"Yahoo {src.get('ticker')}",
+        "imf": f"FMI {src.get('flux')}",
+        "bis_change": "BRI (changes)",
+        "bis_taux": "BRI (taux directeurs)",
+        "imf_weo": f"FMI (WEO) {src.get('indicateur')}",
+        "stooq": f"Stooq {src.get('symbole')}",
+    }.get(t, t)

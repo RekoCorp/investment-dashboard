@@ -1,0 +1,211 @@
+"""Récupération de toutes les séries, avec secours, recoupement et réutilisation de la dernière donnée valide."""
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import yaml
+
+from . import sources as S
+
+RACINE = Path(__file__).resolve().parents[2]
+CONFIG = RACINE / "config"
+DATA = RACINE / "data"
+CACHE = DATA / "cache"
+
+
+def charger_config() -> dict:
+    lire = lambda n: yaml.safe_load((CONFIG / n).read_text(encoding="utf-8"))
+    cfg = {
+        "series": lire("series.yaml"),
+        "zones": lire("zones.yaml"),
+        "portefeuille": lire("portefeuille.yaml"),
+        "reglages": lire("reglages.yaml"),
+        "sante": lire("sante.yaml"),
+        "regles": lire("regles.yaml") if (CONFIG / "regles.yaml").exists() else {"regles": []},
+    }
+    # séries annuelles du FMI pour le bilan de santé : une par indicateur et par pays (groupes fmi_*)
+    for nom, code in cfg["sante"]["fmi"].items():
+        cfg["series"][f"fmi_{nom}"] = {
+            z["cle"]: {"nom": f"{cfg['sante']['indicateurs'][nom]['nom']} {z['nom']} (FMI)", "frequence": "A",
+                       "sources": [{"type": "imf_weo", "indicateur": code, "pays": z["iso3"]}]}
+            for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3")}
+    return cfg
+
+
+def _oui(v) -> bool:
+    return v is True or str(v).lower() in ("oui", "true", "yes", "1")
+
+
+def _chemin(groupe: str, cle: str) -> Path:
+    return CACHE / f"{groupe}__{cle}.csv"
+
+
+def sauver(groupe: str, cle: str, s: pd.Series) -> None:
+    CACHE.mkdir(parents=True, exist_ok=True)
+    s.rename("valeur").to_frame().to_csv(_chemin(groupe, cle), index_label="date")
+
+
+def lire(groupe: str, cle: str) -> pd.Series | None:
+    p = _chemin(groupe, cle)
+    if not p.exists():
+        return None
+    df = pd.read_csv(p, parse_dates=["date"], index_col="date")
+    return df["valeur"].astype(float) if not df.empty else None
+
+
+def _appliquer(src: dict, s: pd.Series) -> pd.Series:
+    if "echelle" in src:
+        s = s * float(src["echelle"])
+    if _oui(src.get("glissement_annuel")):
+        s = (s / s.shift(12) - 1) * 100
+        s = s.dropna()
+    return s
+
+
+def _ecart_median(a: pd.Series, b: pd.Series) -> float | None:
+    j = pd.concat([a, b], axis=1, sort=True, join="inner").dropna().tail(60)
+    if len(j) < 10:
+        return None
+    return float(np.median(np.abs(j.iloc[:, 0] / j.iloc[:, 1] - 1)))
+
+
+def recuperer_serie(groupe: str, cle: str, defn: dict, debut: str, tolerance: float,
+                    fraicheur: dict | None = None) -> tuple[pd.Series | None, dict]:
+    """fraicheur : jours au-delà desquels une source « en retard » cède la place à la suivante (par fréquence)."""
+    etat = {"groupe": groupe, "cle": cle, "nom": defn.get("nom", cle), "frequence": defn.get("frequence", "D"),
+            "approximation": defn.get("approximation"), "messages": [], "infos": [], "source": None, "secours": False,
+            "cache": False, "fraicheur_jours": defn.get("fraicheur_jours"), "masquer_jours": defn.get("masquer_jours"),
+            "escalier": _oui(defn.get("escalier")), "variation": defn.get("variation")}
+    resultats = []
+    for i, src in enumerate(defn.get("sources", [])):
+        f = S.SOURCES.get(src["type"])
+        if f is None:
+            etat["messages"].append(f"type de source inconnu : {src['type']}")
+            continue
+        try:
+            params = {k: v for k, v in src.items() if k not in ("type", "echelle", "glissement_annuel")}
+            s = _appliquer(src, f(debut=debut, **params))
+            seuil = defn.get("fraicheur_jours") or (fraicheur or {}).get(etat["frequence"])
+            age = (pd.Timestamp.today().normalize() - s.index[-1]).days if len(s) else 10 ** 6
+            en_retard = seuil is not None and age > int(seuil) and not _oui(defn.get("escalier"))
+            resultats.append((i, src, s))
+            if en_retard and i < len(defn.get("sources", [])) - 1:
+                etat["infos"].append(f"{S.libelle(src)} : en retard (dernière donnée {s.index[-1]:%d/%m/%Y}), essai de la source suivante")
+                continue
+            if not _oui(defn.get("recoupement")) or len(resultats) >= 2:
+                break
+        except S.SourceNonConfiguree as e:
+            etat["infos"].append(str(e))
+        except Exception as e:
+            # l'échec d'une source de recoupement, la principale ayant répondu, n'est pas une alerte
+            cible = etat["infos"] if resultats else etat["messages"]
+            cible.append(f"{S.libelle(src)} : échec ({str(e)[:160]})")
+    if resultats:
+        # la plus récente gagne quand la première source était en retard ; sinon la première (ordre de confiance)
+        frais = max(resultats, key=lambda r: r[2].index[-1] if len(r[2]) else pd.Timestamp.min)
+        if frais is not resultats[0] and len(resultats[0][2]) and frais[2].index[-1] > resultats[0][2].index[-1] \
+                and not _oui(defn.get("recoupement")):
+            resultats = [frais] + [r for r in resultats if r is not frais]
+        i, src, s = resultats[0]
+        etat["source"] = S.libelle(src)
+        etat["secours"] = i > 0
+        if etat["secours"]:
+            etat["messages"].append("source principale indisponible, source de secours utilisée")
+        if len(resultats) >= 2:
+            e = _ecart_median(resultats[0][2], resultats[1][2])
+            etat["recoupement"] = {"avec": S.libelle(resultats[1][1]), "ecart": e}
+            if e is not None and e > tolerance:
+                etat["messages"].append(f"désaccord de {e:.1%} avec {S.libelle(resultats[1][1])}")
+        sauver(groupe, cle, s)
+        return s, etat
+    ancien = lire(groupe, cle)
+    if ancien is not None:
+        etat["cache"] = True
+        etat["source"] = "dernière donnée valide conservée"
+        etat["messages"].append("toutes les sources ont échoué : données de la dernière mise à jour réussie")
+        return ancien, etat
+    etat["messages"].append("aucune donnée disponible")
+    return None, etat
+
+
+def recuperer_etf(poche: dict, debut: str) -> tuple[pd.Series | None, dict]:
+    cle = poche["isin"]
+    etat = {"groupe": "etf", "cle": cle, "nom": poche["nom"], "frequence": "D", "approximation": None,
+            "messages": [], "source": None, "secours": False, "cache": False}
+    try:
+        s, devise, ticker = S.yahoo_etf(poche["isin"], poche.get("ticker"), debut)
+        etat["source"] = f"Yahoo {ticker} ({devise})"
+        etat["devise"] = devise
+        sauver("etf", cle, s)
+        (CACHE / f"etf__{cle}.devise").write_text(devise)
+        return s, etat
+    except Exception as e:
+        etat["messages"].append(f"Yahoo : échec ({str(e)[:160]})")
+    ancien = lire("etf", cle)
+    if ancien is not None:
+        d = CACHE / f"etf__{cle}.devise"
+        etat.update(cache=True, source="dernière donnée valide conservée", devise=d.read_text() if d.exists() else "EUR")
+        etat["messages"].append("Yahoo indisponible : données de la dernière mise à jour réussie")
+        return ancien, etat
+    etat["messages"].append("aucune donnée disponible")
+    return None, etat
+
+
+def tout_recuperer(cfg: dict) -> tuple[dict, list]:
+    debut = str(cfg["reglages"]["historique_debut"])
+    tol = float(cfg["reglages"]["controles"]["recoupement_tolerance"])
+    donnees, etats = {}, []
+    S.oecd_preparer([(src["dataflow"], src["cle"]) for items in cfg["series"].values() for defn in items.values()
+                     for src in defn.get("sources", []) if src["type"] == "oecd"])
+    for groupe, items in cfg["series"].items():
+        for cle, defn in items.items():
+            s, e = recuperer_serie(groupe, cle, defn, debut, tol, cfg["reglages"]["controles"].get("fraicheur_jours"))
+            print(f"  {'ok ' if s is not None and not e['messages'] else '!! '}{groupe}/{cle} : {e['source']} {'; '.join(e['messages'])}")
+            if s is not None:
+                donnees[(groupe, cle)] = s
+            etats.append(e)
+    debut_pf = str(pd.Timestamp(cfg["portefeuille"]["debut"]) - pd.Timedelta(days=400))[:10]
+    for p in cfg["portefeuille"]["poches"]:
+        s, e = recuperer_etf(p, min(debut, debut_pf))
+        print(f"  {'ok ' if s is not None and not e['messages'] else '!! '}etf/{p['isin']} : {e['source']} {'; '.join(e['messages'])}")
+        if s is not None:
+            donnees[("etf", p["isin"])] = s
+        etats.append(e)
+    DATA.mkdir(exist_ok=True)
+    (DATA / "etat_recuperation.json").write_text(json.dumps(
+        {"date": datetime.now(timezone.utc).isoformat(timespec="minutes"), "etats": etats},
+        ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    return donnees, etats
+
+
+def prolonger_escaliers(donnees: dict, etats: list) -> dict:
+    """Une série « en escalier » (ex. taux de dépôt de la BCE) ne publie qu'aux changements : sa dernière valeur reste en vigueur."""
+    aujourd_hui = pd.Timestamp.today().normalize()
+    out = dict(donnees)
+    for e in etats:
+        k = (e["groupe"], e["cle"])
+        if e.get("escalier") and k in out and out[k].index.max() < aujourd_hui:
+            s = out[k]
+            out[k] = pd.concat([s, pd.Series([s.iloc[-1]], index=[aujourd_hui])])
+    return out
+
+
+def charger_depuis_cache(cfg: dict) -> tuple[dict, list]:
+    """Recharge les données déjà récupérées (pour reconstruire la page sans réseau)."""
+    donnees = {}
+    for groupe, items in cfg["series"].items():
+        for cle in items:
+            s = lire(groupe, cle)
+            if s is not None:
+                donnees[(groupe, cle)] = s
+    for p in cfg["portefeuille"]["poches"]:
+        s = lire("etf", p["isin"])
+        if s is not None:
+            donnees[("etf", p["isin"])] = s
+    f = DATA / "etat_recuperation.json"
+    etats = json.loads(f.read_text(encoding="utf-8"))["etats"] if f.exists() else []
+    return donnees, etats

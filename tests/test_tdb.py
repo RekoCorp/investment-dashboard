@@ -1,0 +1,447 @@
+"""Tests : calculs vérifiés à la main, et lecture des formats de chaque source sur des exemples réels de format.
+Lancer : python -m pytest -q"""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from tdb import calculs, controles, sources  # noqa: E402
+
+
+class FauxReponse:
+    def __init__(self, text):
+        self.text, self.content, self.status_code = text, text.encode(), 200
+
+    def json(self):
+        return json.loads(self.text)
+
+
+def avec(monkey_text):
+    sources._get = lambda *a, **k: FauxReponse(monkey_text)
+
+
+def test_fred_format():
+    avec("observation_date,DGS10\n2024-01-02,3.95\n2024-01-03,.\n2024-01-04,3.99\n")
+    s = sources.fred("DGS10")
+    assert list(s.values) == [3.95, 3.99] and s.index[0] == pd.Timestamp("2024-01-02")
+
+
+def test_ecb_format():
+    avec("KEY,FREQ,CURRENCY,TIME_PERIOD,OBS_VALUE\nEXR.D.JPY.EUR.SP00.A,D,JPY,2024-01-02,156.3\n"
+         "EXR.D.JPY.EUR.SP00.A,D,JPY,2024-01-03,155.9\n")
+    assert sources.ecb("JPY").iloc[-1] == 155.9
+
+
+def test_eurostat_format():
+    avec(json.dumps({"value": {"0": 2.9, "1": 2.8}, "dimension": {"time": {"category": {"index": {"2024-01": 0, "2024-02": 1}}}}}))
+    s = sources.eurostat("EA")
+    assert s.index[1] == pd.Timestamp("2024-02-01") and s.iloc[1] == 2.8
+
+
+def test_oecd_format_plusieurs_series():
+    avec("REF_AREA,FREQ,MEASURE,TIME_PERIOD,OBS_VALUE\nJPN,M,CPI,2024-01,2.2\nJPN,M,CPI,2024-02,2.8\nJPN,M,X,2024-02,9\n"
+         "JPN,Q,CPI,2024-Q1,2.5\n")
+    s = sources.oecd("df", "JPN.M.CPI")
+    assert len(s) == 2 and s.iloc[-1] == 2.8
+
+
+def test_oecd_regroupement():
+    # deux zones demandées en une requête : chaque série ne garde que sa zone
+    sources._oecd_lots.clear(); sources._oecd_cache.clear()
+    sources.time.sleep = lambda x: None
+    sources.oecd_preparer([("df", "JPN.M.X"), ("df", "KOR.M.X")])
+    avec("REF_AREA,TIME_PERIOD,OBS_VALUE\nJPN,2026-01,2.0\nKOR,2026-01,1.5\nJPN,2026-02,2.1\nKOR,2026-02,1.6\n")
+    assert sources.oecd("df", "KOR.M.X").tolist() == [1.5, 1.6]
+    assert sources.oecd("df", "JPN.M.X").tolist() == [2.0, 2.1]
+    sources._oecd_lots.clear(); sources._oecd_cache.clear()
+
+
+def test_dbnomics_format():
+    avec(json.dumps({"series": {"docs": [{"period": ["2026-03", "2026-04", "2026-05"], "value": [100.1, "NA", 100.3]}]}}))
+    s = sources.dbnomics("OECD", "DSD_STES@DF_CLI", "JPN.M.LI.IX._Z.AA.IX._Z.H")
+    assert s.tolist() == [100.1, 100.3]
+
+
+def test_periodes():
+    assert sources._period_to_date("2024-Q3") == pd.Timestamp("2024-07-01")
+    assert sources._period_to_date("2024M05") == pd.Timestamp("2024-05-01")
+
+
+def test_indice_obligataire_portage():
+    # taux constant de 1,2 % : l'indice gagne 0,1 % par mois, rien d'autre
+    idx = pd.date_range("2020-01-31", periods=13, freq="ME")
+    ind = calculs.indice_obligataire(pd.Series(1.2, index=idx), 8)
+    assert abs(ind.iloc[-1] / ind.iloc[0] - 1.001**12) < 1e-9
+
+
+def test_indice_obligataire_hausse_de_taux():
+    idx = pd.date_range("2020-01-31", periods=2, freq="ME")
+    ind = calculs.indice_obligataire(pd.Series([1.0, 2.0], index=idx), 8)
+    assert abs(ind.iloc[-1] / ind.iloc[0] - (1 + 0.01 / 12 - 0.08)) < 1e-9
+
+
+def test_regimes_marge():
+    idx = pd.date_range("2020-01-31", periods=4, freq="ME")
+    x = pd.Series([1.0, -0.1, -0.2, -1.0], index=idx)   # croissance : petit passage sous zéro ignoré
+    y = pd.Series([-1.0, -1.0, 1.0, 1.0], index=idx)
+    r = calculs.regimes(x, y, 0.25).tolist()
+    assert r == [0, 0, 1, 2]
+
+
+def test_simulation_reequilibrage():
+    # deux actifs, l'un double : sans rééquilibrage 150, avec rééquilibrage au 1er avril puis l'autre double aussi
+    idx = pd.DatetimeIndex(["2024-03-01", "2024-03-29", "2024-04-05", "2024-05-03"])
+    prix = pd.DataFrame({"a": [1, 2, 2, 2], "b": [1, 1, 1, 2]}, index=idx, dtype=float)
+    v, w = calculs.simuler(prix, np.array([0.5, 0.5]), [4], True)
+    vb, _ = calculs.simuler(prix, np.array([0.5, 0.5]), [4], False)
+    assert vb.iloc[-1] == 200 and abs(v.iloc[-1] - 225) < 1e-9
+    assert abs(w.iloc[2].sum() - 1) < 1e-12 and abs(w.iloc[2]["a"] - 0.5) < 1e-12
+
+
+def test_date_jamais_future():
+    s = pd.Series([1.0, 2.0], index=pd.DatetimeIndex(["2026-12-14", "2026-12-15"]))
+    assert calculs.hebdo(s).index.max() == pd.Timestamp("2026-12-15")
+    assert calculs.mensuel(s).index.max() == pd.Timestamp("2026-12-15")
+
+
+def test_saut_detecte():
+    idx = pd.bdate_range("2025-01-01", periods=300)
+    rng = np.random.default_rng(1)
+    s = pd.Series(100 * np.exp(np.cumsum(rng.normal(0, 0.01, 300))), index=idx)
+    s.iloc[250] *= 1.15
+    assert controles.sauts(s, "bourses", 6)
+
+
+def test_eurostat_plusieurs_dimensions():
+    # dimensions : unit (2 modalités) × time (2) ; seule la première modalité de unit doit être gardée
+    js = {"id": ["unit", "time"], "size": [2, 2], "value": {"0": 110.5, "1": 112.0, "2": 9.9, "3": 9.8},
+          "dimension": {"time": {"category": {"index": {"2025-Q4": 0, "2026-Q1": 1}}}}}
+    avec(json.dumps(js))
+    s = sources.eurostat("FR", dataset="gov_10q_ggdebt", filtres={"unit": "PC_GDP"})
+    assert list(s.values) == [110.5, 112.0] and s.index[1] == pd.Timestamp("2026-01-01")
+
+
+def test_ecb_serie_format():
+    avec("KEY,TIME_PERIOD,OBS_VALUE\nFM.D.U2.EUR.4F.KR.DFR.LEV,2026-12-14,2.0\n")
+    assert sources.ecb_serie("FM", "D.U2.EUR.4F.KR.DFR.LEV").iloc[-1] == 2.0
+
+
+def test_bigmac_format():
+    sources._bigmac_cache.clear()
+    avec("date,iso_a3,EUR_raw\n2026-01-01,JPN,-0.55\n2026-07-01,JPN,-0.564\n2026-07-01,USA,-0.12\n")
+    s = sources.bigmac("JPN")
+    assert len(s) == 2 and abs(s.iloc[-1] + 56.4) < 1e-9
+    sources._bigmac_cache.clear()
+
+
+def test_portefeuille_permanent_constant():
+    # tout est constant sauf les liquidités à 12 % par an : le portefeuille doit gagner environ 3 % par an
+    idx = pd.date_range("2020-01-31", periods=37, freq="ME")
+    plat = pd.Series(100.0, index=idx)
+    liq = calculs.indice_liquidites(pd.Series(12.0, index=idx))
+    v, a = calculs.portefeuille_permanent(plat, plat, plat, liq)
+    assert 1.08 < v.iloc[-1] / 100 < 1.10 and a.iloc[-1] == 100
+
+
+def test_regle_de_securite():
+    # une série mensuelle arrêtée depuis 10 mois est retirée ; une série à jour reste
+    reg = {"controles": {"fraicheur_jours": {"M": 75}, "masquer_apres_jours": {"M": 150}, "saut_sigma": 6}}
+    morte = pd.Series(1.0, index=pd.date_range("2020-01-01", "2026-01-01", freq="MS"))
+    vive = pd.Series(1.0, index=pd.date_range("2020-01-01", "2026-10-01", freq="MS"))
+    d = {("taux10", "a"): morte, ("taux10", "b"): vive}
+    etats = [{"groupe": "taux10", "cle": k, "nom": k, "frequence": "M", "messages": []} for k in ("a", "b")]
+    ev = controles.evaluer(etats, d, reg, pd.Timestamp("2026-12-15"))
+    assert ev[0]["masquee"] and not ev[1]["masquee"]
+    assert list(controles.affichables(d, ev)) == [("taux10", "b")]
+
+
+def test_serie_en_escalier_jamais_masquee():
+    # le taux de dépôt de la BCE ne publie qu'à chaque changement : il reste valable et n'est pas retiré
+    from tdb import donnees
+    s = pd.Series([4.0, 2.0], index=pd.DatetimeIndex(["2023-09-20", "2025-06-11"]))
+    etats = [{"groupe": "france", "cle": "depot_bce", "nom": "BCE", "frequence": "D", "messages": [], "escalier": True}]
+    d = donnees.prolonger_escaliers({("france", "depot_bce"): s}, etats)
+    reg = {"controles": {"fraicheur_jours": {"D": 7}, "masquer_apres_jours": {"D": 10}, "saut_sigma": 6}}
+    ev = controles.evaluer(etats, d, reg)
+    assert not ev[0]["masquee"] and d[("france", "depot_bce")].iloc[-1] == 2.0
+
+
+def test_echec_du_recoupement_n_est_pas_une_alerte():
+    from tdb import donnees
+    sources.SOURCES["ok"] = lambda debut, **k: pd.Series([1.0, 2.0], index=pd.DatetimeIndex(["2026-12-10", "2026-12-11"]))
+    def ko(debut, **k):
+        raise sources.SourceError("panne")
+    sources.SOURCES["ko"] = ko
+    donnees.sauver = lambda *a: None
+    s, e = donnees.recuperer_serie("x", "y", {"recoupement": "oui", "sources": [{"type": "ok"}, {"type": "ko"}]}, "2000-01-01", 0.02)
+    assert s is not None and e["messages"] == [] and e["infos"]
+    s, e = donnees.recuperer_serie("x", "y", {"sources": [{"type": "ko"}, {"type": "ok"}]}, "2000-01-01", 0.02)
+    assert e["secours"] and e["messages"]
+
+
+def test_seuils_propres_a_une_serie():
+    reg = {"controles": {"fraicheur_jours": {"D": 7}, "masquer_apres_jours": {"D": 10}, "saut_sigma": 6}}
+    s = pd.Series(1.0, index=pd.bdate_range("2026-01-01", "2026-12-01"))
+    e = [{"groupe": "matieres", "cle": "b", "nom": "Brent", "frequence": "D", "messages": [], "masquer_jours": 25}]
+    ev = controles.evaluer(e, {("matieres", "b"): s}, reg, pd.Timestamp("2026-12-15"))
+    assert not ev[0]["masquee"] and ev[0]["statut"] == "orange"
+
+
+def test_coinbase_format_et_pagination():
+    # deux pages de 300 jours au plus : chaque bougie est [heure, bas, haut, ouverture, clôture, volume]
+    appels = []
+    def faux(url, params=None, headers=None):
+        appels.append(params["start"])
+        t0 = int(pd.Timestamp(params["start"]).timestamp())
+        return FauxReponse(json.dumps([[t0, 1, 3, 2, 2.5, 10], [t0 + 86400, 1, 3, 2, 2.6, 10]]))
+    sources._get = faux
+    sources.time.sleep = lambda x: None
+    debut = str((pd.Timestamp.now("UTC").tz_localize(None).normalize() - pd.Timedelta(days=400)).date())
+    s = sources.coinbase("SOL-USD", debut)
+    assert len(appels) == 2 and len(s) == 4 and s.iloc[-1] == 2.6
+
+
+def test_episodes_de_baisse():
+    idx = pd.date_range("2020-01-03", periods=9, freq="W-FRI")
+    v = pd.Series([100, 110, 88, 99, 112, 115, 92, 100, 116], index=idx, dtype=float)
+    e = calculs.episodes_baisse(v, 2)
+    assert round(e[0]["profondeur"], 1) == -20.0 and round(e[1]["profondeur"], 1) == -20.0
+
+
+def test_poches_et_regimes_sans_regard_vers_l_avenir():
+    # le régime d'un mois n'est appliqué qu'au rendement du mois suivant
+    idx = pd.date_range("2020-01-31", periods=40, freq="ME")
+    reg = pd.Series([0, 1] * 20, index=idx)
+    prix = pd.DataFrame({"a": np.cumprod([1.0] + [1.01 if i % 2 == 0 else 1.0 for i in range(39)])}, index=idx)
+    r = calculs.poches_et_regimes(prix, reg)
+    # les hausses ont lieu les mois qui suivent un régime 0 : avec le décalage d'un mois, régime 0 positif, régime 1 nul
+    # (sans décalage, ce serait l'inverse : le test détecte tout regard vers l'avenir)
+    assert r["valeurs"][0][0] > 10 and r["valeurs"][1][0] == 0.0
+
+
+def test_regles():
+    class Ctx:
+        cfg = {"regles": {"regles": [{"nom": "d", "type": "derive", "seuil": 5}, {"nom": "m", "type": "poche_max", "seuil": 35}]}}
+    derive = [{"nom": "a", "objectif": 25, "actuel": 31.0}, {"nom": "b", "objectif": 25, "actuel": 19.0}]
+    r = calculs.verifier_regles(Ctx(), derive, [4, 10])
+    assert r[0]["statut"] == "rouge" and r[1]["statut"] == "vert"
+
+
+def test_m2_variation_relative():
+    idx = pd.date_range("2015-01-01", periods=140, freq="MS")
+    s = pd.Series(np.cumprod(np.full(140, 1.005)) * 12000, index=idx)
+    assert controles.sauts(s, "cycle_us", 6, relative=True) == []
+
+
+def test_regle_de_gave():
+    # ratio stable puis en hausse : la moyenne 1 an passe au-dessus de la moyenne 7 ans -> écart positif
+    idx = pd.date_range("2010-01-31", periods=120, freq="ME")
+    ratio = pd.Series(np.r_[np.full(96, 100.0), np.linspace(100, 130, 24)], index=idx)
+    e = calculs.ecart_moyennes(ratio, 12, 84)
+    assert e.index[0] == pd.Timestamp("2016-12-31") and abs(e.iloc[0]) < 1e-9 and e.iloc[-1] > 5
+
+
+def test_moyenne_ponderee_renormalise():
+    import pandas as pd
+    from tdb.calculs import moyenne_ponderee
+    idx = pd.date_range("2020-01-01", periods=3, freq="MS")
+    r = moyenne_ponderee({"a": pd.Series([0.1, 0.1, None], idx), "b": pd.Series([0.0, None, 0.0], idx)}, {"a": 3, "b": 1})
+    assert abs(r.iloc[0] - 0.075) < 1e-12          # 3/4 × 10 % + 1/4 × 0 %
+    assert abs(r.iloc[1] - 0.1) < 1e-12            # b manque : poids renormalisé sur a (75 % des poids ≥ 50 %)
+    assert len(r) == 2                             # dernier mois : seulement 25 % des poids, retiré
+
+
+def test_toutes_les_zones_et_le_monde_ont_une_boussole():
+    from tdb import donnees, demo, calculs, controles
+    cfg = donnees.charger_config()
+    d, etats = demo.generer(cfg)
+    d = donnees.prolonger_escaliers(d, etats)
+    ev = controles.evaluer(etats, d, cfg["reglages"])
+    p = calculs.construire(cfg, controles.affichables(d, ev), ev, True, "test")
+    noms = {z["nom"] for z in p["boussole"]["zones"]}
+    zones = [z for r in cfg["zones"]["regions"] for z in r["zones"]]
+    assert len(zones) == 14
+    attendus = {z["nom"] for z in zones if z["boussole"] == "oui"} | {"Monde"}
+    assert len(attendus) == 15
+    assert attendus <= noms
+    assert not p["boussole"]["absentes"]                                                # chaque pays gardé a sa boussole
+
+
+class _Rep:
+    def __init__(self, texte=None, contenu=None, js=None):
+        self.text, self.content, self._js = texte or "", contenu or (texte or "").encode(), js
+    def json(self):
+        return self._js
+
+
+def test_lecteurs_fmi_bri(monkeypatch):
+    from tdb import sources as S
+    monkeypatch.setattr(S, "_get", lambda url, params=None, headers=None: _Rep(
+        "STRUCTURE,STRUCTURE_ID,COUNTRY,INDICATOR,FREQUENCY,TIME_PERIOD,OBS_VALUE\n"
+        "dataflow,IMF.STA:CPI,THA,CPI,M,2024-M01,1.5\ndataflow,IMF.STA:CPI,THA,CPI,M,2024-M02,1.7\n"))
+    s = S.imf("CPI", "THA.CPI._T.YOY_PCH_PA_PT.M", debut="2020-01-01")
+    assert list(s.index.strftime("%Y-%m")) == ["2024-01", "2024-02"] and s.iloc[-1] == 1.7
+    js = {"data": {"structure": {"dimensions": {"observation": [{"values": [{"id": "2024-M01"}, {"id": "2024-M02"}]}]}},
+                   "dataSets": [{"series": {"0:0:0": {"observations": {"0": [2.0], "1": [2.5]}}}}]}}
+    monkeypatch.setattr(S, "_get", lambda *a, **k: _Rep("{", js=js))
+    assert S.imf("MFS_IR", "THA.S13BOND_RT_PT_A_PT.M").iloc[-1] == 2.5
+    def bri(url, params=None, headers=None):
+        if "stats.bis.org" in url:
+            return _Rep("FREQ,REF_AREA,CURRENCY,COLLECTION,TIME_PERIOD,OBS_VALUE\nD,VN,VND,A,2026-12-01,25000\n")
+        raise S.SourceError("pas de BCE")
+    monkeypatch.setattr(S, "_get", bri)
+    monkeypatch.setattr(S, "fred", lambda id, debut="2000-01-01", **_: pd.Series([1.1], index=[pd.Timestamp("2026-12-01")]))
+    assert abs(S.bis_change("VN", "VND").iloc[-1] - 27500) < 1e-6        # dongs pour 1 euro = dongs/$ × $/€
+
+
+def test_bourse_cotee_en_dollars_convertie():
+    from tdb.calculs import Contexte
+    idx = pd.date_range("2026-01-01", periods=3, freq="D")
+    cfg = {"series": {"bourses": {"vn": {"devise_cotation": "USD"}}},
+           "zones": {"regions": [{"zones": [{"cle": "vn", "devise": "vnd"}]}]}}
+    d = {("bourses", "vn"): pd.Series([10.0, 11, 12], idx), ("changes", "usd"): pd.Series(1.1, idx),
+         ("changes", "vnd"): pd.Series(27500.0, idx)}
+    s = Contexte(cfg, d, []).s("bourses", "vn")
+    assert abs(s.iloc[-1] - 12 * 25000) < 1e-6        # 12 $ × 25 000 dongs par dollar
+
+
+def test_indice_obligataire_publie_prioritaire():
+    from tdb.calculs import Contexte, obligations
+    idx = pd.date_range("2020-01-31", periods=3, freq="ME")
+    cfg = {"series": {"bourses": {}}, "zones": {"regions": []}, "reglages": {"boussole": {"duration_obligations": 8}}}
+    d = {("oblig_indice", "ru"): pd.Series([100.0, 101, 102], idx), ("taux10", "ru"): pd.Series([9.0, 10, 11], idx)}
+    ctx = Contexte(cfg, d, [])
+    assert obligations(ctx, "ru").iloc[-1] == 102 and ctx.cle_oblig("ru") == ("oblig_indice", "ru")
+
+
+def test_sante_bandes_et_legende():
+    from tdb.sante import niveau_bandes, legende
+    b = [[-99, 0, "mauvais"], [0, 1, "moyen"], [1, 3, "bien"], [3, 5, "moyen"], [5, 99, "mauvais"]]
+    assert [niveau_bandes(v, b) for v in (-0.5, 0.5, 2, 4, 8)] == ["mauvais", "moyen", "bien", "moyen", "mauvais"]
+    assert niveau_bandes(3, b) == "moyen"                          # borne haute exclue, basse incluse
+    assert legende(b, "%") == "bien : 1 à 3 % · moyen : 0 à 1 ou 3 à 5 % · mauvais : sous 0 ou au-dessus de 5 %"
+
+
+def test_bilan_sante_note_et_securite():
+    from tdb import donnees, demo, calculs, controles
+    cfg = donnees.charger_config()
+    d, etats = demo.generer(cfg)
+    d = donnees.prolonger_escaliers(d, etats)
+    ev = controles.evaluer(etats, d, cfg["reglages"])
+    p = calculs.construire(cfg, controles.affichables(d, ev), ev, True, "test")
+    assert "dette_france" not in p and len(p["sante"]["lignes"]) == 14
+    fr = next(z for r in p["regions"] for z in r["zones"] if z["cle"] == "fr")["sante"]
+    pts = {"bien": 2, "moyen": 1, "mauvais": 0}
+    assert fr["note"] == round(100 * sum(pts[i["niveau"]] for i in fr["indicateurs"]) / (2 * fr["nb"]))
+    cn = next(z for r in p["regions"] for z in r["zones"] if z["cle"] == "cn")["sante"]
+    assert "Taux réel à long terme" in cn["absents"]               # inflation chinoise arrêtée (démo) : pas de taux réel inventé
+    assert next(i for i in cn["indicateurs"] if i["cle"] == "inflation")["periode"].endswith("(FMI)")   # secours annuel du FMI
+
+
+def test_fmi_jamais_de_prevision(monkeypatch):
+    from tdb import sources as S
+    S._WEO.clear()
+    js = {"values": {"NGDP_RPCH": {"FRA": {"2023": 1.1, "2024": 1.2, "2025": 0.9, "2026": 0.8, "2030": 1.3}}}}
+    monkeypatch.setattr(S, "_get", lambda url, **k: _Rep("x", js=js if "/v1/" in url else {"indicators": {"NGDP_RPCH": {"projection-year": 2026}}}))
+    s = S.imf_weo("NGDP_RPCH", "FRA")
+    assert s.index[-1].year <= 2025                                 # 2026 et au-delà = prévisions : écartées
+    S._WEO.clear()
+
+
+def _payload_demo():
+    from tdb import donnees, demo
+    cfg = donnees.charger_config()
+    d, etats = demo.generer(cfg)
+    d = donnees.prolonger_escaliers(d, etats)
+    ev = controles.evaluer(etats, d, cfg["reglages"])
+    return cfg, ev, calculs.construire(cfg, controles.affichables(d, ev), ev, True, "test")
+
+
+def test_disposition_identique_pour_tous_les_pays():
+    cfg, ev, p = _payload_demo()
+    pays = [z for r in p["regions"] if r["nom"] != "Monde" for z in r["zones"]]
+    attendu = [s for s, _, _ in calculs.EMPLACEMENTS]
+    for z in pays:
+        ids = [g["id"].split("_", 1)[1] for g in z["graphiques"][:len(attendu)]]
+        assert ids == attendu, z["nom"]                                    # même ordre partout
+        assert [l["nom"].split(",")[0] for l in z["evolutions"]["lignes"]][:2] == ["Bourse", "Bourse"]
+    fr = next(z for z in pays if z["cle"] == "fr")
+    bm = next(g for g in fr["graphiques"] if g["id"] == "fr_bigmac")
+    assert not bm.get("absent") and "dollar" in bm["titre"]                         # zone euro : l'euro face au dollar
+    assert not [g for z in pays for g in z["graphiques"] if g.get("absent") and z["cle"] != "cn"]   # fiches complètes
+
+
+def test_source_en_retard_cede_la_place(monkeypatch):
+    from tdb import donnees, sources as S
+    vieux = pd.Series([1.0, 2.0], index=pd.to_datetime(["2023-10-01", "2023-11-01"]))
+    neuf = pd.Series([1.0, 3.0], index=[pd.Timestamp.today().normalize() - pd.Timedelta(days=60), pd.Timestamp.today().normalize() - pd.Timedelta(days=30)])
+    monkeypatch.setitem(S.SOURCES, "fred", lambda **k: vieux)
+    monkeypatch.setitem(S.SOURCES, "bis_taux", lambda **k: neuf)
+    monkeypatch.setattr(donnees, "sauver", lambda *a: None)
+    defn = {"nom": "Taux court", "frequence": "M", "sources": [{"type": "fred", "id": "X"}, {"type": "bis_taux", "pays": "CN"}]}
+    s, e = donnees.recuperer_serie("taux3m", "cn", defn, "2000-01-01", 0.02, {"M": 100})
+    assert s.iloc[-1] == 3.0 and e["source"] == "BRI (taux directeurs)"   # la source à jour est retenue
+    assert any("en retard" in i for i in e["infos"])
+
+
+def test_effet_du_yen_se_decompose():
+    idx = pd.date_range("2024-10-04", periods=30, freq="W-FRI")
+    yen = pd.Series(np.linspace(160, 176, 30), idx)                        # yens pour 1 € : le yen baisse de 9,1 %
+    etf = pd.Series(100 * np.linspace(1, 1.02, 30) * (160 / yen.values), idx)  # +2 % en yens
+    cfg = {"series": {"bourses": {}}, "zones": {"regions": []}}
+    ctx = calculs.Contexte(cfg, {("changes", "jpy"): yen}, [])
+    g = calculs.effet_change(ctx, [{"nom": "XJSE", "isin": "LU0952581584", "devise_exposition": "jpy", "couverture": "non"}],
+                             pd.DataFrame({"XJSE": etf}))
+    local = g[0]["series"][1]["data"]
+    assert abs(local[-1][1] - 102) < 0.05                                  # l'actif seul : +2 % en yens
+    assert "+2,0 % en yens" in g[0]["lecture"] and "−" not in g[0]["lecture"][:0]
+
+
+def test_rapport_audit():
+    cfg, ev, _ = _payload_demo()
+    txt = controles.rapport_audit(cfg, ev)
+    france = next(l for l in txt.splitlines() if l.startswith("| France |"))
+    assert txt.count("\n| ") >= 15 and "| € |" in france and "| 2025 |" not in france   # une ligne par pays, euro signalé
+    assert "🟢 2025 |" in france                                             # données annuelles : l'année seule
+    assert "Inflation Chine" in txt                                         # série retirée listée avec sa raison
+
+
+def test_donnees_non_fiables_supprimees():
+    """Garde-fou : ces données ont été retirées car non fiables ou non récentes gratuitement (voir AUDIT.md)."""
+    from tdb import donnees
+    S = donnees.charger_config()["series"]
+    srcs = [(g, k, s) for g, items in S.items() for k, d in items.items() for s in d.get("sources", [])]
+    assert not [x for x in srcs if x[2]["type"] == "imf" and x[2].get("flux") == "MFS_IR"]     # taux FMI d'échéance inconnue
+    assert "vn" not in S["bourses"]                                                              # ETF à la place du VN-Index
+    assert not [x for x in srcs if x[2].get("ticker") in ("^STOXX", "^BSESN")]                   # autres indices en secours
+    assert not [x for x in srcs if x[2].get("ticker") == "000001.SS"]                            # autre indice que le CSI 300
+    assert not [x for x in srcs if x[2].get("id") == "PCOPPUSDM"]                                # FRED : copie FMI arrêtée en 2025
+
+
+def test_big_mac_zone_euro_face_au_dollar(monkeypatch):
+    from tdb import sources as S
+    csv = "date,iso_a3,USD_raw,EUR_raw\n2026-01-01,EUZ,0.137,0.0\n2026-07-01,EUZ,0.138,0.0\n2026-07-01,JPN,-0.5,-0.56\n"
+    S._bigmac_cache.clear()
+    monkeypatch.setattr(S, "_get", lambda *a, **k: _Rep(csv))
+    assert abs(S.bigmac("EUZ", base="USD").iloc[-1] - 13.8) < 1e-9      # euro surévalué de 13,8 % face au dollar
+    assert abs(S.bigmac("JPN").iloc[-1] + 56) < 1e-9                    # par défaut : face à l'euro
+    S._bigmac_cache.clear()
+
+
+def test_pays_retires():
+    from tdb import donnees
+    cfg = donnees.charger_config()
+    cles = {z["cle"] for r in cfg["zones"]["regions"] for z in r["zones"]}
+    assert not cles & {"ru", "th", "my", "ph", "vn", "bd"}
+    assert not [k for g, items in cfg["series"].items() for k in items if k in {"ru", "th", "my", "ph", "vn", "bd", "rub", "thb", "myr", "php", "vnd", "bdt"}]
+
+
+def test_jeux_ocde_sans_version_figee():
+    """Une version figée d'un jeu OCDE peut être retirée (FINMARK 1.0 l'a été) : on demande toujours la dernière."""
+    from tdb import donnees
+    S = donnees.charger_config()["series"]
+    flux = {s["dataflow"] for items in S.values() for d in items.values() for s in d.get("sources", []) if s["type"] == "oecd"}
+    assert flux and all(f.count(",") == 1 for f in flux), flux

@@ -1,0 +1,8 @@
+# Propose automatiquement (chaque mois) la mise à jour des actions GitHub du workflow.
+# GitHub retire régulièrement les anciennes versions : accepter ces propositions évite une panne.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

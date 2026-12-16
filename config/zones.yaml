@@ -1,0 +1,39 @@
+# Zones suivies. Ordre = ordre d'affichage. Les clés renvoient au registre (series.yaml).
+# pays : noms anglais des pays sur la carte (une zone plus loin dans la liste recouvre une zone précédente).
+# boussole: oui -> la zone a un point dans la boussole des cadrans (il faut bourse, change et taux 10 ans).
+# taux_court : clé du taux à 3 mois utilisé comme « liquidités » du portefeuille permanent.
+# Pour ajouter une zone plus tard (Afrique...) : ajouter ses séries dans series.yaml, puis un bloc ici.
+
+# iso3 : code pays du FMI ; categorie : avance ou emergent (seuils du bilan de santé, config/sante.yaml).
+# Les obligations : indice publié directement (groupe oblig_indice) s'il existe, sinon reconstitué à partir du taux d'État.
+# Un pays sans bourse, sans change ou sans obligations n'a pas de point : il est listé « sans boussole » avec la raison.
+# La zone euro n'est plus une zone affichée, mais ses séries restent utilisées (barres, liquidités en euros).
+
+# Le monde : indices reconstitués à partir des pays suivis, avec des pondérations fixes proches du MSCI ACWI (actions)
+# et de la taille des marchés d'obligations d'État (obligations). Les poids sont renormalisés quand un pays manque.
+monde:
+  nom: Monde
+  poids_actions: {us: 64, jp: 5, gb: 3.3, cn: 3, ca: 3, fr: 2.6, de: 2.2, in: 2, au: 1.7, kr: 1.2, it: 0.6, br: 0.5, mx: 0.25, id: 0.15}
+  poids_obligations: {us: 40, jp: 13, cn: 12, gb: 5, fr: 5, it: 4.5, de: 4.5, ca: 2, au: 1.5, kr: 1.5, in: 1.5, br: 1, mx: 0.5, id: 0.4}
+
+regions:
+  - nom: Asie-Pacifique
+    zones:
+      - {cle: jp, iso3: JPN, categorie: avance, pays: [Japan], nom: Japon, devise: jpy, boussole: oui, taux_court: jp}
+      - {cle: cn, iso3: CHN, categorie: emergent, pays: [China], nom: Chine, devise: cny, boussole: oui, taux_court: cn}
+      - {cle: in, iso3: IND, categorie: emergent, pays: [India], nom: Inde, devise: inr, boussole: oui, taux_court: in}
+      - {cle: kr, iso3: KOR, categorie: avance, pays: [South Korea], nom: Corée du Sud, devise: krw, boussole: oui, taux_court: kr}
+      - {cle: au, iso3: AUS, categorie: avance, pays: [Australia], nom: Australie, devise: aud, boussole: oui, taux_court: au}
+      - {cle: id, iso3: IDN, categorie: emergent, pays: [Indonesia], nom: Indonésie, devise: idr, boussole: oui, taux_court: id}
+  - nom: Amériques
+    zones:
+      - {cle: us, iso3: USA, categorie: avance, pays: [United States of America], nom: États-Unis, devise: usd, boussole: oui, taux_court: us}
+      - {cle: ca, iso3: CAN, categorie: avance, pays: [Canada], nom: Canada, devise: cad, boussole: oui, taux_court: ca}
+      - {cle: br, iso3: BRA, categorie: emergent, pays: [Brazil], nom: Brésil, devise: brl, boussole: oui, taux_court: br}
+      - {cle: mx, iso3: MEX, categorie: emergent, pays: [Mexico], nom: Mexique, devise: mxn, boussole: oui, taux_court: mx}
+  - nom: Europe
+    zones:
+      - {cle: de, iso3: DEU, categorie: avance, pays: [Germany], nom: Allemagne, devise: eur, boussole: oui, taux_court: ez}
+      - {cle: fr, iso3: FRA, categorie: avance, pays: [France], nom: France, devise: eur, boussole: oui, taux_court: ez}
+      - {cle: it, iso3: ITA, categorie: avance, pays: [Italy], nom: Italie, devise: eur, boussole: oui, taux_court: ez}
+      - {cle: gb, iso3: GBR, categorie: avance, pays: [United Kingdom], nom: Royaume-Uni, devise: gbp, boussole: oui, taux_court: gb}

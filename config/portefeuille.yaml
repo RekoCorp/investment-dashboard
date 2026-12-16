@@ -1,0 +1,15 @@
+# Ton portefeuille : seulement les ETF et les parts en %, jamais de montants.
+# isin : identifiant de l'ETF. ticker : la cotation Yahoo à utiliser (laisser vide pour une recherche automatique par ISIN).
+# Les parts doivent faire 100.
+# devise_exposition + couverture: non : ETF non couvert contre le change ; le tableau de bord sépare alors
+#   la performance de l'actif dans sa monnaie et l'effet de cette monnaie face à l'euro.
+
+nom: Mon portefeuille
+debut: 2024-10-01            # date de départ de la simulation (base 100) : mets la date de ton premier achat si tu veux
+reequilibrage_mois: [4, 10]  # 1er avril et 1er octobre (ou le jour ouvré suivant)
+
+poches:
+  - {nom: Obligations d'État japonaises (XJSE), isin: LU0952581584, ticker: XJSE.DE, part: 25, zone: jp, devise_exposition: jpy, couverture: non}
+  - {nom: Actions Asie émergente (CEBL), isin: IE00B5L8K969, ticker: CEBL.DE, part: 25, zone: asie}
+  - {nom: Actions énergie monde (WNRG), isin: IE00BYTRR863, part: 25, zone: monde}
+  - {nom: Or physique (ETC), isin: IE00B4ND3602, part: 25, zone: monde}   # iShares Physical Gold : à remplacer par l'ISIN de ton ETC si différent

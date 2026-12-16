@@ -1,0 +1,81 @@
+# Audit des données — 16 décembre 2026
+
+Objectif : que chaque donnée nécessaire soit récupérable gratuitement, à jour, et présentée de la même façon pour tous les pays.
+
+## 1. Couverture prévue, pays par pays
+
+Produit par `python -m tdb couverture` (sans réseau) :
+
+| Pays | Bourse | Change | Taux État | Inflation | Avancé | Taux court | Big Mac | Immobilier | Croissance | Chômage | Dette | Solde | Bal. cour. |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Japon | 2+S | 2 | 2 | 2 | 2 | 2 ≈ | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| Chine | 1 | 2 | 2 | 2 | 2 | 2 ≈ | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| Inde | 1 | 2 | 3 | 2 | 2 | 2 ≈ | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| Corée du Sud | 1+S | 2 | 2 | 2 | 2 | 2 ≈ | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| Australie | 1 | 2 | 2 | 2 | 2 | 2 ≈ | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| Indonésie | 1 | 2 | 1 | 3 | 2 | 2 ≈ | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| États-Unis | 2+S | 2 | 2 | 2 | 2 | 2 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| Canada | 1 | 2 | 2 | 2 | 2 | 2 ≈ | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| Brésil | 1 | 2 | 2 | 2 | 2 | 1 ≈ | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| Mexique | 1 | 2 | 2 | 3 | 2 | 2 ≈ | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| Allemagne | 1+S ≈ | € | 2 | 3 | 2 | 2 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| France | 1+S | € | 2 | 3 | 2 | 2 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| Italie | 1 | € | 2 | 3 | 2 | 2 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| Royaume-Uni | 1+S | 2 | 2 | 2 | 2 | 2 ≈ | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+
+Chiffre = nombre de sources (la première, puis les secours) · +S = secours Stooq facultatif · ≈ = approximation signalée · · = aucune source gratuite
+
+
+## 2. Rythme de mise à jour
+
+| Donnée | Publiée | Retard habituel | Alerte orange après | Retirée après |
+|---|---|---|---|---|
+| Bourses, changes, or, pétrole, cryptos | chaque jour ouvré | 1 jour | 7 jours | 10 jours |
+| Taux d'État, inflation, indicateurs avancés, taux courts | chaque mois | 1 à 3 mois (FMI : parfois 4) | 100 jours | 150 jours |
+| Immobilier (BRI) | chaque trimestre | 4 à 6 mois | 300 jours | 330 jours |
+| Big Mac | 2 fois par an | — | 240 jours | 270 jours |
+| Croissance, chômage, dette, déficit, balance courante (FMI) | avril et octobre | année écoulée | 850 jours | 900 jours |
+
+Le tableau de bord se met à jour **chaque jour à 06:17 UTC**. Chaque fiche pays montre les évolutions sur **1 semaine, 1 mois, 1 an et 5 ans** ; une variation sur 1 semaine n'est affichée que pour une série quotidienne.
+
+## 3. Ce qui a été corrigé lors de cet audit
+
+1. **Une source qui répond mais ne se met plus à jour** n'était jamais remplacée par son secours : la série était simplement retirée. Désormais une source en retard cède la place à la suivante, et la plus récente est gardée.
+2. **Les tests sur GitHub** : 15 tests sur 35 n'étaient jamais exécutés (lancement par `python tests/test_tdb.py`, dont la boucle s'arrêtait au milieu du fichier). Ils passent maintenant par pytest : 42 tests, tous exécutés à chaque mise à jour.
+3. **Secours ajoutés** : taux à 10 ans OCDE pour le Japon, la Corée, l'Australie, le Canada et le Royaume-Uni ; taux directeurs de la BRI pour tous les taux courts ; un taux court pour le Brésil (Selic, qui manquait : pas de portefeuille permanent brésilien) ; Stooq pour six grandes bourses (facultatif, voir README).
+4. **Disposition identique** : chaque fiche pays a les mêmes cases, dans le même ordre (bilan de santé, évolutions, quadrants, bourse, règle croissance, règle inflation, taux, monnaie, Big Mac, portefeuille permanent, immobilier, indicateur avancé). Une case sans donnée reste à sa place et dit pourquoi.
+5. **Pays de la zone euro** : la case « monnaie » montre maintenant l'euro face au dollar (elle était absente).
+
+## 4. Supprimé car impossible gratuitement de façon fiable et récente
+
+Règle : une donnée qui n'est pas officielle, pas vérifiable ou pas tenue à jour n'est pas affichée.
+
+**Pages pays supprimées**
+
+| Pays | Pourquoi |
+|---|---|
+| Thaïlande, Malaisie, Philippines | pas de taux d'État à 10 ans vérifiable : le FMI publie un rendement dont l'échéance dépend du pays ; AsianBondsOnline (BAD) ne propose que des données Bloomberg à télécharger à la main ; les banques centrales n'ont pas d'API ouverte. Sans ce taux : ni règle inflation, ni boussole, ni portefeuille permanent, ni taux réel. Pas d'indicateur avancé de l'OCDE non plus. |
+| Vietnam | en plus : pas d'indice boursier officiel gratuit (la bourse de Hô-Chi-Minh-Ville n'a pas d'API ; les outils gratuits passent par des API non officielles de courtiers) |
+| Bangladesh | ni bourse, ni taux d'État, ni Big Mac |
+| Russie | taux d'État non vérifiable, pas d'indicateur avancé ni de Big Mac, données sous sanctions |
+
+**Secours supprimés** (ils remplaçaient la série par un autre indice, ou étaient arrêtés)
+
+| Secours | Pourquoi |
+|---|---|
+| Indice de Shanghai pour la Chine, Sensex pour l'Inde, Stoxx 600 pour la zone euro | ce sont d'autres indices que le CSI 300, le Nifty 50 et l'Euro Stoxx 50 : la courbe changerait de nature sans prévenir |
+| FMI pour le taux indonésien | échéance non garantie (le taux à 10 ans de l'OCDE est gardé, retiré automatiquement s'il n'est plus à jour) |
+| FRED pour le cuivre | FRED a cessé de recopier les prix des matières premières du FMI en juillet 2025 ; la copie DBnomics est figée depuis avril 2024 |
+
+**Ajouté** : l'indice Big Mac pour l'Allemagne, la France et l'Italie. The Economist ne publie qu'une valeur pour la zone euro : c'est la valorisation de l'euro face au dollar (vérifiée en ligne : dernier relevé juillet 2026, +13,8 %). Elle est donc la même pour les trois pays.
+
+**Gardé, faute de mieux et sous contrôle automatique** : l'or (contrat à terme Yahoo ; le prix officiel de Londres est sous licence et FRED l'a retiré en 2022) et les bourses Yahoo (seule source gratuite, comparée à FRED pour le S&P 500 et le Nikkei).
+
+## 5. Risques qui restent (sans solution gratuite)
+
+- **Bourses : Yahoo est la seule source** pour 8 pays sur 14. Si Yahoo bloque les serveurs de GitHub, les dernières données valides sont gardées, puis les séries sont retirées après 10 jours. Le secours Stooq couvre 6 pays si tu crées la clé gratuite.
+- **Non testé en conditions réelles depuis cet environnement** : seuls l'indice Big Mac et les registres de paquets ont pu être joints. La première exécution sur GitHub fait le vrai test.
+
+## 6. Vérifier pour de vrai
+
+À chaque mise à jour, GitHub affiche la **matrice d'audit réelle** (pays × indicateur, pastille et date de la dernière donnée, ↺ si un secours a servi) sur la page de l'exécution : onglet *Actions*, puis la dernière exécution, section *Summary*. Elle est aussi enregistrée dans `data/audit.md`. En local : `python -m tdb diagnostic`.

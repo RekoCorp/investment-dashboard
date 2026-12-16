@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tableau de bord économique</title>
+<style>
+:root{--fond:#f6f5f1;--carte:#ffffff;--texte:#1a1a1a;--texte2:#5f5f5a;--texte3:#8a8a84;--trait:#e4e2dc;--grille:#ecebe6;--axe:#c2c2bd;
+--vert:#0a8f20;--orange:#d98a00;--rouge:#d23a3b;--accent:#1f6fc5;--puce:#efeee9;
+--r0:#00a886;--r1:#e09a00;--r2:#d8413f;--r3:#6a4ce2}
+@media (prefers-color-scheme:dark){:root{--fond:#141414;--carte:#1d1d1d;--texte:#ededed;--texte2:#a8a8a3;--texte3:#7d7d78;--trait:#2e2e2e;--grille:#2a2a2a;--axe:#474747;--puce:#262626;--accent:#5aa2ef}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+header{padding:18px 20px 10px;max-width:1500px;margin:0 auto}
+h1{font-size:22px;font-weight:600;margin:0}
+.sous{color:var(--texte2);font-size:13px;margin-top:2px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pilule{display:inline-flex;align-items:center;gap:5px;background:var(--puce);border-radius:99px;padding:2px 9px;font-size:12px;color:var(--texte2)}
+.point{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.p-vert{background:var(--vert)}.p-orange{background:var(--orange)}.p-rouge{background:var(--rouge)}
+.bandeau{max-width:1500px;margin:6px auto 0;padding:8px 20px;background:#fff3d6;color:#7a4b00;font-size:13px;border-radius:8px}
+@media (prefers-color-scheme:dark){.bandeau{background:#3a2c0d;color:#f5c66b}}
+nav{position:sticky;top:0;z-index:10;background:var(--fond);border-bottom:1px solid var(--trait)}
+nav div{max-width:1500px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:8px 16px;scrollbar-width:none}
+nav a{white-space:nowrap;color:var(--texte2);text-decoration:none;font-size:13px;padding:5px 11px;border-radius:99px}
+nav a:hover,nav a.actif{background:var(--puce);color:var(--texte)}
+main{max-width:1500px;margin:0 auto;padding:6px 16px 60px}
+section{scroll-margin-top:52px;padding-top:18px}
+h2{font-size:18px;font-weight:600;margin:6px 4px 12px}
+h3{font-size:15px;font-weight:600;margin:0}
+.grille{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr))}
+.grille.large{grid-template-columns:repeat(auto-fill,minmax(min(100%,620px),1fr))}
+.tuiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-bottom:12px}
+.tuile{background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:10px 12px;min-width:0}
+.tuile .t{font-size:12px;color:var(--texte2);display:flex;justify-content:space-between;gap:6px}
+.tuile .v{font-size:21px;font-weight:600;margin-top:2px;white-space:nowrap}
+.tuile .u{font-size:11px;color:var(--texte3);font-weight:400;margin-left:3px}
+.tuile .d{font-size:12px;color:var(--texte2);display:grid;grid-template-columns:auto 1fr;column-gap:8px}
+.tuile .d b{font-weight:400;color:var(--texte3)}.tuile .d span{text-align:right}
+.hausse{color:var(--vert)}.baisse{color:var(--rouge)}
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:12px 14px 8px;min-width:0}
+.carte .entete{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.zone-graph{height:270px;width:100%}
+.zone-graph.haut{height:430px}
+.zone-graph.monde{height:400px}
+@media (max-width:600px){.zone-graph.monde{height:230px}.zone-graph.haut{height:380px}}
+.pied{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--texte3);padding-top:4px;flex-wrap:wrap}
+.approx{background:var(--puce);color:var(--texte2);border-radius:4px;padding:0 5px}
+.info{border:1px solid var(--trait);background:none;color:var(--texte3);border-radius:50%;width:20px;height:20px;font-size:11px;cursor:pointer;flex:none;line-height:1}
+.lecture{display:none;font-size:12px;color:var(--texte2);margin:4px 0 0}
+.lecture.ouvert{display:block}
+.puces{display:flex;gap:6px;flex-wrap:wrap;margin:0 4px 12px}
+.puces button{border:1px solid var(--trait);background:var(--carte);color:var(--texte2);border-radius:99px;padding:5px 12px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.puces button.actif{border-color:var(--texte);color:var(--texte)}
+.regime{display:inline-flex;align-items:center;gap:5px;font-size:12px;border-radius:99px;padding:2px 9px;color:#fff;font-weight:500}
+.r0{background:var(--r0)}.r1{background:var(--r1)}.r2{background:var(--r2)}.r3{background:var(--r3)}.rn{background:var(--puce);color:var(--texte2)}
+.titre-zone{display:flex;align-items:center;gap:10px;margin:2px 4px 10px;flex-wrap:wrap}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;font-weight:500;color:var(--texte3);font-size:11px;padding:6px 8px;border-bottom:1px solid var(--trait)}
+td{padding:6px 8px;border-bottom:1px solid var(--trait);vertical-align:top}
+td.n{text-align:right;white-space:nowrap}
+@media (max-width:600px){table{font-size:12px}td,th{padding:5px 6px}}
+.defile{overflow-x:auto}
+.legende-r{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--texte2);margin:2px 0 4px}
+.legende-r span{display:inline-flex;align-items:center;gap:5px}
+.vide{color:var(--texte3);font-size:13px;padding:30px 0;text-align:center}
+.msg{font-size:12px;color:var(--texte2)}
+.semaine{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));margin-bottom:12px}
+.semaine .bloc{background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:10px 12px}
+.semaine h4{margin:0 0 6px;font-size:12px;font-weight:500;color:var(--texte2)}
+.semaine .ligne{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;align-items:center}
+.semaine .rien{font-size:13px;color:var(--texte3)}
+.regle{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--trait)}
+.regle:last-child{border-bottom:0}
+.regle .ic{width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;font-weight:600}
+.ic.vert{background:var(--vert)}.ic.orange{background:var(--orange)}.ic.rouge{background:var(--rouge)}.ic.note{background:var(--puce);color:var(--texte2)}
+.carte.absente{display:flex;flex-direction:column;justify-content:center;min-height:90px;align-self:start;background:transparent;border-style:dashed}
+.carte.absente h3{color:var(--texte2)}.carte.absente p{margin:6px 0 0;font-size:12px;color:var(--texte3)}
+table.evol td.n{white-space:nowrap}table.evol td.v{white-space:nowrap;text-align:right;color:var(--texte2)}
+.n-bien{color:#23824a}.n-moyen{color:#b7791f}.n-mauvais{color:var(--rouge)}
+.sante-tete{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.sante-note{font-family:Georgia,"Times New Roman",serif;font-size:40px;line-height:1}.sante-note small{font-size:15px;color:var(--texte3)}
+.sante-etat{font-size:16px;font-weight:600}.sante-sous{font-size:12px;color:var(--texte3)}
+.puce-n{display:inline-block;font-size:12px;border-radius:99px;padding:2px 9px;margin:2px 4px 2px 0;border:1px solid}
+.puce-n.bien{color:#23824a;border-color:#23824a55}.puce-n.mauvais{color:var(--rouge);border-color:#d8413f55}
+.jauge .pq{font-size:11px;color:var(--texte2);margin-top:3px}
+table.sante td.c{text-align:center;font-size:12px;white-space:nowrap;padding:5px 6px;border-radius:4px}
+table.sante td.c.bien{background:#2e9e5b22;color:#1d6b3d}table.sante td.c.moyen{background:#d9a44126;color:#8a5a12}table.sante td.c.mauvais{background:#d8413f22;color:#a52a28}
+table.sante td.note{font-weight:600;text-align:right}table.sante tr.lien{cursor:pointer}table.sante tr.lien:hover td{filter:brightness(.97)}
+.jauges{display:grid;gap:0 28px;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))}
+.jauge{padding:12px 2px 10px;border-bottom:1px solid var(--trait)}
+.jauge .haut{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.jauge .nom{font-size:13px;font-weight:600}
+.jauge .etat{font-size:12px;display:flex;align-items:center;gap:5px;margin-top:2px}
+.jauge .val{font-family:Georgia,"Times New Roman",serif;font-size:22px;white-space:nowrap}
+.jauge .val small{font-size:12px;color:var(--texte3);font-family:inherit;margin-left:3px}
+.barre{position:relative;height:6px;border-radius:3px;display:flex;overflow:hidden;margin:8px 0 6px}
+.curseur{position:absolute;top:-4px;width:14px;height:14px;border-radius:50%;border:2px solid var(--carte);transform:translateX(-50%)}
+.barre-zone{position:relative}
+.jauge .leg{font-size:11px;color:var(--texte3)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tableau de bord économique</h1>
+  <div class="sous" id="sous"></div>
+</header>
+<div id="bandeau"></div>
+<nav><div id="menu"></div></nav>
+<main id="contenu"></main>
+<script type="application/json" id="donnees">__DONNEES__</script>
+__ECHARTS__
+<script>
+const D = JSON.parse(document.getElementById('donnees').textContent);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = {texte: css('--texte'), texte2: css('--texte2'), texte3: css('--texte3'), grille: css('--grille'), axe: css('--axe'),
+  carte: css('--carte'), vert: css('--vert'), rouge: css('--rouge'), regimes: [css('--r0'), css('--r1'), css('--r2'), css('--r3')]};
+const PAL = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+const NF = (v, d = 1) => v == null || isNaN(v) ? '–' : new Intl.NumberFormat('fr-FR', {minimumFractionDigits: d, maximumFractionDigits: d}).format(v);
+const DF = s => s ? s.split('-').reverse().join('/') : '–';
+const el = (tag, attrs = {}, html = '') => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (html) e.innerHTML = html; return e; };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const STATUT_TXT = {vert: 'fiable', orange: 'à vérifier', rouge: 'masquée : non affichée'};
+const REGIME_IDX = r => D.boussole.regimes.indexOf(r);
+
+/* ---- graphiques : création paresseuse (seulement quand ils deviennent visibles) ---- */
+const enAttente = new Map(), actifs = new Set(), apres = new Map();
+const obs = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting && enAttente.has(e.target)) { const f = enAttente.get(e.target); enAttente.delete(e.target); obs.unobserve(e.target); const c = echarts.init(e.target, null, {renderer: 'canvas'}); c.setOption(f()); actifs.add(c); if (apres.has(e.target)) apres.get(e.target)(c); }
+}), {rootMargin: '300px'});
+const planifier = (div, fabrique, ensuite) => { enAttente.set(div, fabrique); if (ensuite) apres.set(div, ensuite); obs.observe(div); };
+window.addEventListener('resize', () => actifs.forEach(c => c.resize()));
+
+const axeTexte = {color: C.texte2, fontSize: 11};
+const baseOpt = () => ({
+  animation: false, textStyle: {fontFamily: 'inherit'},
+  grid: {left: 8, right: 12, top: 34, bottom: 46, containLabel: true},
+  tooltip: {trigger: 'axis', confine: true, backgroundColor: C.carte, borderColor: C.axe, textStyle: {color: C.texte, fontSize: 12},
+    axisPointer: {type: 'line', lineStyle: {color: C.axe}}},
+  legend: {type: 'scroll', top: 0, left: 0, right: 0, itemWidth: 14, itemHeight: 3, icon: 'rect', textStyle: {color: C.texte2, fontSize: 11}, pageIconColor: C.texte2, pageTextStyle: {color: C.texte2}},
+  dataZoom: [{type: 'inside', filterMode: 'none'}, {type: 'slider', height: 16, bottom: 6, borderColor: C.grille, fillerColor: 'rgba(120,120,120,.12)',
+    handleSize: 14, showDetail: false, dataBackground: {lineStyle: {color: C.axe}, areaStyle: {color: C.grille}}, textStyle: axeTexte}],
+});
+const couleur = (s, i) => s.couleur === 'texte' ? C.texte : s.couleur === 'gris' ? C.texte3 : s.couleur === 'danger' ? C.rouge : PAL[i % PAL.length];
+
+function optLigne(g) {
+  const o = baseOpt();
+  let i = 0;
+  o.xAxis = {type: 'time', axisLine: {lineStyle: {color: C.axe}}, axisLabel: axeTexte, splitLine: {show: false}};
+  o.yAxis = {type: g.log ? 'log' : 'value', scale: true, axisLabel: {...axeTexte, formatter: v => NF(v, g.log ? (v > 0 && v < 1 ? Math.min(4, Math.ceil(-Math.log10(v))) : 0) : Math.abs(v) < 10 ? 1 : 0) + (g.unite === '%' ? ' %' : '')},
+    splitLine: {lineStyle: {color: C.grille}}, axisLine: {show: false}};
+  o.series = g.series.map(s => {
+    const c = couleur(s, s.couleur ? 0 : i++);
+    return {name: s.nom, type: 'line', data: s.data, showSymbol: !!g.marqueurs_tous, symbolSize: 5, sampling: g.marqueurs_tous || s.data.length < 2500 ? undefined : 'lttb',
+      lineStyle: {width: s.epais ? 3 : 1.8, type: s.style === 'pointille' ? [4, 3] : 'solid', color: c}, itemStyle: {color: c},
+      areaStyle: s.aire ? {color: c, opacity: .12} : undefined};
+  });
+  if (g.refs.length) o.series[0].markLine = {silent: true, symbol: 'none', lineStyle: {color: C.texte2, type: [6, 4], width: 1.2},
+    label: {color: C.texte2, fontSize: 10, position: 'insideEndTop', formatter: p => p.name}, data: g.refs.map(r => ({yAxis: r.valeur, name: r.nom}))};
+  o.tooltip.valueFormatter = v => v == null ? '–' : NF(v, Math.abs(v) < 10 ? 2 : 1) + (g.unite ? ' ' + g.unite : '');
+  if (g.series.some(x => x.axe === 2)) {   // second axe, à droite (ex. un taux face à des prix)
+    const u2 = g.unite2 || '';
+    o.yAxis = [o.yAxis, {type: 'value', scale: true, position: 'right', splitLine: {show: false}, axisLine: {show: false},
+      axisLabel: {...axeTexte, formatter: v => NF(v, Math.abs(v) < 10 ? 1 : 0) + (u2 === '%' ? ' %' : '')}}];
+    o.series.forEach((x, k) => { x.yAxisIndex = g.series[k].axe === 2 ? 1 : 0; });
+    o.tooltip.valueFormatter = undefined;
+    o.tooltip.formatter = ps => `${ps[0].axisValueLabel}<br>` + ps.map(q => { const u = g.series[q.seriesIndex] && g.series[q.seriesIndex].axe === 2 ? u2 : g.unite;
+      return `${q.marker}${esc(q.seriesName)} : <b>${q.data[1] == null ? '–' : NF(q.data[1], Math.abs(q.data[1]) < 10 ? 2 : 1)}${u ? ' ' + u : ''}</b>`; }).join('<br>');
+  }
+  o.legend.show = false;
+  o.grid.top = 14;
+  bandes(o, g);
+  return o;
+}
+function bandes(o, g) {
+  if (!g.bandes || !g.bandes.length) return;
+  o.series.push({type: 'line', data: [], silent: true, markArea: {silent: true, itemStyle: {color: 'rgba(128,128,128,.16)'},
+    data: g.bandes.map(([a, b]) => [{xAxis: a}, {xAxis: b}])}});
+}
+function optRegle(g) {
+  const o = optLigne(g);
+  const [pos, neg] = g.inverse ? [C.rouge, '#257de0'] : ['#257de0', C.rouge];
+  const d = g.series[0].data;
+  const aire = (f, c, nom) => ({name: nom, type: 'line', data: d.map(([t, v]) => [t, f(v)]), showSymbol: false, silent: true,
+    lineStyle: {width: 0}, itemStyle: {color: c}, areaStyle: {color: c, opacity: .3}, tooltip: {show: false}});
+  o.yAxis.scale = false;
+  o.series = [{name: g.series[0].nom, type: 'line', data: d, showSymbol: !!g.marqueurs, symbolSize: 5, lineStyle: {width: 1.4, color: C.texte2}, itemStyle: {color: C.texte2}},
+    aire(v => Math.max(v, 0), pos, 'au-dessus'), aire(v => Math.min(v, 0), neg, 'en dessous')];
+  o.legend.show = false;
+  o.xAxis.axisLine = {onZero: true, lineStyle: {color: C.texte3}};
+  o.tooltip.formatter = ps => { const q = ps.find(x => x.seriesIndex === 0); return q ? `${q.axisValueLabel}<br>${NF(q.data[1], 1)}${g.unite ? ' ' + g.unite : ''}` : ''; };
+  if (g.marqueurs) { o.dataZoom = []; o.grid.bottom = 10; }
+  bandes(o, g);   // optLigne a posé les bandes sur des séries remplacées ici : on les remet
+  return o;
+}
+function optEmpile(g) {
+  const o = optLigne(g);
+  o.yAxis = {type: 'value', min: 0, max: 100, axisLabel: {...axeTexte, formatter: '{value} %'}, splitLine: {show: false}};
+  o.series.forEach((s, i) => { s.stack = 'a'; s.areaStyle = {color: PAL[i], opacity: .85}; s.lineStyle = {width: 0}; delete s.markLine; });
+  o.series[0].markLine = {silent: true, symbol: 'none', lineStyle: {color: C.carte, type: [6, 4], width: 1.2}, label: {show: false}, data: g.refs.map(r => ({yAxis: r.valeur}))};
+  o.tooltip.valueFormatter = v => NF(v, 1) + ' %';
+  return o;
+}
+
+function carteGraph(g, haut = false) {
+  const c = el('div', {class: 'carte'});
+  const ent = el('div', {class: 'entete'}, `<h3>${esc(g.titre)}</h3>`);
+  const lecture = g.lecture || g.note_calcul;
+  let p;
+  if (lecture) { const b = el('button', {class: 'info', 'aria-label': 'Comment lire ce graphique'}, 'i'); ent.appendChild(b);
+    p = el('p', {class: 'lecture'}, esc([g.lecture, g.note_calcul && ('Calcul : ' + g.note_calcul)].filter(Boolean).join(' · ')));
+    b.onclick = () => p.classList.toggle('ouvert'); }
+  c.appendChild(ent); if (p) c.appendChild(p);
+  if (g.type !== 'regle' && g.series && g.series.length > 1) {
+    let i = 0;
+    const items = g.series.map(x => {
+      const col = couleur(x, x.couleur ? 0 : i++);
+      const trait = x.style === 'pointille' ? `border-top:2px dashed ${col};height:0` : `background:${col};height:${x.epais ? 4 : 3}px`;
+      return `<span><span style="display:inline-block;width:14px;${trait}"></span>${esc(x.nom)}</span>`;
+    });
+    c.appendChild(el('div', {class: 'legende-r'}, items.join('')));
+  }
+  const div = el('div', {class: 'zone-graph' + (haut ? ' haut' : '')}); c.appendChild(div);
+  c.appendChild(pied(g));
+  if (!g.series || !g.series.some(s => s.data && s.data.length)) div.outerHTML = '<div class="vide">Données indisponibles</div>';
+  else planifier(div, () => g.type === 'aire_empilee' ? optEmpile(g) : g.type === 'regle' ? optRegle(g) : optLigne(g));
+  return c;
+}
+function resumeSources(src) {
+  if (!src || src.length <= 3) return (src || []).join(', ');
+  const f = {};
+  src.forEach(x => { const k = x.split(' ')[0]; f[k] = (f[k] || 0) + 1; });
+  return Object.entries(f).map(([k, n]) => n > 1 ? `${k} (${n} séries)` : k).join(', ');
+}
+function pied(g) {
+  const notes = (g.notes || []);
+  const approx = notes.length ? `<span class="approx" title="${esc(notes.join(' · '))}">${g.statut === 'vert' ? '≈ approximation' : esc(notes[0])}</span>` : '';
+  return el('div', {class: 'pied'}, `<span class="point p-${g.statut}" title="${STATUT_TXT[g.statut]}"></span><span title="${esc((g.sources || []).join(', '))}">${esc(resumeSources(g.sources))}</span> · ${DF(g.date)} ${approx}`);
+}
+
+/* ---- en-tête et menu ---- */
+const r = D.meta.resume;
+document.getElementById('sous').innerHTML = `<span>Mis à jour le ${esc(D.meta.genere)}</span>
+  <span class="pilule" title="séries fiables · à vérifier · retirées par la règle de sécurité"><span class="point p-vert"></span>${r.vert}<span class="point p-orange"></span>${r.orange}<span class="point p-rouge"></span>${r.rouge} retirées</span>`;
+if (D.meta.demo) document.getElementById('bandeau').innerHTML = '<div class="bandeau">Données simulées : cette page sert à vérifier l\'affichage. Les vraies données arrivent à la première mise à jour.</div>';
+const sections = [['vue', 'Vue d\'ensemble'], ...D.regions.map((x, i) => ['region' + i, x.nom]), ['crypto', 'Cryptomonnaies'], ['themes', 'Hypercroissance'], ['portefeuille', 'Portefeuille']];
+const menu = document.getElementById('menu');
+sections.forEach(([id, nom]) => menu.appendChild(el('a', {href: '#' + id}, esc(nom))));
+const M = document.getElementById('contenu');
+const section = (id, titre) => { const s = el('section', {id}); s.appendChild(el('h2', {}, esc(titre))); M.appendChild(s); return s; };
+{ const o = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) menu.querySelectorAll('a').forEach(a => a.classList.toggle('actif', a.getAttribute('href') === '#' + e.target.id)); }), {rootMargin: '-40% 0px -55% 0px'});
+  setTimeout(() => document.querySelectorAll('section').forEach(s => o.observe(s)), 0); }
+
+/* ---- vue d'ensemble ---- */
+function etincelle(v, hausse) {
+  if (!v || v.length < 2) return '';
+  const w = 140, h = 28, mn = Math.min(...v), mx = Math.max(...v), k = mx - mn || 1;
+  const p = v.map((y, i) => `${(i / (v.length - 1) * w).toFixed(1)},${(h - 2 - (y - mn) / k * (h - 4)).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${p}" fill="none" stroke="${hausse ? C.vert : C.rouge}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function semaine() {
+  const W = D.changements || {};
+  const bloc = (titre, lignes) => `<div class="bloc"><h4>${titre}</h4>${lignes.length ? lignes.join('') : '<div class="rien">Rien à signaler</div>'}</div>`;
+  const reg = (W.regimes || []).map(r => `<div class="ligne"><span>${esc(r.nom)}</span><span><span class="regime r${REGIME_IDX(r.avant)}" style="opacity:.55">${esc(r.avant)}</span> → <span class="regime r${REGIME_IDX(r.apres)}">${esc(r.apres)}</span></span></div>`);
+  const vars = (W.variations || []).map(v => `<div class="ligne"><span>${esc(v.nom)}</span><b class="${v.v >= 0 ? 'hausse' : 'baisse'}">${v.v > 0 ? '▲ +' : '▼ '}${NF(v.v, 1)} %</b></div>`);
+  const seu = (W.seuils || []).map(x => `<div class="ligne"><span>${esc(x.nom)}</span><span><span class="point" style="background:${NIV_COUL[x.avant]}"></span> ${x.avant} → <b class="n-${x.apres}">${x.apres}</b></span></div>`);
+  const der = (W.derive || []).map(x => `<div class="ligne"><span>${esc(x.nom)}</span><b class="baisse">${x.ecart > 0 ? '+' : ''}${NF(x.ecart, 1)} pt</b></div>`);
+  return el('div', {class: 'semaine'}, bloc('Changements de cadran', reg) + bloc('Plus fortes variations sur 7 jours', vars) +
+    bloc('Santé des pays : indicateurs qui changent de niveau', seu) + bloc('Portefeuille : poches hors de ±5 points', der));
+}
+function vue() {
+  const s = section('vue', 'Vue d\'ensemble');
+  s.appendChild(el('h3', {style: 'margin:0 4px 8px'}, 'Ce qui a changé cette semaine'));
+  s.appendChild(semaine());
+  const t = el('div', {class: 'tuiles'});
+  D.tuiles.forEach(x => {
+    const fv = (v, niv) => v == null ? '–' : (v > 0 ? '+' : '') + NF(v, niv ? 2 : 1) + (niv ? ' pt' : ' %');
+    const cl = v => v == null ? '' : v > 0 ? 'hausse' : v < 0 ? 'baisse' : '';
+    t.appendChild(el('div', {class: 'tuile', title: `${(x.sources || []).join(', ')} · ${DF(x.date)}${x.notes && x.notes.length ? ' · ' + x.notes.join(' · ') : ''}`},
+      `<div class="t"><span>${esc(x.titre)}</span><span class="point p-${x.statut}"></span></div>
+       <div class="v">${x.valeur == null ? '–' : NF(x.valeur, x.dec)}<span class="u">${esc(x.unite)}</span></div>
+       <div class="d"><b>1 mois</b><span class="${cl(x.d1m)}">${fv(x.d1m, x.niveau)}</span><b>1 an</b><span class="${cl(x.d1a)}">${fv(x.d1a, x.niveau)}</span></div>
+       ${etincelle(x.spark, x.d1a == null || x.d1a >= 0)}`));
+  });
+  s.appendChild(t);
+  if (D.sante) s.appendChild(carteSanteTableau());
+  const g = el('div', {class: 'grille large'}); s.appendChild(g);
+  g.appendChild(carteBoussole()); g.appendChild(carteMonde()); g.appendChild(carteFrise());
+  D.barres.forEach(b => g.appendChild(carteBarres(b)));
+  g.appendChild(carteComparer());
+  if (D.avance) g.appendChild(carteAvance());
+  const R = (D.qualite || []).filter(q => q.masquee);
+  if (R.length) s.appendChild(el('p', {class: 'msg', style: 'margin:12px 4px 0'},
+    `Retirées automatiquement (règle de sécurité : pas de réponse ou plus à jour) : ${R.map(q => `${esc(q.nom)} (${esc(q.masquee)})`).join(' · ')}`));
+}
+const legendeRegimes = () => `<div class="legende-r">${D.boussole.regimes.map((n, i) => `<span><span class="point" style="background:${C.regimes[i]}"></span>${esc(n)}</span>`).join('')}</div>`;
+
+function carteBoussole() {
+  const B = D.boussole;
+  const g = {titre: 'Boussole des cadrans', statut: B.zones.reduce((a, z) => ({vert: 0, orange: 1, rouge: 2}[z.statut] > {vert: 0, orange: 1, rouge: 2}[a] ? z.statut : a), 'vert'),
+    sources: ['bourses', 'pétrole', 'or', 'taux 10 ans', 'BCE'], date: B.zones.map(z => z.date).sort()[0],
+    notes: B.zones.filter(z => z.approximation).map(z => z.nom + ' : ' + z.approximation),
+    lecture: `Choisis une région (le Monde, en losange noir, sert toujours de repère ; « Tout » montre les positions sans les parcours). Chaque zone se déplace selon deux signaux : actions ÷ énergie (croissance, à droite) et or ÷ obligations (inflation, en haut), selon la règle de Charles Gave : moyenne sur ${B.reglages.courte / 12} an face à la moyenne sur ${B.reglages.longue / 12} ans. Le trait montre le parcours des ${D.boussole.zones[0] ? D.boussole.zones[0].trace.length : 0} derniers mois, le gros point la position actuelle.`};
+  const c = carteGraph({...g, series: [{data: [1]}]}, true);
+  const div = c.querySelector('.zone-graph');
+  const abs = B.absentes.length ? `<p class="msg">Sans point : ${B.absentes.map(a => `${esc(a.nom)} (${esc(a.pourquoi)})`).join(' · ')}</p>` : '';
+  div.insertAdjacentHTML('afterend', abs);
+  enAttente.delete(div); obs.unobserve(div);
+  if (!B.zones.length) { div.outerHTML = '<div class="vide">Aucune zone placée pour l\'instant : voir la section Fiabilité</div>'; return c; }
+  // filtre par région : le Monde reste toujours affiché comme repère ; les parcours ne sont tracés que s'il y a peu de points
+  const regions = ['Monde', ...new Set(B.zones.map(z => z.region).filter(r => r && r !== 'Monde')), 'Tout'];
+  let choixR = regions.includes('Asie-Pacifique') ? 'Asie-Pacifique' : 'Tout', graph = null;
+  const puces = el('div', {class: 'puces', style: 'margin:4px 0 0'});
+  const visibles = () => B.zones.filter(z => z.region === 'Monde' || choixR === 'Tout' || z.region === choixR);
+  const opt = () => { const zs = visibles(); return optQuadrant(zs, false, zs.length > 8); };
+  regions.forEach(r => { const bt = el('button', {}, esc(r)); if (r === choixR) bt.classList.add('actif');
+    bt.onclick = () => { choixR = r; puces.querySelectorAll('button').forEach(x => x.classList.toggle('actif', x === bt)); if (graph) graph.setOption(opt(), true); };
+    puces.appendChild(bt); });
+  div.parentNode.insertBefore(puces, div);
+  planifier(div, opt, inst => { graph = inst; });
+  return c;
+}
+
+function optQuadrant(zs, legende, dense) {
+    const series = zs.map(z => {
+      const n = z.trace.length, monde = z.nom === 'Monde';
+      return {name: z.nom, type: 'line', data: z.trace.map(p => [p[0], p[1], p[2]]), smooth: false, z: monde ? 5 : 2,
+        lineStyle: {color: z.couleur, width: monde ? 3 : 2, opacity: dense && !monde ? 0 : .45}, itemStyle: {color: z.couleur, borderColor: C.carte, borderWidth: 2},
+        symbol: monde ? 'diamond' : 'circle', symbolSize: (v, p) => p.dataIndex === n - 1 ? (monde ? 18 : 14) : 0, showAllSymbol: true,
+        label: {show: true, formatter: p => p.dataIndex === n - 1 ? z.nom : '', position: 'top', color: C.texte, fontSize: 11, fontWeight: monde ? 700 : 500},
+        labelLayout: {hideOverlap: !!dense && !monde, moveOverlap: 'shiftY'}, emphasis: {focus: 'series', lineStyle: {opacity: 1}}};
+    });
+    const zones = [[0, -3.2, 3.2, 0, 0, 'insideBottomRight'], [0, 0, 3.2, 3.2, 1, 'insideTopRight'], [-3.2, 0, 0, 3.2, 2, 'insideTopLeft'], [-3.2, -3.2, 0, 0, 3, 'insideBottomLeft']];
+    series[0].markArea = {silent: true, data: zones.map(([x1, y1, x2, y2, i, pos]) => [{xAxis: x1, yAxis: y1, itemStyle: {color: C.regimes[i], opacity: .09},
+      label: {show: true, position: pos, color: C.regimes[i], fontSize: 11, fontWeight: 600, formatter: D.boussole.regimes[i]}}, {xAxis: x2, yAxis: y2}])};
+    const ax = {type: 'value', min: -3.2, max: 3.2, interval: 1, axisLabel: {show: false}, splitLine: {lineStyle: {color: C.grille}},
+      axisLine: {onZero: true, lineStyle: {color: C.axe}}, axisTick: {show: false}};
+    return {animation: false, grid: {left: 6, right: 6, top: legende ? (zs.length > 8 ? 58 : 34) : 14, bottom: 22},
+      xAxis: {...ax, name: 'croissance  →', nameLocation: 'middle', nameGap: 8, nameTextStyle: {color: C.texte3, fontSize: 10}},
+      yAxis: {...ax, name: 'inflation  →', nameLocation: 'middle', nameGap: 8, nameRotate: 90, nameTextStyle: {color: C.texte3, fontSize: 10}},
+      legend: {show: legende, type: 'plain', top: 0, left: 0, right: 0, itemWidth: 10, itemHeight: 10, icon: 'circle', textStyle: {color: C.texte2, fontSize: 11}},
+      tooltip: {trigger: 'item', confine: true, backgroundColor: C.carte, borderColor: C.axe, textStyle: {color: C.texte, fontSize: 12},
+        formatter: p => `${esc(p.seriesName)} · ${p.data[2]}<br>croissance ${NF(p.data[0], 2)} · inflation ${NF(p.data[1], 2)}`},
+      series};
+}
+
+let mondeCharge = null;
+function carteMonde() {
+  const c = el('div', {class: 'carte'});
+  c.innerHTML = `<div class="entete"><h3>Le régime actuel, sur la carte</h3></div>${legendeRegimes()}`;
+  const div = el('div', {class: 'zone-graph monde'}); c.appendChild(div);
+  c.appendChild(el('div', {class: 'pied'}, '<span class="point p-vert"></span>Couleur = cadran de la boussole · gris clair = zone suivie sans boussole'));
+  planifier(div, () => {
+    const data = [];
+    D.carte.forEach(z => z.pays.forEach(p => data.push({name: p, value: z.regime ? REGIME_IDX(z.regime) : 4, zone: z.nom, regime: z.regime})));
+    return {animation: false, tooltip: {trigger: 'item', confine: true, backgroundColor: C.carte, borderColor: C.axe, textStyle: {color: C.texte, fontSize: 12},
+        formatter: p => p.data ? `${esc(p.data.zone)} : ${esc(p.data.regime || 'suivie sans boussole')}` : esc(p.name)},
+      visualMap: {show: false, type: 'piecewise', pieces: [0, 1, 2, 3, 4].map(i => ({value: i, color: i < 4 ? C.regimes[i] : C.axe}))},
+      series: [{type: 'map', map: 'monde', roam: true, data, zoom: 1.15, center: [60, 20], itemStyle: {areaColor: C.grille, borderColor: C.carte, borderWidth: .5},
+        emphasis: {label: {show: false}, itemStyle: {areaColor: null, borderColor: C.texte, borderWidth: 1}}, select: {disabled: true}}]};
+  });
+  return c;
+}
+
+function carteFrise() {
+  const c = el('div', {class: 'carte'});
+  c.innerHTML = `<div class="entete"><h3>Historique des régimes, zone par zone</h3></div>${legendeRegimes()}`;
+  const F = D.frise;
+  const h = Math.max(220, F.length * 34 + 90);
+  const div = el('div', {class: 'zone-graph', style: `height:${h}px`}); c.appendChild(div);
+  c.appendChild(el('div', {class: 'pied'}, '<span class="point p-vert"></span>Un carré par mois · même calcul que la boussole'));
+  planifier(div, () => {
+    const mois = [...new Set(F.flatMap(z => z.data.map(d => d[0])))].sort();
+    const data = []; F.forEach((z, j) => z.data.forEach(([m, v]) => data.push([mois.indexOf(m), j, v])));
+    const debut = Math.max(0, 100 - 180 / mois.length * 100);
+    return {animation: false, grid: {left: 8, right: 12, top: 8, bottom: 52, containLabel: true},
+      xAxis: {type: 'category', data: mois, axisLabel: {...axeTexte, formatter: v => v.slice(0, 4)}, axisTick: {show: false}, axisLine: {lineStyle: {color: C.axe}}},
+      yAxis: {type: 'category', data: F.map(z => z.nom), inverse: true, axisLabel: {...axeTexte, color: C.texte}, axisLine: {show: false}, axisTick: {show: false}},
+      visualMap: {show: false, type: 'piecewise', dimension: 2, pieces: [0, 1, 2, 3].map(i => ({value: i, color: C.regimes[i]}))},
+      tooltip: {confine: true, backgroundColor: C.carte, borderColor: C.axe, textStyle: {color: C.texte, fontSize: 12}, formatter: p => `${esc(F[p.data[1]].nom)} · ${mois[p.data[0]]}<br>${esc(D.boussole.regimes[p.data[2]])}`},
+      dataZoom: [{type: 'inside', xAxisIndex: 0, start: debut, end: 100}, {type: 'slider', xAxisIndex: 0, height: 16, bottom: 6, start: debut, end: 100, showDetail: false, borderColor: C.grille}],
+      series: [{type: 'heatmap', data, itemStyle: {borderColor: C.carte, borderWidth: 1}}]};
+  });
+  return c;
+}
+
+function cartePerf() {
+  const P = D.perf;
+  const c = el('div', {class: 'carte'});
+  c.innerHTML = `<div class="entete"><h3>Bourses du monde, en euros, par an</h3></div>`;
+  const div = el('div', {class: 'zone-graph', style: `height:${P.length * 46 + 70}px`}); c.appendChild(div);
+  c.appendChild(el('div', {class: 'pied'}, '<span class="point p-vert"></span>Indices hors dividendes, convertis au taux BCE · 5 et 10 ans : rendement annuel moyen'));
+  planifier(div, () => {
+    const per = [['a1', 'Sur 1 an', '#9cc3ee'], ['a5', '5 ans, par an', '#257de0'], ['a10', '10 ans, par an', '#0c447c']];
+    return {animation: false, grid: {left: 8, right: 40, top: 30, bottom: 8, containLabel: true},
+      legend: {top: 0, left: 0, itemWidth: 10, itemHeight: 10, icon: 'rect', textStyle: {color: C.texte2, fontSize: 11}},
+      tooltip: {trigger: 'axis', axisPointer: {type: 'shadow'}, confine: true, backgroundColor: C.carte, borderColor: C.axe, textStyle: {color: C.texte, fontSize: 12}, valueFormatter: v => v == null ? '–' : NF(v, 1) + ' %'},
+      xAxis: {type: 'value', axisLabel: {...axeTexte, formatter: '{value} %'}, splitLine: {lineStyle: {color: C.grille}}},
+      yAxis: {type: 'category', data: P.map(p => p.nom), inverse: true, axisLabel: {...axeTexte, color: C.texte}, axisLine: {lineStyle: {color: C.axe}}, axisTick: {show: false}},
+      series: per.map(([k, n, col]) => ({name: n, type: 'bar', barMaxWidth: 10, barGap: '15%', itemStyle: {color: col, borderRadius: 2},
+        data: P.map(p => p[k] == null ? null : +(p[k] * 100).toFixed(1))}))};
+  });
+  return c;
+}
+
+function carteBarres(b) {
+  const c = el('div', {class: 'carte'});
+  const ent = el('div', {class: 'entete'}, `<h3>${esc(b.titre)}</h3>`);
+  let p;
+  if (b.lecture || b.note_calcul) { const bt = el('button', {class: 'info', 'aria-label': 'Comment lire ce graphique'}, 'i'); ent.appendChild(bt);
+    p = el('p', {class: 'lecture'}, esc([b.lecture, b.note_calcul && ('Calcul : ' + b.note_calcul)].filter(Boolean).join(' · ')));
+    bt.onclick = () => p.classList.toggle('ouvert'); }
+  c.appendChild(ent); if (p) c.appendChild(p);
+  if (!b.periodes.length) { c.appendChild(el('div', {class: 'vide'}, 'Données indisponibles')); c.appendChild(pied(b)); return c; }
+  const choix = el('div', {class: 'puces', style: 'margin:6px 0 0'});
+  const n = Math.max(...b.periodes.map(x => x.valeurs.length));
+  const div = el('div', {class: 'zone-graph', style: `height:${n * 24 + 50}px`});
+  if (b.periodes.length > 1) c.appendChild(choix);
+  c.appendChild(div); c.appendChild(pied(b));
+  let graph = null, courant = 0;
+  const opt = k => {
+    const P = b.periodes[k], u = b.unite === '%' ? ' %' : ' ' + b.unite;
+    return {animation: false, grid: {left: 8, right: 54, top: 6, bottom: 6, containLabel: true},
+      tooltip: {trigger: 'axis', axisPointer: {type: 'shadow'}, confine: true, backgroundColor: C.carte, borderColor: C.axe, textStyle: {color: C.texte, fontSize: 12}, valueFormatter: v => NF(v, 1) + u},
+      xAxis: {type: 'value', axisLabel: {...axeTexte, formatter: v => NF(v, Number.isInteger(v) ? 0 : 1)}, splitLine: {lineStyle: {color: C.grille}}},
+      yAxis: {type: 'category', data: P.valeurs.map(x => x.nom), axisLabel: {...axeTexte, color: C.texte}, axisTick: {show: false}, axisLine: {lineStyle: {color: C.axe}}},
+      series: [{type: 'bar', barMaxWidth: 14, data: P.valeurs.map(x => ({value: x.v, itemStyle: {color: x.v >= 0 ? '#257de0' : C.rouge, borderRadius: 2}})),
+        label: {show: true, position: 'right', color: C.texte2, fontSize: 10, formatter: q => (q.value > 0 ? '+' : '') + NF(q.value, 1)}}]};
+  };
+  b.periodes.forEach((P, k) => { const bt = el('button', {}, esc(P.nom)); bt.onclick = () => { courant = k; choix.querySelectorAll('button').forEach((x, i) => x.classList.toggle('actif', i === k)); if (graph) graph.setOption(opt(k), true); }; choix.appendChild(bt); });
+  if (choix.firstChild) choix.firstChild.classList.add('actif');
+  planifier(div, () => opt(courant), inst => { graph = inst; });
+  return c;
+}
+
+function carteComparer() {
+  const zs = D.regions.flatMap(r => r.zones);
+  const mesures = [['_rcroiss', 'Règle croissance'], ['_rinfl', 'Règle inflation'], ['_bourse', 'Bourse en euros'], ['_taux', 'Taux à 10 ans']];
+  const c = el('div', {class: 'carte'});
+  c.innerHTML = '<div class="entete"><h3>Comparer des pays</h3></div>';
+  const m = el('div', {class: 'puces', style: 'margin:6px 0 4px'}), p = el('div', {class: 'puces', style: 'margin:0 0 4px'});
+  c.appendChild(m); c.appendChild(p);
+  const div = el('div', {class: 'zone-graph'}); c.appendChild(div);
+  c.appendChild(el('div', {class: 'pied'}, 'Choisis une mesure puis jusqu\'à 5 pays'));
+  let mes = 0, choix = new Set(zs.filter(z => ['jp', 'us', 'fr'].includes(z.cle)).map(z => z.cle)), graph = null;
+  const serie = (z) => {
+    const g = z.graphiques.find(x => x.id === z.cle + mesures[mes][0]);
+    if (!g) return null;
+    let s = g.series[0];
+    if (mesures[mes][0] === '_bourse') s = g.series.find(x => x.nom === 'En euros') || g.series[0];
+    if (mesures[mes][0] === '_taux') s = g.series.find(x => x.nom === 'Taux à 10 ans');
+    return s ? {nom: z.nom, data: s.data, couleur: z.couleur} : null;
+  };
+  const opt = () => {
+    const g = {series: [...choix].map(k => serie(zs.find(z => z.cle === k))).filter(Boolean), refs: [], unite: mesures[mes][0] === '_bourse' ? '' : '%', log: mesures[mes][0] === '_bourse'};
+    if (mesures[mes][0] === '_bourse') g.series.forEach(x => { const b = x.data.find(d => d[0] >= '2016-01-01'); if (b) x.data = x.data.filter(d => d[0] >= b[0]).map(([t, v]) => [t, +(v / b[1] * 100).toFixed(2)]); });
+    const o = optLigne(g);
+    o.series.forEach((s, i) => { s.lineStyle.color = g.series[i].couleur; s.itemStyle.color = g.series[i].couleur; });
+    o.legend = {show: true, type: 'scroll', top: 0, left: 0, right: 0, itemWidth: 14, itemHeight: 3, icon: 'rect', textStyle: {color: C.texte2, fontSize: 11}};
+    o.grid.top = 30;
+    return o;
+  };
+  const maj = () => { if (graph) graph.setOption(opt(), true); };
+  mesures.forEach(([k, n], i) => { const b = el('button', {}, esc(n)); if (i === 0) b.classList.add('actif');
+    b.onclick = () => { mes = i; m.querySelectorAll('button').forEach((x, j) => x.classList.toggle('actif', j === i)); maj(); }; m.appendChild(b); });
+  zs.forEach(z => { const b = el('button', {}, `<span class="point" style="background:${z.couleur}"></span>${esc(z.nom)}`); if (choix.has(z.cle)) b.classList.add('actif');
+    b.onclick = () => { if (choix.has(z.cle)) choix.delete(z.cle); else if (choix.size < 5) choix.add(z.cle); b.classList.toggle('actif', choix.has(z.cle)); maj(); }; p.appendChild(b); });
+  planifier(div, opt, inst => { graph = inst; });
+  return c;
+}
+function carteAvance() {
+  const A = D.avance;
+  const c = carteGraph(A.graphique);
+  const moy = A.lignes.filter(l => l.avance_mois != null).map(l => l.avance_mois);
+  c.querySelector('h3').textContent = 'La boussole a-t-elle de l\'avance ?';
+  c.insertBefore(el('div', {class: 'defile'}, `<table><tr><th>Récession (NBER)</th><th>Signal négatif depuis</th><th style="text-align:right">Avance</th></tr>
+    ${A.lignes.map(l => `<tr><td>${l.recession}</td><td>${l.signal || 'aucun signal'}</td><td class="n">${l.avance_mois == null ? '–' : l.avance_mois + ' mois'}</td></tr>`).join('')}
+    <tr><td colspan="2"><b>Moyenne</b></td><td class="n"><b>${moy.length ? NF(moy.reduce((a, b) => a + b, 0) / moy.length, 0) + ' mois' : '–'}</b></td></tr></table>`), c.querySelector('.zone-graph'));
+  return c;
+}
+
+/* ---- régions ---- */
+function region(R, i) {
+  const s = section('region' + i, R.nom);
+  const zonesDiv = el('div');
+  const puces = el('div', {class: 'puces'});
+  const afficher = (z, b) => {
+    puces.querySelectorAll('button').forEach(x => x.classList.toggle('actif', x === b));
+    zonesDiv.innerHTML = '';
+    const reg = z.regime ? `<span class="regime r${REGIME_IDX(z.regime)}">${esc(z.regime)}</span>` : `<span class="regime rn">sans boussole : ${esc(z.sans_boussole || '')}</span>`;
+    const st = z.sante && z.sante.note != null ? `<span class="regime" style="background:${NIV_COUL[z.sante.niveau]}22;color:${NIV_COUL[z.sante.niveau]}">santé ${z.sante.note}/100 · ${esc(z.sante.etat)}</span>` : '';
+    zonesDiv.appendChild(el('div', {class: 'titre-zone'}, `<h3 style="font-size:16px">${esc(z.nom)}</h3>${reg}${st}`));
+    if (z.sante) zonesDiv.appendChild(carteSante(z.sante, z.nom));
+    if (z.evolutions) zonesDiv.appendChild(carteEvolutions(z.evolutions));
+    const g = el('div', {class: 'grille'});
+    if (z.quadrant) {
+      const q = carteGraph({titre: 'Quatre quadrants', series: [{data: [1]}], ...z.quadrant,
+        lecture: 'position du pays selon la règle croissance (horizontal) et la règle inflation (vertical), avec son parcours sur 12 mois'});
+      const dv = q.querySelector('.zone-graph'); enAttente.delete(dv); obs.unobserve(dv);
+      planifier(dv, () => optQuadrant([{nom: z.nom, couleur: z.couleur, trace: z.quadrant.trace}], false));
+      g.appendChild(q);
+    }
+    z.graphiques.forEach(x => g.appendChild(x.absent ? carteAbsente(x) : carteGraph(x))); zonesDiv.appendChild(g);
+  };
+  if (R.zones.length > 1) {
+    R.zones.forEach((z, k) => { const b = el('button', {}, `<span class="point" style="background:${z.couleur}"></span>${esc(z.nom)}`); b.onclick = () => afficher(z, b); puces.appendChild(b);
+      ouvrePays[z.cle] = () => { afficher(z, b); s.scrollIntoView({behavior: 'smooth'}); }; });
+    s.appendChild(puces);
+  }
+  s.appendChild(zonesDiv);
+  afficher(R.zones[0], puces.querySelector('button'));
+}
+
+/* ---- cases vides et tableau des évolutions (identiques pour tous les pays) ---- */
+const carteAbsente = x => el('div', {class: 'carte absente'}, `<h3>${esc(x.titre)}</h3><p>Non disponible : ${esc(x.absent)}</p>`);
+function carteEvolutions(E) {
+  const c = el('div', {class: 'carte', style: 'margin-bottom:12px'});
+  const f = (v, l) => v == null ? '<span style="color:var(--texte3)">–</span>' : l.mode === 'pt'
+    ? `<span>${v > 0 ? '+' : ''}${NF(v, 2)} pt</span>`
+    : `<span class="${l.colore ? (v > 0 ? 'hausse' : v < 0 ? 'baisse' : '') : ''}">${v > 0 ? '+' : ''}${NF(v, 1)} %</span>`;
+  const val = l => l.valeur == null ? '–' : NF(l.valeur, Math.abs(l.valeur) < 10 ? 2 : Math.abs(l.valeur) < 1000 ? 1 : 0) + (l.unite ? ' ' + l.unite : '');
+  c.innerHTML = `<div class="entete"><h3>Évolutions</h3></div><div class="defile"><table class="evol">
+    <tr><th>Indicateur</th><th style="text-align:right">Dernière valeur</th>${E.colonnes.map(([k, n]) => `<th style="text-align:right">${n}</th>`).join('')}</tr>
+    ${E.lignes.map(l => `<tr><td>${l.statut ? `<span class="point p-${l.statut}"></span> ` : ''}${esc(l.nom)}</td><td class="v" title="${l.date || ''}">${val(l)}</td>
+      ${E.colonnes.map(([k]) => `<td class="n">${f(l[k], l)}</td>`).join('')}</tr>`).join('')}</table></div>
+    <div class="pied">Variations en % (prix) ou en points (taux, inflation) · « – » : pas de donnée sûre, ou série publiée moins souvent (1 semaine pour une série mensuelle)</div>`;
+  return c;
+}
+
+/* ---- santé économique des pays ---- */
+const NIV = {bien: 'Bien', moyen: 'Moyen', mauvais: 'Mauvais'};
+const NIV_COUL = {bien: '#2e9e5b', moyen: '#d9a441', mauvais: '#d8413f'};
+const valSante = i => i.texte ? esc(i.texte) : i.valeur == null ? '–' : (['solde', 'courant', 'monnaie', 'taux_reel', 'croissance'].includes(i.cle) && i.valeur > 0 ? '+' : '') + NF(i.valeur, i.dec);
+function carteSante(S, nom) {
+  const c = el('div', {class: 'carte', style: 'margin-bottom:12px'});
+  const tete = S.note == null
+    ? `<div class="sante-tete"><div><div class="sante-etat">Santé économique : données insuffisantes</div><div class="sante-sous">${S.nb} indicateurs disponibles sur ${S.nb + S.absents.length}</div></div></div>`
+    : `<div class="sante-tete"><div class="sante-note n-${S.niveau}">${S.note}<small>/100</small></div>
+       <div><div class="sante-etat n-${S.niveau}">Santé économique : ${esc(S.etat)}</div>
+       <div class="sante-sous">${S.nb} indicateurs · seuils de ${esc(S.categorie)} · bien = 2 points, moyen = 1, mauvais = 0</div></div>
+       <div style="flex:1;min-width:220px">${S.forces.map(f => `<span class="puce-n bien">▲ ${esc(f)}</span>`).join('')}${S.faiblesses.map(f => `<span class="puce-n mauvais">▼ ${esc(f)}</span>`).join('')}</div></div>`;
+  c.innerHTML = `<div class="entete"><h3>Bilan de santé : ${esc(nom)}</h3></div>${tete}`;
+  const j = el('div', {class: 'jauges'});
+  S.indicateurs.forEach(i => {
+    let barre = '';
+    if (i.bandes.length) {
+      const [mn, mx] = i.echelle, pc = x => Math.max(0, Math.min(100, (x - mn) / (mx - mn) * 100));
+      const cur = i.valeur == null ? '' : `<span class="curseur" style="left:${pc(i.valeur)}%;background:${NIV_COUL[i.niveau]}"></span>`;
+      barre = `<div class="barre-zone"><div class="barre">${i.bandes.map(([a, b, n]) => `<span style="width:${pc(b) - pc(a)}%;background:${NIV_COUL[n]};opacity:.55"></span>`).join('')}</div>${cur}</div>`;
+    }
+    j.appendChild(el('div', {class: 'jauge'}, `<div class="haut"><div><div class="nom">${esc(i.nom)}</div>
+      <div class="etat"><span class="point" style="background:${NIV_COUL[i.niveau]}"></span><b class="n-${i.niveau}">${NIV[i.niveau]}</b>${i.avant && i.avant !== i.niveau ? `<span class="sante-sous">(avant : ${NIV[i.avant].toLowerCase()})</span>` : ''}</div></div>
+      <div class="val n-${i.niveau}"${i.texte && i.texte.length > 8 ? ' style="font-size:15px;white-space:normal;text-align:right"' : ''}>${valSante(i)}<small>${esc(i.unite)}</small></div></div>${barre}
+      <div class="leg">${esc(i.legende)}</div><div class="pq">${esc(i.pourquoi)}</div>
+      <div class="pied"><span class="point p-${i.statut}" title="${STATUT_TXT[i.statut]}"></span><span title="${esc((i.sources || []).join(', '))}">${esc(resumeSources(i.sources))}</span> · ${esc(i.periode)}${i.note ? ' · ' + esc(i.note) : ''}
+      ${(i.notes || []).length ? `<span class="approx" title="${esc(i.notes.join(' · '))}">≈ approximation</span>` : ''}</div>`));
+  });
+  c.appendChild(j);
+  if (S.absents.length) c.appendChild(el('p', {class: 'msg', style: 'margin:8px 2px 0'}, `Non comptés (pas de donnée sûre et à jour) : ${S.absents.map(esc).join(', ')}`));
+  return c;
+}
+function carteSanteTableau() {
+  const T = D.sante;
+  const c = el('div', {class: 'carte', style: 'margin-bottom:12px'});
+  const cellule = (x) => x ? `<td class="c ${x.niveau}" title="${esc(x.titre)}">${x.texte ? esc(x.texte.replace('Boom ', 'B. ').replace('Récession ', 'R. ')) : x.valeur == null ? '–' : NF(x.valeur, x.dec)}</td>` : '<td class="c" style="color:var(--texte3)">–</td>';
+  c.innerHTML = `<div class="entete"><h3>Santé économique des pays</h3></div>${legendeNiveaux()}
+    <div class="defile"><table class="sante"><tr><th>Pays</th><th style="text-align:right">Note</th><th>État</th>${T.colonnes.map(([k, n]) => `<th style="text-align:center">${esc(n)}</th>`).join('')}</tr>
+    ${T.lignes.map(l => `<tr class="lien" data-cle="${l.cle}"><td>${esc(l.nom)}</td><td class="note n-${l.niveau || ''}">${l.note == null ? '–' : l.note}</td><td class="n-${l.niveau || ''}">${esc(l.etat || '')}</td>
+      ${T.colonnes.map(([k]) => cellule(l.cellules[k])).join('')}</tr>`).join('')}</table></div>
+    <div class="pied">Clique sur un pays pour voir son bilan détaillé · unités : % ou % du PIB ; taux réel en points ; indicateur avancé : 100 = tendance</div>`;
+  c.querySelectorAll('tr.lien').forEach(tr => tr.onclick = () => ouvrirPays(tr.dataset.cle));
+  return c;
+}
+const legendeNiveaux = () => `<div class="legende-r">${Object.keys(NIV).map(n => `<span><span class="point" style="background:${NIV_COUL[n]}"></span>${NIV[n]}</span>`).join('')}</div>`;
+const ouvrePays = {};
+function ouvrirPays(cle) { if (ouvrePays[cle]) ouvrePays[cle](); }
+
+/* ---- cryptomonnaies ---- */
+function crypto() {
+  const K = D.crypto;
+  if (!K || !K.tuiles) return;
+  const s = section('crypto', 'Cryptomonnaies');
+  const fv = (v, niv) => v == null ? '–' : (v > 0 ? '+' : '') + NF(v, 1) + ' %';
+  const cl = v => v == null ? '' : v > 0 ? 'hausse' : v < 0 ? 'baisse' : '';
+  const t = el('div', {class: 'tuiles'});
+  K.tuiles.forEach(x => t.appendChild(el('div', {class: 'tuile', title: `${(x.sources || []).join(', ')} · ${DF(x.date)}`},
+    `<div class="t"><span>${esc(x.titre)}</span><span class="point p-${x.statut}"></span></div>
+     <div class="v">${x.valeur == null ? '–' : NF(x.valeur, x.dec)}<span class="u">${esc(x.unite)}</span></div>
+     <div class="d"><b>1 mois</b><span class="${cl(x.d1m)}">${fv(x.d1m)}</span><b>1 an</b><span class="${cl(x.d1a)}">${fv(x.d1a)}</span></div>
+     ${etincelle(x.spark, x.d1a == null || x.d1a >= 0)}`)));
+  s.appendChild(t);
+  const pc = v => v == null ? '–' : (v > 0 ? '+' : '') + NF(v, 1) + ' %';
+  s.appendChild(el('div', {class: 'carte defile'}, `<table><tr><th></th><th style="text-align:right">1 an</th><th style="text-align:right">3 ans, par an</th><th style="text-align:right">5 ans, par an</th><th style="text-align:right">Perte max.</th><th style="text-align:right">Sous le plus haut</th></tr>
+    ${K.tableau.map(l => `<tr><td>${esc(l.nom)}</td><td class="n">${pc(l.a1)}</td><td class="n">${pc(l.a3)}</td><td class="n">${pc(l.a5)}</td><td class="n">${NF(l.perte_max, 0)} %</td><td class="n">${NF(l.recul, 0)} %</td></tr>`).join('')}</table>
+    <div class="pied">En euros · cotation 7 jours sur 7 · actifs très volatils</div>`));
+  const g = el('div', {class: 'grille'}); g.style.marginTop = '12px';
+  K.graphiques.forEach(x => g.appendChild(carteGraph(x))); s.appendChild(g);
+}
+
+/* ---- hypercroissance ---- */
+function themesSection() {
+  const T = D.themes;
+  if (!T || !T.tableau) return;
+  const s = section('themes', 'Secteurs d\'hypercroissance');
+  const pc = v => v == null ? '–' : (v > 0 ? '+' : '') + NF(v, 1) + ' %';
+  s.appendChild(el('div', {class: 'carte defile'}, `<table><tr><th></th><th style="text-align:right">1 an</th><th style="text-align:right">3 ans, par an</th><th style="text-align:right">Volatilité</th><th style="text-align:right">Sous le plus haut</th><th style="text-align:right">Corrélation avec ton portefeuille</th></tr>
+    ${T.tableau.map(l => `<tr><td>${esc(l.nom)}</td><td class="n ${l.a1 >= 0 ? 'hausse' : 'baisse'}">${pc(l.a1)}</td><td class="n">${pc(l.a3)}</td><td class="n">${NF(l.vol, 0)} %</td><td class="n">${NF(l.recul, 0)} %</td><td class="n">${l.correlation == null ? '–' : NF(l.correlation, 2)}</td></tr>`).join('')}</table>
+    <div class="pied">ETF américains utilisés comme thermomètres des secteurs · en euros · corrélation sur 52 semaines : proche de 0 = diversifie ton portefeuille</div>`));
+  const g = el('div', {class: 'grille'}); g.style.marginTop = '12px';
+  T.graphiques.forEach(x => g.appendChild(x.type === 'barres' ? carteBarres(x) : carteGraph(x))); s.appendChild(g);
+}
+
+/* ---- matières ---- */
+
+/* ---- portefeuille ---- */
+function portefeuille() {
+  const s = section('portefeuille', 'Portefeuille');
+  const P = D.portefeuille;
+  if (P.erreur) { s.appendChild(el('div', {class: 'carte vide'}, esc(P.erreur))); return; }
+  const tab = el('div', {class: 'carte defile'});
+  const pc = v => v == null ? '–' : (v > 0 ? '+' : '') + NF(v, 1) + ' %';
+  tab.innerHTML = `<div class="entete"><h3>Du ${P.debut} au ${P.fin}</h3></div>
+    <table><tr><th></th><th style="text-align:right">Performance</th><th style="text-align:right">Par an</th><th style="text-align:right">Volatilité</th><th style="text-align:right">Perte max.</th><th>Période de la perte</th></tr>
+    ${P.tableau.map((l, i) => `<tr style="${i < 2 ? 'font-weight:500' : ''}"><td>${esc(l.nom)}</td><td class="n">${pc(l.perf)}</td><td class="n">${pc(l.par_an)}</td><td class="n">${NF(l.vol, 1)} %</td><td class="n">${NF(l.perte_max, 1)} %</td><td>${esc(l.perte_max_periode)}</td></tr>`).join('')}</table>
+    <div class="pied">Effet du rééquilibrage depuis le départ : ${P.effet_reequilibrage > 0 ? '+' : ''}${NF(P.effet_reequilibrage, 1)} point${Math.abs(P.effet_reequilibrage) >= 2 ? 's' : ''} de base 100 · hors frais et fiscalité</div>`;
+  s.appendChild(tab);
+  const g = el('div', {class: 'grille'}); s.appendChild(g);
+  g.style.marginTop = '12px';
+  g.appendChild(carteGraph(P.graphiques[0]));
+  g.appendChild(carteDerive(P));
+  g.appendChild(carteGraph(P.graphiques[1]));
+  g.appendChild(carteGraph(P.graphiques[2]));
+  P.graphiques.slice(3).forEach(x => g.appendChild(carteGraph(x)));   // effet du change des ETF non couverts (yen)
+  g.appendChild(carteRegles(P));
+  if (P.lien_regimes) g.appendChild(carteLien(P));
+  if (P.long) { P.long.graphiques.forEach(x => g.appendChild(carteGraph(x))); g.appendChild(carteEpisodes(P)); }
+  g.appendChild(carteCorr(P, 'tout', 'Corrélations depuis le départ'));
+  g.appendChild(carteCorr(P, 'recent', `Corrélations, ${P.correlations.recent.n} dernières semaines`));
+}
+function carteRegles(P) {
+  const c = el('div', {class: 'carte'});
+  const ic = {vert: '✓', orange: '!', rouge: '✕', note: '•'};
+  c.innerHTML = `<div class="entete"><h3>Mes règles</h3></div>${(P.regles || []).map(r => `<div class="regle"><span class="ic ${r.statut}">${ic[r.statut]}</span>
+    <div><div style="font-size:13px">${esc(r.nom)}</div>${r.detail ? `<div class="msg">${esc(r.detail)}</div>` : ''}</div></div>`).join('')}
+    <div class="pied">Règles écrites à l'avance dans config/regles.yaml · vert : respectée · rouge : à corriger</div>`;
+  return c;
+}
+function carteLien(P) {
+  const L = P.lien_regimes;
+  const c = el('div', {class: 'carte'});
+  c.innerHTML = `<div class="entete"><h3>Ce que chaque poche a rapporté selon le régime</h3></div>
+    ${P.regime_actuel ? `<div class="legende-r"><span>Régime actuel (États-Unis) : <span class="regime r${REGIME_IDX(P.regime_actuel)}">${esc(P.regime_actuel)}</span></span></div>` : ''}`;
+  const div = el('div', {class: 'zone-graph', style: 'height:300px'}); c.appendChild(div);
+  c.appendChild(el('div', {class: 'pied'}, `Rendement annuel moyen, ${L.debut} – ${L.fin} · régime connu le mois précédent · mois par régime : ${L.mois.join(' / ')}`));
+  planifier(div, () => ({animation: false, grid: {left: 8, right: 12, top: 56, bottom: 8, containLabel: true},
+    legend: {top: 0, left: 0, itemWidth: 10, itemHeight: 10, icon: 'rect', textStyle: {color: C.texte2, fontSize: 11}},
+    tooltip: {trigger: 'axis', axisPointer: {type: 'shadow'}, confine: true, backgroundColor: C.carte, borderColor: C.axe, textStyle: {color: C.texte, fontSize: 12}, valueFormatter: v => v == null ? '–' : NF(v, 1) + ' % par an'},
+    xAxis: {type: 'category', data: L.regimes.map(r => r.replace(' ', '\n')), axisLabel: {...axeTexte, color: C.texte, interval: 0}, axisTick: {show: false}, axisLine: {lineStyle: {color: C.axe}}},
+    yAxis: {type: 'value', axisLabel: {...axeTexte, formatter: '{value} %'}, splitLine: {lineStyle: {color: C.grille}}},
+    series: L.poches.map((n, j) => ({name: n.replace(/ \(.*\)/, ''), type: 'bar', barMaxWidth: 14, itemStyle: {color: PAL[j], borderRadius: 2}, data: L.valeurs.map(v => v[j])}))}));
+  return c;
+}
+function carteEpisodes(P) {
+  const L = P.long;
+  const c = el('div', {class: 'carte defile'});
+  c.innerHTML = `<div class="entete"><h3>Les plus fortes baisses depuis ${L.debut}</h3></div>
+    <table><tr><th>Du plus haut</th><th>Au plus bas</th><th style="text-align:right">Baisse</th><th style="text-align:right">Durée de la baisse</th><th style="text-align:right">Temps pour revenir</th></tr>
+    ${L.episodes.map(e => `<tr><td>${e.haut}</td><td>${e.creux}</td><td class="n baisse">${NF(e.profondeur, 1)} %</td><td class="n">${e.baisse_mois} mois</td><td class="n">${e.remontee_mois == null ? 'pas encore revenu' : e.remontee_mois + ' mois'}</td></tr>`).join('')}</table>
+    <div class="pied">Simulation sur les 4 ETF de ton portefeuille, rééquilibrés aux mêmes dates · par an : ${L.stats.par_an == null ? '–' : NF(L.stats.par_an, 1) + ' %'} · volatilité : ${NF(L.stats.vol, 1)} %</div>`;
+  return c;
+}
+function carteDerive(P) {
+  const c = el('div', {class: 'carte'});
+  c.innerHTML = `<div class="entete"><h3>Écart de chaque poche à son objectif</h3></div>`;
+  const div = el('div', {class: 'zone-graph'}); c.appendChild(div);
+  c.appendChild(el('div', {class: 'pied'}, '<span class="point p-vert"></span>Lignes pointillées : ±5 points, seuil habituel de rééquilibrage'));
+  planifier(div, () => ({animation: false, grid: {left: 8, right: 60, top: 10, bottom: 10, containLabel: true},
+    xAxis: {type: 'value', min: v => Math.min(-6, Math.floor(v.min)), max: v => Math.max(6, Math.ceil(v.max)), splitNumber: 4, axisLabel: {...axeTexte, formatter: '{value}'}, name: 'points', nameLocation: 'end', nameTextStyle: {color: C.texte3, fontSize: 10}, splitLine: {lineStyle: {color: C.grille}}},
+    yAxis: {type: 'category', data: P.derive.map(d => d.nom), inverse: true, axisLabel: {...axeTexte, color: C.texte, width: 130, overflow: 'break'}, axisTick: {show: false}, axisLine: {lineStyle: {color: C.axe}}},
+    tooltip: {confine: true, backgroundColor: C.carte, borderColor: C.axe, textStyle: {color: C.texte, fontSize: 12}, formatter: p => `${esc(p.name)}<br>${NF(P.derive[p.dataIndex].actuel, 1)} % pour un objectif de ${P.derive[p.dataIndex].objectif} %`},
+    series: [{type: 'bar', barMaxWidth: 18, data: P.derive.map(d => ({value: +(d.actuel - d.objectif).toFixed(1), itemStyle: {color: Math.abs(d.actuel - d.objectif) > 5 ? C.rouge : PAL[0], borderRadius: 3}})),
+      label: {show: true, position: 'right', color: C.texte2, fontSize: 11, formatter: p => NF(P.derive[p.dataIndex].actuel, 1) + ' %'},
+      markLine: {silent: true, symbol: 'none', lineStyle: {color: C.texte2, type: [6, 4]}, label: {show: false}, data: [{xAxis: -5}, {xAxis: 5}, {xAxis: 0, lineStyle: {type: 'solid', color: C.axe}}]}}]}));
+  return c;
+}
+function carteCorr(P, k, titre) {
+  const X = P.correlations[k];
+  const c = el('div', {class: 'carte'});
+  c.innerHTML = `<div class="entete"><h3>${esc(titre)}</h3></div>`;
+  const div = el('div', {class: 'zone-graph'}); c.appendChild(div);
+  c.appendChild(el('div', {class: 'pied'}, `<span class="point p-vert"></span>${X.n} rendements hebdomadaires · cases pâles : entre −${NF(X.seuil, 2)} et +${NF(X.seuil, 2)}, pas distinguable de zéro`));
+  const noms = P.noms.map(n => n.length > 16 ? n.slice(0, 15) + '…' : n);
+  planifier(div, () => {
+    const data = [];
+    X.valeurs.forEach((l, i) => l.forEach((v, j) => data.push({value: [j, i, v], itemStyle: {opacity: i === j ? .25 : Math.abs(v) < X.seuil ? .35 : 1}})));
+    return {animation: false, grid: {left: 8, right: 8, top: 8, bottom: 8, containLabel: true},
+      xAxis: {type: 'category', data: noms, axisLabel: {...axeTexte, interval: 0, rotate: 20}, axisTick: {show: false}, axisLine: {show: false}},
+      yAxis: {type: 'category', data: noms, inverse: true, axisLabel: {...axeTexte, color: C.texte}, axisTick: {show: false}, axisLine: {show: false}},
+      visualMap: {show: false, min: -1, max: 1, dimension: 2, inRange: {color: ['#2b6cb0', '#9cc3ee', C.grille, '#f0a3a3', '#b83232']}},
+      series: [{type: 'heatmap', data, label: {show: true, color: C.texte, fontSize: 12, formatter: p => NF(p.value[2], 2)}, itemStyle: {borderColor: C.carte, borderWidth: 2}}]};
+  });
+  return c;
+}
+
+/* ---- fiabilité ---- */
+fetchMonde().then(() => { vue(); D.regions.forEach(region); crypto(); themesSection(); portefeuille(); });
+function fetchMonde() { try { echarts.registerMap('monde', MONDE); } catch (e) { console.warn(e); } return Promise.resolve(); }
+</script>
+</body>
+</html>
