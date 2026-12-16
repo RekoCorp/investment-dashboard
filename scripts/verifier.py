@@ -46,7 +46,7 @@ PAR_CLE = {("matieres", "or_usd"): (250, 10000), ("matieres", "brent_usd"): (10,
 TROU_MAX = {"D": 15, "M": 70, "Q": 200, "S": 400, "A": 800}
 
 
-def integrite(d: dict, evals: list) -> None:
+def integrite(d: dict, evals: list, raccords: set = frozenset()) -> None:
     print("\n## 1. Intégrité de chaque série")
     aujourd_hui = pd.Timestamp.today().normalize()
     freq = {(e["groupe"], e["cle"]): e.get("frequence", "D") for e in evals}
@@ -60,7 +60,8 @@ def integrite(d: dict, evals: list) -> None:
         hors = s[(s < lo) | (s > hi)]
         ok(hors.empty, nom, f"{len(hors)} valeurs hors [{lo}, {hi}], ex. {hors.index[0]:%Y-%m-%d} = {hors.iloc[0]:.4g}" if len(hors) else "")
         f = freq.get((g, k), "D")
-        recent = s[s.index >= aujourd_hui - pd.Timedelta(days=730)]
+        # série raccordée (source rapide récente + historique plus espacé) : on ne juge les trous que sur la partie récente
+        recent = s[s.index >= aujourd_hui - pd.Timedelta(days=365 if (g, k) in raccords else 730)]
         if len(recent) > 3 and g != "etf":
             trou = recent.index.to_series().diff().dt.days.max()
             ok(trou <= TROU_MAX.get(f, 999), nom, f"trou de {trou:.0f} jours sur les 2 dernières années (fréquence {f})")
@@ -225,6 +226,10 @@ def pertinence(cfg, d, p) -> None:
     print("\n## 3. Valeurs du jour (à comparer à des sources extérieures)")
     for (g, k), lib in [(("taux10", "us"), "taux 10 ans US"), (("taux10", "de"), "taux 10 ans Allemagne"),
                         (("taux10", "fr"), "taux 10 ans France"), (("taux10", "jp"), "taux 10 ans Japon"),
+                        (("taux10", "gb"), "taux 10 ans Royaume-Uni"), (("taux10", "ca"), "taux 10 ans Canada"),
+                        (("taux10", "au"), "taux 10 ans Australie"), (("inflation", "jp"), "inflation Japon"),
+                        (("inflation", "gb"), "inflation Royaume-Uni"), (("inflation", "au"), "inflation Australie"),
+                        (("inflation", "ca"), "inflation Canada"),
                         (("inflation", "us"), "inflation US"), (("inflation", "ez"), "inflation zone euro"),
                         (("inflation", "fr"), "inflation France (IPCH)"), (("matieres", "brent_usd"), "Brent $"),
                         (("matieres", "or_usd"), "or $"), (("changes", "usd"), "euro en dollars"),
@@ -244,7 +249,9 @@ def main() -> int:
     p = calculs.construire(cfg, controles.affichables(d, evals), evals, False, "audit")
     affich = controles.affichables(d, evals)
     print(f"# Audit approfondi — {len(affich)} séries affichées sur {len(d)} récupérées")
-    integrite(affich, evals)
+    raccords = {(g, k) for g, grp in cfg["series"].items() if isinstance(grp, dict)
+                for k, v in grp.items() if isinstance(v, dict) and v.get("historique")}
+    integrite(affich, evals, raccords)
     recalculs(cfg, affich, evals, p)
     pertinence(cfg, affich, p)
     print(f"\nBILAN : {NB_OK} contrôles conformes, {len(PROBLEMES)} écarts")
