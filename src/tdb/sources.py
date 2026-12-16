@@ -113,11 +113,12 @@ def ecb(devise: str, debut: str = "2000-01-01", **_) -> pd.Series:
 
 
 # --- Eurostat : API JSON-stat ------------------------------------------------------------------------
-def eurostat(geo: str, dataset: str = "prc_hicp_manr", filtres: dict | None = None, debut: str = "2000-01-01", **_) -> pd.Series:
+def eurostat(geo: str, dataset: str = "prc_hicp_minr", filtres: dict | None = None, debut: str = "2000-01-01", **_) -> pd.Series:
     """Par défaut : inflation harmonisée sur un an. Sinon, n'importe quel jeu Eurostat avec ses filtres."""
     url = f"https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/{dataset}"
     params = {"format": "JSON", "lang": "EN", "geo": geo}
-    params.update(filtres if filtres is not None else {"coicop": "CP00", "unit": "RCH_A"})
+    # IPCH : depuis janvier 2026, nouvelle classification (ECOICOP 2) ; l'ancien jeu prc_hicp_manr s'arrête en décembre 2025
+    params.update(filtres if filtres is not None else {"coicop18": "TOTAL", "unit": "RCH_A"})
     js = _get(url, params=params).json()
     try:
         vals, dims = js["value"], js["dimension"]
@@ -461,7 +462,88 @@ def stooq(symbole: str, debut: str = "2000-01-01", **_) -> pd.Series:
     df = pd.read_csv(io.StringIO(r.text))
     return _clean(df.set_index("Date")["Close"])
 
-SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo}
+# --- Trésor américain : courbe des taux officielle (la source que FRED recopie), un fichier par année ------
+_tresor: dict = {}
+
+
+def _tresor_annees(type_courbe: str, debut: str) -> pd.DataFrame:
+    if type_courbe not in _tresor:
+        morceaux = []
+        for an in range(max(int(debut[:4]), 1990), pd.Timestamp.now("UTC").year + 1):
+            url = (f"https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{an}/all")
+            try:
+                r = _get(url, params={"type": type_courbe, "field_tdr_date_value": an, "page": "", "_format": "csv"})
+            except SourceError:
+                if an == pd.Timestamp.now("UTC").year:   # l'année en cours est indispensable : sinon données périmées
+                    raise
+                continue
+            df = pd.read_csv(io.StringIO(r.text))
+            if "Date" in df:
+                morceaux.append(df)
+        if not morceaux:
+            raise SourceError("Trésor américain : aucune donnée")
+        df = pd.concat(morceaux, ignore_index=True)
+        df.columns = [str(c).strip().upper() for c in df.columns]
+        df["DATE"] = pd.to_datetime(df["DATE"], format="mixed")
+        _tresor[type_courbe] = df.set_index("DATE").sort_index()
+    return _tresor[type_courbe]
+
+
+def tresor_us(echeance: str, type_courbe: str = "daily_treasury_yield_curve", moins: str | None = None,
+              moins_type: str | None = None, debut: str = "2000-01-01", **_) -> pd.Series:
+    """Taux du Trésor américain pour une échéance ('10 YR', '2 YR', '3 MO'…) ; « moins » : écart avec une autre."""
+    df = _tresor_annees(type_courbe, debut)
+    col = echeance.upper()
+    if col not in df:
+        raise SourceError(f"Trésor américain : colonne {echeance} absente")
+    s = pd.to_numeric(df[col], errors="coerce")
+    if moins:
+        d2 = _tresor_annees(moins_type or type_courbe, debut)
+        s = (s - pd.to_numeric(d2[moins.upper()], errors="coerce").reindex(s.index)).dropna()
+    return _clean(s[s.index >= pd.Timestamp(debut)])
+
+
+# --- BLS (statistiques du travail américaines) : API publique v1, sans clé -------------------------------
+def bls(serie: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    import json as _json
+    fin = pd.Timestamp.now("UTC").year
+    out = {}
+    an = int(debut[:4])
+    while an <= fin:   # la version sans clé donne 10 ans par requête
+        a2 = min(an + 9, fin)
+        r = requests.post("https://api.bls.gov/publicAPI/v1/timeseries/data/", timeout=TIMEOUT,
+                          data=_json.dumps({"seriesid": [serie], "startyear": str(an), "endyear": str(a2)}),
+                          headers={**HEADERS, "Content-type": "application/json"})
+        try:
+            js = r.json()
+            for o in js["Results"]["series"][0]["data"]:
+                if o["period"].startswith("M") and o["period"] != "M13":
+                    out[pd.Timestamp(int(o["year"]), int(o["period"][1:]), 1)] = float(o["value"])
+        except (KeyError, ValueError, IndexError) as e:
+            raise SourceError(f"BLS {serie} : {str(e)[:100]} {str(r.text)[:120]}")
+        an = a2 + 1
+    return _clean(pd.Series(out))
+
+
+# --- NBER : dates officielles des récessions américaines (liste courte, mise à jour à la main) ---------------
+def nber(recessions: list, debut: str = "2000-01-01", **_) -> pd.Series:
+    """1 pendant une récession (du mois suivant le pic jusqu'au creux inclus, convention du NBER), 0 sinon."""
+    mois = pd.date_range(debut, pd.Timestamp.today().normalize(), freq="MS")
+    s = pd.Series(0.0, index=mois)
+    for r in recessions:
+        s[(s.index > pd.Timestamp(str(r["pic"]))) & (s.index <= pd.Timestamp(str(r["creux"])))] = 1.0
+    return s
+
+
+def bis_eer(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    """Taux de change effectif nominal large (BRI), indice : la monnaie face à un large panier de devises."""
+    try:
+        return _bis_csv("WS_EER", f"D.N.B.{pays}", debut)
+    except SourceError:
+        return _bis_csv("WS_EER", f"M.N.B.{pays}", debut)
+
+
+SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer}
 
 
 def libelle(src: dict) -> str:
@@ -483,4 +565,8 @@ def libelle(src: dict) -> str:
         "imf_weo": f"FMI (WEO) {src.get('indicateur')}",
         "stooq": f"Stooq {src.get('symbole')}",
         "bis_immo": "BRI (immobilier)",
+        "tresor_us": "Trésor américain",
+        "bls": "BLS (statistiques du travail)",
+        "nber": "NBER (dates officielles)",
+        "bis_eer": "BRI (change effectif)",
     }.get(t, t)

@@ -493,3 +493,40 @@ def test_pas_de_nouvel_essai_sur_erreur_definitive(monkeypatch):
     except S.SourceError:
         pass
     assert len(appels) == 1
+
+
+def test_tresor_us_et_ecart(monkeypatch):
+    from tdb import sources as S
+    S._tresor.clear()
+    nominal = 'Date,"3 Mo","2 Yr","10 Yr"\n12/15/2026,3.60,3.40,4.10\n12/16/2026,3.61,3.45,4.20\n'
+    reel = 'Date,"5 YR","10 YR"\n12/15/2026,1.50,1.80\n12/16/2026,1.55,1.90\n'
+    def faux(url, params=None, **k):
+        if params["field_tdr_date_value"] != pd.Timestamp.now("UTC").year:
+            raise S.SourceError("année passée absente")
+        return _Rep(reel if "real" in params["type"] else nominal)
+    monkeypatch.setattr(S, "_get", faux)
+    assert S.tresor_us("10 YR", debut="2026-01-01").iloc[-1] == 4.20
+    assert abs(S.tresor_us("10 YR", moins="2 YR", debut="2026-01-01").iloc[-1] - 0.75) < 1e-9
+    infl = S.tresor_us("10 YR", moins="10 YR", moins_type="daily_treasury_real_yield_curve", debut="2026-01-01")
+    assert abs(infl.iloc[-1] - 2.30) < 1e-9                         # inflation anticipée = nominal − réel
+    S._tresor.clear()
+
+
+def test_nber_convention():
+    from tdb import sources as S
+    s = S.nber([{"pic": "2020-02-01", "creux": "2020-04-01"}], debut="2020-01-01")
+    assert list(s["2020-01-01":"2020-05-01"]) == [0, 0, 1, 1, 0]   # du mois suivant le pic au creux inclus
+
+
+def test_bls_format(monkeypatch):
+    from tdb import sources as S
+    js = {"Results": {"series": [{"data": [{"year": "2026", "period": "M11", "value": "4.3"},
+                                            {"year": "2026", "period": "M10", "value": "4.2"},
+                                            {"year": "2025", "period": "M13", "value": "4.0"}]}]}}
+    class R:
+        text = "x"
+        def json(self):
+            return js
+    monkeypatch.setattr(S.requests, "post", lambda *a, **k: R())
+    s = S.bls("LNS14000000", debut="2026-01-01")
+    assert s.iloc[-1] == 4.3 and len(s) == 2                        # moyenne annuelle (M13) écartée
