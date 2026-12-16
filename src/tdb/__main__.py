@@ -24,9 +24,29 @@ def _construire(cfg, d, etats, demo):
     payload["qualite"] = evals
     payload["meta"]["resume"] = controles.resume(evals)
     chemin = page.ecrire(payload)
+    if not demo:
+        _resume_valeurs(payload)
     r = payload["meta"]["resume"]
     print(f"Page écrite : {chemin}  |  séries : {r['vert']} vertes, {r['orange']} orange, {r['rouge']} rouges")
     return payload
+
+
+def _resume_valeurs(p: dict) -> None:
+    """Dans le journal : les valeurs clés réelles, pays par pays, pour contrôler leur vraisemblance."""
+    print("\n# Valeurs clés (contrôle de vraisemblance)")
+    for z in p["boussole"]["zones"]:
+        print(f"  boussole | {z['nom']:13} | {z['regime']:24} | point {z['trace'][-1]}")
+    for r in p["regions"]:
+        for z in r["zones"]:
+            s = z.get("sante") or {}
+            ev = {l["nom"].split(",")[0][:22]: (l["valeur"], l.get("a1")) for l in (z.get("evolutions") or {}).get("lignes", [])}
+            ind = {i["cle"]: (i["valeur"], i["niveau"], i["periode"]) for i in s.get("indicateurs", [])}
+            vides = [g["titre"] for g in z["graphiques"] if g.get("absent")]
+            print(f"  pays | {z['nom']:13} | santé {s.get('note')} {s.get('etat')} | {ind} | évol {ev} | vides {vides}")
+    t = {x["titre"]: x["valeur"] for x in p.get("tuiles", [])}
+    print(f"  tuiles | {t}")
+    pf = p.get("portefeuille", {})
+    print(f"  portefeuille | {pf.get('erreur') or [(l['nom'], round(l.get('perf') or 0, 1)) for l in pf.get('tableau', [])]}")
 
 
 def main(argv=None):
