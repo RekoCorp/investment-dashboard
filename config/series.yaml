@@ -116,7 +116,7 @@ taux10:
 inflation:
   us: {nom: Inflation États-Unis, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "USA.M.N.CPI.PA._T.N.GY"}, {type: fred, id: CPIAUCSL, glissement_annuel: true}, {type: imf, flux: CPI, cle: "USA.CPI._T.YOY_PCH_PA_PT.M"}]}
   ez: {nom: Inflation zone euro, frequence: M, sources: [{type: eurostat, geo: EA}]}
-  jp: {nom: Inflation Japon, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "JPN.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "JPN.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "JPN.CPI._T.YOY_PCH_PA_PT.M"}]}
+  jp: {nom: Inflation Japon, frequence: M, fraicheur_jours: 130, sources: [{type: imf, flux: CPI, cle: "JPN.CPI._T.YOY_PCH_PA_PT.M"}]}
   kr: {nom: Inflation Corée, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "KOR.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "KOR.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "KOR.CPI._T.YOY_PCH_PA_PT.M"}]}
   au: {nom: Inflation Australie, frequence: Q, sources: [{type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "AUS.Q.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "AUS.Q.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "AUS.CPI._T.YOY_PCH_PA_PT.M"}]}
   cn: {nom: Inflation Chine, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "CHN.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "CHN.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "CHN.CPI._T.YOY_PCH_PA_PT.M"}]}
@@ -127,7 +127,7 @@ inflation:
   ca: {nom: Inflation Canada, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "CAN.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "CAN.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "CAN.CPI._T.YOY_PCH_PA_PT.M"}]}
   br: {nom: Inflation Brésil, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "BRA.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "BRA.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "BRA.CPI._T.YOY_PCH_PA_PT.M"}]}
   it: {nom: Inflation Italie, frequence: M, sources: [{type: eurostat, geo: IT}, {type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "ITA.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "ITA.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "ITA.CPI._T.YOY_PCH_PA_PT.M"}]}
-  mx: {nom: Inflation Mexique, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "MEX.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "MEX.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "MEX.CPI._T.YOY_PCH_PA_PT.M"}]}
+  mx: {nom: Inflation Mexique, frequence: M, sources: [{type: imf, flux: CPI, cle: "MEX.CPI._T.YOY_PCH_PA_PT.M"}]}
   id: {nom: Inflation Indonésie, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "IDN.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "IDN.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "IDN.CPI._T.YOY_PCH_PA_PT.M"}]}
 
 # Indicateur avancé de l'OCDE (100 = tendance de long terme). Remplace les indices PMI, payants.
@@ -157,10 +157,10 @@ taux3m:
   au: {nom: Taux 3 mois Australie, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "AUS.M.IR3TIB.PA._Z._Z._Z._Z.N"}, {type: fred, id: IR3TIB01AUM156N}, {type: bis_taux, pays: AU}]}
   in: {nom: Taux 3 mois Inde, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "IND.M.IR3TIB.PA._Z._Z._Z._Z.N"}, {type: fred, id: IR3TIB01INM156N}, {type: bis_taux, pays: IN}]}
   cn: {nom: Taux 3 mois Chine, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "CHN.M.IR3TIB.PA._Z._Z._Z._Z.N"}, {type: fred, id: IR3TIB01CNM156N}, {type: bis_taux, pays: CN}]}
-  gb: {nom: Taux 3 mois Royaume-Uni, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "GBR.M.IR3TIB.PA._Z._Z._Z._Z.N"}, {type: fred, id: IR3TIB01GBM156N}, {type: bis_taux, pays: GB}]}
+  gb: {nom: Taux 3 mois Royaume-Uni, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: bis_taux, pays: GB}, {type: fred, id: IR3TIB01GBM156N}]}
   ca: {nom: Taux 3 mois Canada, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "CAN.M.IR3TIB.PA._Z._Z._Z._Z.N"}, {type: fred, id: IR3TIB01CAM156N}, {type: bis_taux, pays: CA}]}
   mx: {nom: Taux 3 mois Mexique, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "MEX.M.IR3TIB.PA._Z._Z._Z._Z.N"}, {type: fred, id: IR3TIB01MXM156N}, {type: bis_taux, pays: MX}]}
-  id: {nom: Taux 3 mois Indonésie, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "IDN.M.IR3TIB.PA._Z._Z._Z._Z.N"}, {type: fred, id: IR3TIB01IDM156N}, {type: bis_taux, pays: ID}]}
+  id: {nom: Taux 3 mois Indonésie, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: bis_taux, pays: ID}, {type: fred, id: IR3TIB01IDM156N}]}
   br: {nom: Taux directeur Brésil (Selic), frequence: M, approximation: "taux directeur de la banque centrale (BRI)", sources: [{type: bis_taux, pays: BR}]}
 
 # Indice Big Mac (The Economist, publié sur GitHub) : sur- ou sous-évaluation de chaque monnaie face à l'euro, en %.
@@ -205,8 +205,8 @@ immobilier:
 oblig_indice: {}   # aucun pour l'instant (la Russie a été retirée)
 
 crypto:
-  btc: {nom: Bitcoin, unite: "$", frequence: D, recoupement: oui, sources: [{type: fred, id: CBBTCUSD}, {type: yahoo, ticker: BTC-USD}]}
-  eth: {nom: Ethereum, unite: "$", frequence: D, recoupement: oui, sources: [{type: fred, id: CBETHUSD}, {type: yahoo, ticker: ETH-USD}]}
+  btc: {nom: Bitcoin, unite: "$", frequence: D, recoupement: oui, sources: [{type: yahoo, ticker: BTC-USD}, {type: fred, id: CBBTCUSD}]}
+  eth: {nom: Ethereum, unite: "$", frequence: D, recoupement: oui, sources: [{type: yahoo, ticker: ETH-USD}, {type: fred, id: CBETHUSD}]}
   sol: {nom: Solana, unite: "$", frequence: D, recoupement: oui, sources: [{type: coinbase, produit: SOL-USD}, {type: yahoo, ticker: SOL-USD}]}
 
 # Les 8 secteurs d'hypercroissance : un ETF américain représentatif par secteur, utilisé comme thermomètre
@@ -228,7 +228,6 @@ cycle_us:
   fed: {nom: Taux directeur de la Fed (BRI), unite: "%", frequence: M, escalier: oui, sources: [{type: bis_taux, pays: US}]}
   inflation_anticipee: {nom: Inflation anticipée à 10 ans États-Unis, unite: "%", frequence: D, sources: [{type: tresor_us, echeance: "10 YR", moins: "10 YR", moins_type: daily_treasury_real_yield_curve}, {type: fred, id: T10YIE}]}
   taux_reel: {nom: Taux réel à 10 ans États-Unis, unite: "%", frequence: D, sources: [{type: tresor_us, echeance: "10 YR", type_courbe: daily_treasury_real_yield_curve}, {type: fred, id: DFII10}]}
-  m2: {nom: Masse monétaire M2 États-Unis, unite: "Md$", frequence: M, variation: relative, sources: [{type: fred, id: M2SL}]}
   recession:
     nom: Récessions américaines (NBER)
     unite: ""

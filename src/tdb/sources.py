@@ -517,8 +517,8 @@ def bls(serie: str, debut: str = "2000-01-01", **_) -> pd.Series:
         try:
             js = r.json()
             for o in js["Results"]["series"][0]["data"]:
-                if o["period"].startswith("M") and o["period"] != "M13":
-                    out[pd.Timestamp(int(o["year"]), int(o["period"][1:]), 1)] = float(o["value"])
+                if o["period"].startswith("M") and o["period"] != "M13" and o["value"] not in ("-", ""):
+                    out[pd.Timestamp(int(o["year"]), int(o["period"][1:]), 1)] = float(o["value"])   # « - » : mois non publié
         except (KeyError, ValueError, IndexError) as e:
             raise SourceError(f"BLS {serie} : {str(e)[:100]} {str(r.text)[:120]}")
         an = a2 + 1
