@@ -43,6 +43,9 @@ def _resume_valeurs(p: dict) -> None:
             ind = {i["cle"]: (i["valeur"], i["niveau"], i["periode"]) for i in s.get("indicateurs", [])}
             vides = [g["titre"] for g in z["graphiques"] if g.get("absent")]
             print(f"  pays | {z['nom']:13} | santé {s.get('note')} {s.get('etat')} | {ind} | évol {ev} | vides {vides}")
+    for q in p.get("qualite", []):
+        if q["groupe"] in ("bourses", "taux10", "etf", "inflation") or q["statut"] != "vert":
+            print(f"  serie | {q['groupe']}/{q['cle']} | du {q.get('premiere_date')} au {q.get('derniere_date')} | {q.get('nb')} points | {q.get('source')}")
     t = {x["titre"]: x["valeur"] for x in p.get("tuiles", [])}
     print(f"  tuiles | {t}")
     pf = p.get("portefeuille", {})
