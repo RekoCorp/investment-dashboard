@@ -1,0 +1,57 @@
+"""Ouvre la page construite dans un vrai navigateur (sans écran) et écrit dans le journal ce qu'il voit.
+Lancé par GitHub après chaque mise à jour : une page cassée se voit tout de suite dans l'onglet Actions."""
+import asyncio
+import sys
+from pathlib import Path
+
+from playwright.async_api import async_playwright
+
+PAGE = Path(__file__).resolve().parents[1] / "site" / "tableau-de-bord-autonome.html"
+
+
+async def main() -> int:
+    async with async_playwright() as p:
+        nav = await p.chromium.launch()
+        erreurs, bilan = [], {}
+        for nom, w, h, mobile in [("ordinateur", 1400, 900, False), ("téléphone", 390, 844, True)]:
+            pg = await nav.new_page(viewport={"width": w, "height": h}, is_mobile=mobile)
+            pg.on("pageerror", lambda e, n=nom: erreurs.append(f"{n} : {e}"))
+            pg.on("console", lambda m, n=nom: erreurs.append(f"{n} : {m.text}") if m.type == "error" else None)
+            await pg.goto(PAGE.as_uri())
+            await pg.wait_for_timeout(1500)
+            sections = await pg.evaluate("[...document.querySelectorAll('section')].map(s => s.querySelector('h2')?.textContent || s.id)")
+            demo = await pg.locator(".bandeau").count()
+            # faire défiler toute la page et cliquer chaque pays pour que tous les graphiques se dessinent
+            for i in range(len(sections)):
+                sec = pg.locator("section").nth(i)
+                boutons = sec.locator(".puces button")
+                n = await boutons.count()
+                for j in range(max(n, 1)):
+                    if n:
+                        await boutons.nth(j).click()
+                    y, H = await sec.evaluate("e => [e.offsetTop, e.offsetTop + e.offsetHeight]")
+                    while y < H:
+                        await pg.evaluate(f"window.scrollTo(0, {y})")
+                        await pg.wait_for_timeout(80)
+                        y += 600
+            graphiques = await pg.locator("canvas").count()
+            vides = await pg.locator(".carte.absente").count()
+            entete = (await pg.locator("#sous").inner_text()).replace("\n", " ")
+            bilan[nom] = (graphiques, vides)
+            print(f"[{nom}] en-tête : {entete}")
+            print(f"[{nom}] sections : {sections}")
+            print(f"[{nom}] bandeau données simulées : {'OUI' if demo else 'non'} · graphiques dessinés (dernière fiche ouverte) : {graphiques} · cases vides : {vides}")
+            if nom == "ordinateur":
+                tuiles = await pg.evaluate("[...document.querySelectorAll('.tuile')].slice(0, 16).map(t => t.innerText.replace(/\\n+/g, ' '))")
+                for t in tuiles:
+                    print(f"  tuile : {t}")
+                sante = await pg.evaluate("[...document.querySelectorAll('table.sante tr.lien')].map(r => r.innerText.replace(/\\t+/g, ' | '))")
+                for s in sante:
+                    print(f"  santé : {s}")
+        await nav.close()
+        print("Erreurs JavaScript :", "\n  ".join(erreurs) if erreurs else "aucune")
+        return 1 if erreurs else 0
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))

@@ -56,6 +56,12 @@ jobs:
         if: always()
         run: cat data/audit.md 2>/dev/null || echo "pas d'audit"
 
+      - name: Contrôler la page dans un vrai navigateur
+        run: |
+          pip install playwright==1.63.0
+          python -m playwright install --with-deps chromium
+          python scripts/controle_page.py
+
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
