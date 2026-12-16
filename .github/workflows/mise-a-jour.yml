@@ -56,6 +56,9 @@ jobs:
         if: always()
         run: cat data/audit.md 2>/dev/null || echo "pas d'audit"
 
+      - name: Audit approfondi (recalcul indépendant des résultats)
+        run: python scripts/verifier.py
+
       - name: Contrôler la page dans un vrai navigateur
         run: |
           pip install playwright==1.63.0

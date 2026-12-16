@@ -23,7 +23,9 @@ def _borne(r: pd.Series, s: pd.Series) -> pd.Series:
 
 
 def mensuel(s: pd.Series) -> pd.Series:
-    return _borne(s.resample("ME").last().dropna(), s)
+    """Une valeur par mois, datée de la fin du mois : deux séries mensuelles s'alignent toujours sur le même mois,
+    quel que soit le jour de leur dernière mise à jour (l'affichage ramène les dates futures à aujourd'hui)."""
+    return s.resample("ME").last().dropna()
 
 
 def hebdo(s: pd.Series) -> pd.Series:
@@ -34,7 +36,8 @@ def pts(s: pd.Series | None, n: int = 4) -> list:
     if s is None:
         return []
     s = s.replace([np.inf, -np.inf], np.nan).dropna()
-    return [[d.strftime("%Y-%m-%d"), float(f"{v:.{n}g}")] for d, v in s.items()]
+    auj = pd.Timestamp.today().normalize()
+    return [[min(d, auj).strftime("%Y-%m-%d"), float(f"{v:.{n}g}")] for d, v in s.items()]   # jamais de date future affichée
 
 
 def base100(s: pd.Series) -> pd.Series:

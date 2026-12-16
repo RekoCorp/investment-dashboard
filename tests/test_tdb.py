@@ -118,7 +118,16 @@ def test_simulation_reequilibrage():
 def test_date_jamais_future():
     s = pd.Series([1.0, 2.0], index=pd.DatetimeIndex(["2026-12-14", "2026-12-15"]))
     assert calculs.hebdo(s).index.max() == pd.Timestamp("2026-12-15")
-    assert calculs.mensuel(s).index.max() == pd.Timestamp("2026-12-15")
+    futur = pd.Series([1.0], index=[pd.Timestamp.today().normalize() + pd.Timedelta(days=20)])
+    assert calculs.pts(futur)[0][0] == pd.Timestamp.today().strftime("%Y-%m-%d")   # l'affichage ne montre jamais le futur
+
+
+def test_mois_alignes_quel_que_soit_le_jour():
+    """Une série quotidienne (arrêtée le 15) et une mensuelle (datée du 1er) tombent sur le même mois."""
+    quotidien = pd.Series(4.0, index=pd.bdate_range("2026-09-01", "2026-11-17"))
+    mensuelle = pd.Series(2.5, index=pd.date_range("2026-01-01", "2026-11-01", freq="MS"))
+    ecart = (calculs.mensuel(quotidien) - calculs.mensuel(mensuelle)).dropna()
+    assert ecart.index[-1] == pd.Timestamp("2026-11-30") and ecart.iloc[-1] == 1.5
 
 
 def test_saut_detecte():
