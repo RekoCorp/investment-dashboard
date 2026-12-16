@@ -15,11 +15,12 @@ permissions:
 
 concurrency:
   group: tableau-de-bord
-  cancel-in-progress: false
+  cancel-in-progress: true    # une nouvelle exécution remplace une exécution bloquée
 
 jobs:
   mise-a-jour:
     runs-on: ubuntu-latest
+    timeout-minutes: 45          # filet de sécurité : jamais plus de 45 minutes
     environment:
       name: github-pages
       url: ${{ steps.deploiement.outputs.page_url }}

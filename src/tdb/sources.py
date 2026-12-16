@@ -12,7 +12,17 @@ import pandas as pd
 import requests
 
 HEADERS = {"User-Agent": "tableau-de-bord-personnel/1.0 (usage personnel, non commercial)"}
-TIMEOUT = 60
+TIMEOUT = (10, 40)   # 10 s pour se connecter, 40 s pour recevoir
+
+# Disjoncteur : un site qui ne répond pas (délai dépassé, connexion refusée) deux fois de suite est ignoré
+# jusqu'à la fin de la mise à jour. Sans lui, un seul site muet bloquerait la mise à jour pendant des heures.
+_echecs_site: dict[str, int] = {}
+SEUIL_DISJONCTEUR = 2
+
+
+def _site(url: str) -> str:
+    from urllib.parse import urlparse
+    return urlparse(url).netloc
 
 
 class SourceError(Exception):
@@ -20,15 +30,26 @@ class SourceError(Exception):
 
 
 def _get(url: str, params: dict | None = None, headers: dict | None = None) -> requests.Response:
+    site = _site(url)
+    if _echecs_site.get(site, 0) >= SEUIL_DISJONCTEUR:
+        raise SourceError(f"{site} : ne répond pas pendant cette mise à jour (ignoré)")
     last = None
     for attempt in range(3):
         try:
             r = requests.get(url, params=params, headers={**HEADERS, **(headers or {})}, timeout=TIMEOUT)
+            _echecs_site[site] = 0
             if r.status_code == 200 and r.content:
                 return r
             last = f"HTTP {r.status_code}"
+            if 400 <= r.status_code < 500 and r.status_code not in (408, 429):
+                break                      # erreur définitive (adresse ou clé fausse, accès refusé) : inutile d'insister
+        except (requests.Timeout, requests.ConnectionError) as e:
+            last = str(e)[:200]
+            _echecs_site[site] = _echecs_site.get(site, 0) + 1
+            if _echecs_site[site] >= SEUIL_DISJONCTEUR:
+                break
         except requests.RequestException as e:
-            last = str(e)
+            last = str(e)[:200]
         time.sleep(2 * (attempt + 1))
     raise SourceError(f"{url} : {last}")
 
@@ -187,6 +208,8 @@ def yahoo(ticker: str, debut: str = "2000-01-01", ajuste: bool = False, **_) -> 
         import yfinance as yf
     except ImportError as e:
         raise SourceError("yfinance non installé") from e
+    if _echecs_site.get("yahoo", 0) >= 3:
+        raise SourceError("Yahoo : bloqué pendant cette mise à jour (3 cotations de suite sans réponse)")
     h, derniere = None, ""
     for attente in (0, 8, 25):  # Yahoo limite parfois les appels depuis les serveurs : on patiente et on réessaie
         time.sleep(attente + 0.5)
@@ -197,7 +220,9 @@ def yahoo(ticker: str, debut: str = "2000-01-01", ajuste: bool = False, **_) -> 
         except Exception as e:  # yfinance lève des erreurs variées
             derniere = str(e)
     if h is None or h.empty or "Close" not in h:
+        _echecs_site["yahoo"] = _echecs_site.get("yahoo", 0) + 1
         raise SourceError(f"Yahoo {ticker} : aucune donnée {derniere}".strip())
+    _echecs_site["yahoo"] = 0
     s = h["Close"]
     s.index = s.index.tz_localize(None).normalize()
     return _clean(s)

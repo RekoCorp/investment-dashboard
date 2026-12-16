@@ -19,8 +19,22 @@ class FauxReponse:
         return json.loads(self.text)
 
 
+_VRAI_GET = sources._get
+
+
 def avec(monkey_text):
     sources._get = lambda *a, **k: FauxReponse(monkey_text)
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _remettre_le_reseau():
+    """Chaque test retrouve la vraie fonction réseau, même si un test l'a remplacée."""
+    yield
+    sources._get = _VRAI_GET
+    sources._echecs_site.clear()
 
 
 def test_fred_format():
@@ -445,3 +459,37 @@ def test_jeux_ocde_sans_version_figee():
     S = donnees.charger_config()["series"]
     flux = {s["dataflow"] for items in S.values() for d in items.values() for s in d.get("sources", []) if s["type"] == "oecd"}
     assert flux and all(f.count(",") == 1 for f in flux), flux
+
+
+def test_disjoncteur_site_muet(monkeypatch):
+    import requests
+    from tdb import sources as S
+    appels = []
+    def muet(url, **k):
+        appels.append(url)
+        raise requests.Timeout("délai dépassé")
+    monkeypatch.setattr(S.requests, "get", muet)
+    monkeypatch.setattr(S.time, "sleep", lambda *a: None)
+    S._echecs_site.clear()
+    for _ in range(5):
+        try:
+            S._get("https://muet.example/serie")
+        except S.SourceError:
+            pass
+    assert len(appels) == 2                     # deux délais dépassés, puis le site est ignoré : plus aucun appel
+    S._echecs_site.clear()
+
+
+def test_pas_de_nouvel_essai_sur_erreur_definitive(monkeypatch):
+    from tdb import sources as S
+    class R:
+        status_code, content = 404, b"x"
+    appels = []
+    monkeypatch.setattr(S.requests, "get", lambda url, **k: appels.append(url) or R())
+    monkeypatch.setattr(S.time, "sleep", lambda *a: None)
+    S._echecs_site.clear()
+    try:
+        S._get("https://site.example/mauvaise-cle")
+    except S.SourceError:
+        pass
+    assert len(appels) == 1
