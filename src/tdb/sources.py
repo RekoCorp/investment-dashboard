@@ -29,14 +29,14 @@ class SourceError(Exception):
     pass
 
 
-def _get(url: str, params: dict | None = None, headers: dict | None = None) -> requests.Response:
+def _get(url: str, params: dict | None = None, headers: dict | None = None, lent: bool = False) -> requests.Response:
     site = _site(url)
     if _echecs_site.get(site, 0) >= SEUIL_DISJONCTEUR:
         raise SourceError(f"{site} : ne répond pas pendant cette mise à jour (ignoré)")
     last = None
     for attempt in range(3):
         try:
-            r = requests.get(url, params=params, headers={**HEADERS, **(headers or {})}, timeout=TIMEOUT)
+            r = requests.get(url, params=params, headers={**HEADERS, **(headers or {})}, timeout=(10, 120) if lent else TIMEOUT)
             _echecs_site[site] = 0
             if r.status_code == 200 and r.content:
                 return r
@@ -75,7 +75,17 @@ def _period_to_date(p: str) -> pd.Timestamp:
 
 # --- FRED : fichiers CSV publics, sans clé -------------------------------------------------------
 def fred(id: str, debut: str = "2000-01-01", **_) -> pd.Series:
-    r = _get("https://fred.stlouisfed.org/graph/fredgraph.csv", params={"id": id, "cosd": debut})
+    import os
+    cle = os.environ.get("FRED_API_KEY", "").strip()
+    if cle:   # API officielle (clé gratuite) : bien plus fiable depuis les serveurs de GitHub
+        r = _get("https://api.stlouisfed.org/fred/series/observations",
+                 params={"series_id": id, "api_key": cle, "file_type": "json", "observation_start": debut[:10]})
+        try:
+            obs = r.json()["observations"]
+        except (KeyError, ValueError) as e:
+            raise SourceError(f"FRED {id} : format inattendu ({e})")
+        return _clean(pd.Series({o["date"]: (None if o["value"] == "." else o["value"]) for o in obs}))
+    r = _get("https://fred.stlouisfed.org/graph/fredgraph.csv", params={"id": id, "cosd": debut}, lent=True)
     df = pd.read_csv(io.StringIO(r.text), na_values=[".", ""])
     if df.shape[1] < 2:
         raise SourceError(f"FRED {id} : format inattendu")
@@ -306,8 +316,8 @@ def _sdmx_json(doc: dict) -> pd.Series:
     return pd.Series({_period_to_date(temps[int(k)]["id"].replace("-M", "-")): v[0] for k, v in obs.items()})
 
 
-def imf(flux: str, cle: str, debut: str = "2000-01-01", **_) -> pd.Series:
-    url = f"https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.STA/{flux}/+/{cle}"
+def _imf_brut(agence: str, flux: str, cle: str):
+    url = f"https://api.imf.org/external/sdmx/3.0/data/dataflow/{agence}/{flux}/+/{cle}"
     import os
     cle_api = os.environ.get("IMF_SDMX_KEY", "").strip()   # facultatif : clé gratuite du portail du FMI, si le FMI l'exige
     auth = {"Ocp-Apim-Subscription-Key": cle_api} if cle_api else {}
@@ -315,6 +325,11 @@ def imf(flux: str, cle: str, debut: str = "2000-01-01", **_) -> pd.Series:
         r = _get(url, headers={"Accept": "application/vnd.sdmx.data+csv;version=2.0.0", **auth})
     except SourceError:
         r = _get(url, headers={"Accept": "application/vnd.sdmx.data+json;version=2.0.0", **auth})
+    return r
+
+
+def imf(flux: str, cle: str, debut: str = "2000-01-01", agence: str = "IMF.STA", **_) -> pd.Series:
+    r = _imf_brut(agence, flux, cle)
     texte = r.text.lstrip()
     if texte.startswith("{"):
         s = _sdmx_json(r.json())
@@ -353,6 +368,11 @@ def bis_change(pays: str, devise: str, debut: str = "2000-01-01", **_) -> pd.Ser
     return _clean(j.iloc[:, 0] * j.iloc[:, 1])
 
 
+def bis_immo(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    """Prix de l'immobilier résidentiel, nominaux, indice 2010 = 100 (BRI, trimestriel)."""
+    return _bis_csv("WS_SPP", f"Q.{pays}.N.628", debut)
+
+
 def bis_taux(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
     """Taux directeur de la banque centrale (moyenne mensuelle)."""
     return _bis_csv("WS_CBPOL", f"M.{pays}", debut)
@@ -381,13 +401,41 @@ def _annee_limite() -> int:
     return lim
 
 
+def _weo_sdmx(indicateur: str) -> dict:
+    """Même base (Perspectives de l'économie mondiale) par l'API SDMX du FMI : {pays: {année: valeur}}."""
+    r = _imf_brut("IMF.RES", "WEO", f"*.{indicateur}.A")
+    texte = r.text.lstrip()
+    if texte.startswith("{"):
+        d = r.json().get("data", r.json())
+        dims = d["structure"]["dimensions"]
+        pays_vals = dims["series"][0]["values"]
+        temps = dims["observation"][0]["values"]
+        out = {}
+        for k, se in d["dataSets"][0]["series"].items():
+            iso = pays_vals[int(k.split(":")[0])]["id"]
+            out[iso] = {temps[int(i)]["id"][:4]: v[0] for i, v in se["observations"].items() if v and v[0] is not None}
+        return out
+    df = pd.read_csv(io.StringIO(texte))
+    col = next((c for c in ("COUNTRY", "REF_AREA") if c in df), None)
+    if col is None or "TIME_PERIOD" not in df or "OBS_VALUE" not in df:
+        raise SourceError(f"FMI WEO {indicateur} : format inattendu")
+    out = {}
+    for iso, g in df.groupby(col):
+        out[iso] = {str(tp)[:4]: v for tp, v in zip(g["TIME_PERIOD"], g["OBS_VALUE"]) if pd.notna(v)}
+    return out
+
+
 def imf_weo(indicateur: str, pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
     if indicateur not in _WEO:   # une seule requête par indicateur pour tous les pays
-        r = _get(f"https://www.imf.org/external/datamapper/api/v1/{indicateur}")
         try:
+            r = _get(f"https://www.imf.org/external/datamapper/api/v1/{indicateur}")
             _WEO[indicateur] = r.json()["values"][indicateur]
-        except (KeyError, ValueError) as e:
-            raise SourceError(f"FMI {indicateur} : format inattendu ({e})")
+        except (SourceError, KeyError, ValueError):
+            try:      # le DataMapper refuse parfois les serveurs (HTTP 403) : même base par l'API SDMX
+                _WEO[indicateur] = _weo_sdmx(indicateur)
+            except (SourceError, KeyError, ValueError, IndexError) as e:
+                _WEO[indicateur] = {}
+                raise SourceError(f"FMI {indicateur} : DataMapper et API SDMX indisponibles ({str(e)[:120]})")
         _WEO.setdefault("_limite", _annee_limite())
     val = _WEO[indicateur].get(pays)
     if not val:
@@ -413,7 +461,7 @@ def stooq(symbole: str, debut: str = "2000-01-01", **_) -> pd.Series:
     df = pd.read_csv(io.StringIO(r.text))
     return _clean(df.set_index("Date")["Close"])
 
-SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq}
+SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo}
 
 
 def libelle(src: dict) -> str:
@@ -434,4 +482,5 @@ def libelle(src: dict) -> str:
         "bis_taux": "BRI (taux directeurs)",
         "imf_weo": f"FMI (WEO) {src.get('indicateur')}",
         "stooq": f"Stooq {src.get('symbole')}",
+        "bis_immo": "BRI (immobilier)",
     }.get(t, t)

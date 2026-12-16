@@ -17,13 +17,13 @@ def _construire(cfg, d, etats, demo):
     from . import calculs
     d = donnees.prolonger_escaliers(d, etats)
     evals = controles.evaluer(etats, d, cfg["reglages"])
+    if not demo:   # l'audit d'abord : il reste disponible même si la construction de la page échoue
+        controles.ecrire_audit(cfg, evals, donnees.DATA)
     genere = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     payload = calculs.construire(cfg, controles.affichables(d, evals), evals, demo, genere)
     payload["qualite"] = evals
     payload["meta"]["resume"] = controles.resume(evals)
     chemin = page.ecrire(payload)
-    if not demo:   # matrice pays × indicateur : data/audit.md et page de l'exécution GitHub
-        controles.ecrire_audit(cfg, evals, donnees.DATA)
     r = payload["meta"]["resume"]
     print(f"Page écrite : {chemin}  |  séries : {r['vert']} vertes, {r['orange']} orange, {r['rouge']} rouges")
     return payload

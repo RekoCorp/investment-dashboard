@@ -105,7 +105,12 @@ def rapport_audit(cfg: dict, evals: list) -> str:
           "## Séries à regarder", ""]
     for e in sorted(evals, key=lambda e: {"rouge": 0, "orange": 1, "vert": 2}[e["statut"]]):
         if e["statut"] != "vert":
-            l.append(f"- {SYMBOLES[e['statut']]} **{e['nom']}** ({e['groupe']}/{e['cle']}) : {'; '.join(e.get('messages') or []) or e.get('masquee') or ''}")
+            l.append(f"- {SYMBOLES[e['statut']]} **{e['nom']}** ({e['groupe']}/{e['cle']}, dernière donnée {e.get('derniere_date') or '–'}) : "
+                     f"{'; '.join(e.get('messages') or []) or e.get('masquee') or ''}")
+    retards = [(e, i) for e in evals for i in (e.get("infos") or []) if "en retard" in i]
+    if retards:
+        l += ["", "## Sources en retard remplacées par une autre", ""]
+        l += [f"- {e['nom']} : {i}" for e, i in retards]
     return "\n".join(l) + "\n"
 
 

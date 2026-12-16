@@ -115,7 +115,7 @@ def recuperer_serie(groupe: str, cle: str, defn: dict, debut: str, tolerance: fl
         etat["secours"] = i > 0
         if etat["secours"]:
             etat["messages"].append("source principale indisponible, source de secours utilisée")
-        if len(resultats) >= 2:
+        if len(resultats) >= 2 and _oui(defn.get("recoupement")):
             e = _ecart_median(resultats[0][2], resultats[1][2])
             etat["recoupement"] = {"avec": S.libelle(resultats[1][1]), "ecart": e}
             if e is not None and e > tolerance:

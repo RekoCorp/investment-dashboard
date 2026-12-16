@@ -186,6 +186,8 @@ def zone_signaux(ctx: Contexte, z: dict) -> dict:
         out["inflation"] = signal(out["regle_inflation"], b["normalisation_mois"])
     if "croissance" in out and "inflation" in out and str(z.get("boussole")).lower() in ("oui", "true"):
         out["regimes"] = regimes(out["croissance"], out["inflation"], b["marge_bascule"])
+        if not len(out["regimes"]):     # historique commun trop court : pas de boussole plutôt qu'un plantage
+            del out["regimes"]
     return out
 
 
@@ -240,6 +242,8 @@ def signaux_monde(ctx: Contexte, zones: list) -> dict:
     out["regle_inflation"] = ecart_moyennes(ri, b["moyenne_courte_mois"], b["moyenne_longue_mois"])
     out["inflation"] = signal(out["regle_inflation"], b["normalisation_mois"])
     out["regimes"] = regimes(out["croissance"], out["inflation"], b["marge_bascule"])
+    if not len(out["regimes"]):
+        return {}
     return out
 
 
