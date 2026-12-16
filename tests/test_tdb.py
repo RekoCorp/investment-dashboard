@@ -530,3 +530,13 @@ def test_bls_format(monkeypatch):
     monkeypatch.setattr(S.requests, "post", lambda *a, **k: R())
     s = S.bls("LNS14000000", debut="2026-01-01")
     assert s.iloc[-1] == 4.3 and len(s) == 2                        # moyenne annuelle (M13) écartée
+
+
+def test_pic_isole_signale_vraie_secousse_non():
+    idx = pd.bdate_range("2026-01-01", periods=200)
+    rng = np.random.default_rng(1)
+    base = 100 * np.exp(np.cumsum(rng.normal(0, 0.01, 200)))
+    krach = pd.Series(base, idx); krach.iloc[150:] *= 0.85              # baisse de 15 % qui dure : vrai marché
+    pic = pd.Series(base, idx); pic.iloc[150] *= 1.5                      # +50 % un seul jour : erreur de donnée
+    assert controles.sauts(krach, "bourses", 6) == []
+    assert len(controles.sauts(pic, "bourses", 6)) == 1
