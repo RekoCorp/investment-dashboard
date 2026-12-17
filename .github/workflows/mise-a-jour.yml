@@ -89,13 +89,33 @@ jobs:
         with:
           path: site
 
+      # GitHub perd parfois le fichier de la page entre l'envoi et la publication (« No artifacts named github-pages ») :
+      # on retente deux fois, après une pause, avant de déclarer l'échec.
       - id: deploiement
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Pause avant 2e tentative de publication
+        if: steps.deploiement.outcome == 'failure'
+        run: sleep 60
+
+      - id: deploiement2
+        if: steps.deploiement.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Pause avant 3e tentative de publication
+        if: steps.deploiement.outcome == 'failure' && steps.deploiement2.outcome == 'failure'
+        run: sleep 180
+
+      - id: deploiement3
+        if: steps.deploiement.outcome == 'failure' && steps.deploiement2.outcome == 'failure'
         uses: actions/deploy-pages@v5
 
       # GitHub suspend les tâches planifiées d'un dépôt sans activité depuis 60 jours.
       # Une petite trace mensuelle garde le dépôt actif.
       - name: Garder le dépôt actif
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
           mois=$(date -u +%Y-%m)
           if [ "$(cat .derniere-execution 2>/dev/null)" != "$mois" ]; then
