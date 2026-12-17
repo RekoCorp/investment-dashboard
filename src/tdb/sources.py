@@ -278,6 +278,14 @@ def _sans_seance_en_cours(s: pd.Series, tk) -> pd.Series:
         jour_seance = ouverture.tz_convert(tz).normalize()
         if ouverture <= maintenant < cloture and s.index[-1].tz_convert(tz).normalize() >= jour_seance:
             return s.iloc[:-1]
+        # séance terminée mais pas encore de ligne dans l'historique (fréquent pour Tokyo, Séoul…) :
+        # Yahoo donne déjà son cours de clôture dans les informations de séance
+        prix, quand = meta.get("regularMarketPrice"), meta.get("regularMarketTime")
+        if prix and quand is not None and maintenant >= cloture:
+            q = instant(quand)
+            jour = q.tz_convert(tz).normalize()
+            if jour > s.index[-1].tz_convert(tz).normalize() and ouverture <= q <= cloture + pd.Timedelta(minutes=30):
+                return pd.concat([s, pd.Series([float(prix)], index=pd.DatetimeIndex([jour]))])
     except Exception:            # métadonnées absentes ou changées : on ne retire rien
         pass
     return s

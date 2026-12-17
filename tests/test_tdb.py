@@ -877,3 +877,26 @@ def test_chiffre_annuel_conserve_sans_alerte(monkeypatch):
     assert s.iloc[-1] == -0.09 and e["cache"] and not e["messages"] and e["infos"]
     s, e = donnees.recuperer_serie("taux10", "fr", {"frequence": "D", "sources": [{"type": "lente"}]}, "2000-01-01", 0.05)
     assert e["messages"]                                   # une série quotidienne figée, elle, reste signalée
+
+
+def test_yahoo_complete_la_seance_asiatique_terminee(monkeypatch):
+    import sys, types
+    from tdb import sources as S
+    maintenant = pd.Timestamp.now(tz="UTC")
+    hier = (maintenant - pd.Timedelta(days=1)).tz_convert("Asia/Tokyo").normalize()
+    idx = pd.DatetimeIndex([hier - pd.Timedelta(days=1), hier])
+    class T:
+        def history(self, **k):
+            return pd.DataFrame({"Close": [100.0, 101.0]}, index=idx)
+        def get_history_metadata(self):
+            fin = maintenant - pd.Timedelta(hours=3)
+            return {"currentTradingPeriod": {"regular": {"start": fin - pd.Timedelta(hours=6), "end": fin}},
+                    "regularMarketPrice": 102.5, "regularMarketTime": fin}
+    monkeypatch.setitem(sys.modules, "yfinance", types.SimpleNamespace(Ticker=lambda t: T()))
+    monkeypatch.setattr(S.time, "sleep", lambda *_: None)
+    s = S.yahoo("^N225")
+    fin_jour = (maintenant - pd.Timedelta(hours=3)).tz_convert("Asia/Tokyo").normalize().tz_localize(None)
+    if fin_jour > hier.tz_localize(None):
+        assert s.iloc[-1] == 102.5 and s.index[-1] == fin_jour
+    else:
+        assert s.iloc[-1] == 101.0
