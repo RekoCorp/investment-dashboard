@@ -849,3 +849,18 @@ def test_note_de_sante_avec_les_indicateurs_de_la_dette():
     fr = {i["cle"]: i for i in zs["fr"]["sante"]["indicateurs"]}
     assert fr["interets"]["valeur"] is not None and fr["interets"]["unite"] == "% PIB"
     assert fr["spread"]["unite"] == "pb" and fr["spread"]["niveau"] in ("bien", "moyen", "mauvais")
+
+
+def test_banque_mondiale_une_requete_pour_tous(monkeypatch):
+    from tdb import sources as S
+    appels = []
+    js = [{"page": 1}, [{"countryiso3code": "FRA", "date": "2024", "value": 0.18}, {"countryiso3code": "FRA", "date": "2023", "value": 0.25},
+                        {"countryiso3code": "JPN", "date": "2024", "value": 1.02}, {"countryiso3code": "JPN", "date": "2023", "value": None}]]
+    def faux(url, **k):
+        appels.append(url)
+        return _Rep(js=js)
+    monkeypatch.setattr(S, "_get", faux)
+    monkeypatch.setattr(S, "_BM", {})
+    assert S.banque_mondiale("PV.EST", "FRA").iloc[-1] == 0.18
+    assert list(S.banque_mondiale("PV.EST", "JPN")) == [1.02]
+    assert len(appels) == 1 and "GOV_WGI_PV.EST" in appels[0]

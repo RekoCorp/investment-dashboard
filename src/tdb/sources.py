@@ -787,27 +787,39 @@ def gold_api(symbole: str = "XAU", **_) -> pd.Series:
         raise SourceError(f"gold-api {symbole} : format inattendu ({e})")
 
 
+_BM: dict = {}
+
+
 def banque_mondiale(indicateur: str, pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
-    """Banque mondiale (API publique, sans clé) : ex. PV.EST, stabilité politique (indicateurs de gouvernance), annuel."""
-    codes = [indicateur] + ([f"GOV_WGI_{indicateur}"] if not indicateur.startswith("GOV_WGI_") else [])
-    essais, vus = [], []          # depuis 2024, les indicateurs de gouvernance s'appellent GOV_WGI_… (source 3)
-    for code in codes[::-1]:
-        for src in (3, None):
-            essais.append((code, {"format": "json", "per_page": 200, **({"source": src} if src else {})}))
-    for code, params in essais:
-        try:
-            js = _get(f"https://api.worldbank.org/v2/country/{pays}/indicator/{code}", params=params, lent=True).json()
-        except (SourceError, ValueError) as e:
-            vus.append(f"{code} : {str(e)[:60]}")
-            continue
-        if isinstance(js, list) and js and isinstance(js[0], dict) and js[0].get("message"):
-            vus.append(f"{code} : {str(js[0]['message'])[:80]}")
-            continue
-        if isinstance(js, list) and len(js) > 1 and js[1]:
-            s = _clean(pd.Series({pd.Timestamp(int(o["date"]), 1, 1): o["value"] for o in js[1]
-                                  if o.get("value") is not None and str(o.get("date", "")).isdigit()}))
-            return s[s.index >= pd.Timestamp(debut)]
-    raise SourceError(f"Banque mondiale {indicateur} {pays} : aucune donnée ({' ; '.join(vus)[:200]})")
+    """Banque mondiale (API publique, sans clé) : ex. PV.EST, stabilité politique (indicateurs de gouvernance), annuel.
+    Une seule requête par indicateur pour tous les pays (l'API est lente) ; depuis 2024 le code est GOV_WGI_… (source 3)."""
+    if indicateur not in _BM:
+        codes = ([f"GOV_WGI_{indicateur}"] if not indicateur.startswith("GOV_WGI_") else []) + [indicateur]
+        vus = []
+        for code in codes:
+            try:
+                js = _get(f"https://api.worldbank.org/v2/country/all/indicator/{code}", lent=True,
+                          params={"format": "json", "per_page": 20000, "source": 3, "date": "1996:2035"}).json()
+            except (SourceError, ValueError) as e:
+                vus.append(f"{code} : {str(e)[:80]}")
+                continue
+            if not (isinstance(js, list) and len(js) > 1 and js[1]):
+                vus.append(f"{code} : {str(js)[:80]}")
+                continue
+            par_pays: dict = {}
+            for o in js[1]:
+                iso = o.get("countryiso3code") or (o.get("country") or {}).get("id")
+                if iso and o.get("value") is not None and str(o.get("date", "")).isdigit():
+                    par_pays.setdefault(iso, {})[pd.Timestamp(int(o["date"]), 1, 1)] = o["value"]
+            _BM[indicateur] = par_pays
+            break
+        else:
+            raise SourceError(f"Banque mondiale {indicateur} : aucune donnée ({' ; '.join(vus)[:200]})")
+    d = _BM[indicateur].get(pays)
+    if not d:
+        raise SourceError(f"Banque mondiale {indicateur} : pas de valeur pour {pays}")
+    s = _clean(pd.Series(d))
+    return s[s.index >= pd.Timestamp(debut)]
 
 
 # --- NBER : dates officielles des récessions américaines (liste courte, mise à jour à la main) ---------------
