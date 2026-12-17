@@ -3,7 +3,7 @@
 historique_debut: 2000-01-01
 
 # heures (UTC) des relevés automatiques : à garder identiques au « cron » de .github/workflows/mise-a-jour.yml
-releves_utc: ["06:17", "13:47", "22:17"]
+releves_utc: ["06:17", "14:17", "22:17"]
 
 boussole:
   # Règle de Charles Gave : la moyenne du ratio sur 1 an comparée à sa moyenne sur 7 ans.
