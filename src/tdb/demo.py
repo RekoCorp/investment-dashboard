@@ -59,6 +59,8 @@ FIN = {"brent_usd": 72, "or_usd": 3900, "cuivre_usd": 4.6, "usd": 1.08,
        "thb": 37, "myr": 4.8, "php": 64, "vnd": 28500, "bdt": 132, "rub": 92}
 # bilan de santé (démonstration) : (niveau, amplitude) par pays ; "_" = valeur par défaut
 FMI_DEMO = {
+    "primaire": {"_": (-1.0, 1.0), "us": (-3.8, 1.0), "fr": (-3.0, 0.8), "it": (0.5, 1.0), "jp": (-2.5, 1.2), "de": (-1.0, 0.8),
+                 "gb": (-1.8, 1.0), "br": (-1.0, 1.0), "in": (-2.5, 1.0), "cn": (-6.0, 1.0)},
     "croissance": {"_": (3.5, 1.5), "us": (2.2, 1.5), "jp": (0.8, 1.2), "de": (0.6, 1.5), "fr": (1.0, 1.2), "it": (0.7, 1.3), "gb": (1.2, 1.4),
                    "ca": (1.6, 1.4), "au": (2.2, 1.0), "kr": (2.3, 1.2), "cn": (5.0, 1.5), "in": (6.5, 1.5), "id": (5.0, 1.0), "vn": (6.2, 1.5),
                    "bd": (6.0, 1.2), "ph": (5.8, 1.5), "br": (2.0, 2.0), "mx": (1.5, 2.0), "ru": (1.5, 2.0), "th": (2.5, 1.5), "my": (4.5, 1.5)},
@@ -104,6 +106,11 @@ def generer(cfg: dict, fin: pd.Timestamp | None = None, graine: int = 7) -> tupl
                 s = _ou(rng, idx, c, c, 0.08, 0.35)
                 s[s.index >= "2021-06-01"] += np.clip(np.linspace(0, 5, (s.index >= "2021-06-01").sum()), 0, 5) * \
                     np.exp(-np.linspace(0, 3, (s.index >= "2021-06-01").sum()))
+            elif groupe.startswith("bm_"):
+                idx = pd.date_range(debut, f"{fin.year - 1}-01-01", freq="YS")
+                base = {"de": 0.6, "fr": 0.2, "it": 0.5, "us": 0.0, "gb": 0.4, "jp": 1.0, "ca": 0.9, "au": 0.9, "kr": 0.6,
+                        "cn": -0.3, "in": -0.6, "br": -0.4, "mx": -0.7}.get(cle, 0.0)
+                s = pd.Series(base + rng.normal(0, 0.1, len(idx)), index=idx)
             elif groupe.startswith("fmi_"):
                 ind = groupe[4:]
                 idx = pd.date_range(debut, f"{fin.year - 1}-01-01", freq="YS")

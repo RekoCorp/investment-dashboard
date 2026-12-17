@@ -33,6 +33,13 @@ def charger_config() -> dict:
             z["cle"]: {"nom": f"{cfg['sante']['indicateurs'][nom]['nom']} {z['nom']} (FMI)", "frequence": "A", "publication": "chaque année (chiffres du FMI révisés en avril et en octobre)",
                        "sources": [{"type": "imf_weo", "indicateur": code, "pays": z["iso3"]}]}
             for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3")}
+    # indicateurs annuels de la Banque mondiale (groupes bm_*), même principe
+    for nom, code in (cfg["sante"].get("banque_mondiale") or {}).items():
+        cfg["series"][f"bm_{nom}"] = {
+            z["cle"]: {"nom": f"{cfg['sante']['indicateurs'][nom]['nom']} {z['nom']} (Banque mondiale)", "frequence": "A",
+                       "publication": "chaque année (indicateurs de gouvernance publiés vers septembre)",
+                       "sources": [{"type": "banque_mondiale", "indicateur": code, "pays": z["iso3"]}]}
+            for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3")}
     return cfg
 
 

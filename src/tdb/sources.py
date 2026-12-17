@@ -787,6 +787,20 @@ def gold_api(symbole: str = "XAU", **_) -> pd.Series:
         raise SourceError(f"gold-api {symbole} : format inattendu ({e})")
 
 
+def banque_mondiale(indicateur: str, pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    """Banque mondiale (API publique, sans clé) : ex. PV.EST, stabilité politique (indicateurs de gouvernance), annuel."""
+    for params in ({"format": "json", "per_page": 200, "source": 3}, {"format": "json", "per_page": 200}):
+        try:
+            js = _get(f"https://api.worldbank.org/v2/country/{pays}/indicator/{indicateur}", params=params, lent=True).json()
+        except (SourceError, ValueError):
+            continue
+        if isinstance(js, list) and len(js) > 1 and js[1]:
+            s = _clean(pd.Series({pd.Timestamp(int(o["date"]), 1, 1): o["value"] for o in js[1]
+                                  if o.get("value") is not None and str(o.get("date", "")).isdigit()}))
+            return s[s.index >= pd.Timestamp(debut)]
+    raise SourceError(f"Banque mondiale {indicateur} {pays} : aucune donnée")
+
+
 # --- NBER : dates officielles des récessions américaines (liste courte, mise à jour à la main) ---------------
 def nber(recessions: list, debut: str = "2000-01-01", **_) -> pd.Series:
     """1 pendant une récession (du mois suivant le pic jusqu'au creux inclus, convention du NBER), 0 sinon."""
@@ -805,7 +819,7 @@ def bis_eer(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
         return _bis_csv("WS_EER", f"M.N.B.{pays}", debut)
 
 
-SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api}
+SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale}
 
 
 def libelle(src: dict) -> str:
@@ -844,4 +858,5 @@ def libelle(src: dict) -> str:
         "cboe": "CBOE (officiel)",
         "eia": "Agence américaine de l'énergie, EIA (officiel)",
         "gold_api": "gold-api.com (cours du moment)",
+        "banque_mondiale": "Banque mondiale (officiel)",
     }.get(t, t)

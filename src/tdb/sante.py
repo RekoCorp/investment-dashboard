@@ -7,8 +7,9 @@ from .calculs import REGIMES, Contexte, mensuel
 
 POINTS = {"bien": 2, "moyen": 1, "mauvais": 0}
 COURT = {"croissance": "Croissance", "inflation": "Inflation", "chomage": "Chômage", "dette": "Dette",
-         "solde": "Solde public", "courant": "Bal. courante", "taux_reel": "Taux réel", "monnaie": "Monnaie",
-         "avance": "Avancé", "regime": "Cadran"}
+         "solde": "Solde public", "primaire": "Solde primaire", "interets": "Intérêts", "spread": "Écart / Bund",
+         "courant": "Bal. courante", "taux_reel": "Taux réel", "taux_court_reel": "Taux court réel",
+         "stabilite": "Stabilité pol.", "monnaie": "Monnaie", "avance": "Avancé", "regime": "Cadran"}
 
 
 def niveau_bandes(v: float, bandes: list) -> str | None:
@@ -48,7 +49,7 @@ def _dernier(s: pd.Series | None) -> tuple:
 def _mesures(ctx: Contexte, z: dict, sg: dict) -> dict:
     """Valeur actuelle, précédente, période et séries utilisées de chaque indicateur disponible."""
     cle, dev, m = z["cle"], z["devise"], {}
-    for nom in ("croissance", "chomage", "dette", "solde", "courant"):
+    for nom in ("croissance", "chomage", "dette", "solde", "courant", "primaire"):
         v, p, d = _dernier(ctx.s(f"fmi_{nom}", cle))
         if v is not None:
             m[nom] = {"valeur": v, "avant": p, "periode": f"{d.year} (FMI)", "cles": [(f"fmi_{nom}", cle)]}
@@ -59,6 +60,31 @@ def _mesures(ctx: Contexte, z: dict, sg: dict) -> dict:
         v, p, d = _dernier(ctx.s("fmi_inflation", cle))
         if v is not None:
             m["inflation"] = {"valeur": v, "avant": p, "periode": f"{d.year} (FMI)", "cles": [("fmi_inflation", cle)]}
+    # charge d'intérêts = solde primaire − solde total, la même année (FMI)
+    pr, so = ctx.s("fmi_primaire", cle), ctx.s("fmi_solde", cle)
+    if pr is not None and so is not None:
+        v, p, d = _dernier((pr - so).dropna())
+        if v is not None:
+            m["interets"] = {"valeur": v, "avant": p, "periode": f"{d.year} (FMI)", "cles": [("fmi_primaire", cle), ("fmi_solde", cle)]}
+    # écart de taux à 10 ans face à l'Allemagne, en points de base (zone euro : même monnaie)
+    if dev == "eur" and cle != "de":
+        a, b = ctx.s("taux10", cle), ctx.s("taux10", "de")
+        if a is not None and b is not None:
+            e = ((a.resample("MS").mean() - b.resample("MS").mean()) * 100).dropna()
+            v, p, d = _dernier(e)
+            if v is not None:
+                m["spread"] = {"valeur": v, "avant": p, "periode": d.strftime("%m/%Y"), "cles": [("taux10", cle), ("taux10", "de")],
+                               "note": "moyennes du mois"}
+    # taux court réel : taux à 3 mois moins inflation
+    t3, inf3 = ctx.s("taux3m", z.get("taux_court", cle)), ctx.s("inflation", cle)
+    if t3 is not None and inf3 is not None:
+        v, p, d = _dernier((mensuel(t3) - mensuel(inf3)).dropna())
+        if v is not None:
+            m["taux_court_reel"] = {"valeur": v, "avant": p, "periode": d.strftime("%m/%Y"),
+                                    "cles": [("taux3m", z.get("taux_court", cle)), ("inflation", cle)]}
+    v, p, d = _dernier(ctx.s("bm_stabilite", cle))
+    if v is not None:
+        m["stabilite"] = {"valeur": v, "avant": p, "periode": f"{d.year} (Banque mondiale)", "cles": [("bm_stabilite", cle)]}
     tx, inf = ctx.s("taux10", cle), ctx.s("inflation", cle)
     if tx is not None and inf is not None:
         r = (mensuel(tx) - mensuel(inf)).dropna()
@@ -107,6 +133,8 @@ def bilan_sante(ctx: Contexte, z: dict, sg: dict) -> dict:
     cat = z.get("categorie", "emergent")
     mes, items, absents = _mesures(ctx, z, sg), [], []
     for k, d in cs["indicateurs"].items():
+        if d.get("zone_euro_seulement") and (z.get("devise") != "eur" or z["cle"] == "de"):
+            continue                       # sans objet pour ce pays : ni compté, ni signalé absent
         if k not in mes:
             absents.append(d["nom"])
             continue

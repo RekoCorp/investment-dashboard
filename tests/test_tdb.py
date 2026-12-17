@@ -831,3 +831,21 @@ def test_vue_ensemble_et_monde_alleges():
     assert any("VIX" in g["titre"] for g in us["graphiques"])           # le VIX reste sur la fiche États-Unis
     assert "dollar_large" not in cfg["series"]["matieres"] and "wti_usd" not in cfg["series"]["matieres"]
     assert any(x["isin"] == "DE000A2T0VU5" for x in cfg["portefeuille"]["poches"])
+
+
+def test_note_de_sante_avec_les_indicateurs_de_la_dette():
+    cfg, ev, p = _payload_demo()
+    zs = {z["cle"]: z for r in p["regions"] for z in r["zones"]}
+    def cles(c):
+        return {i["cle"] for i in zs[c]["sante"]["indicateurs"]}
+    nouveaux = {"primaire", "interets", "stabilite"}
+    for c in zs:
+        if c != "monde":
+            assert nouveaux <= cles(c), (c, nouveaux - cles(c))
+    assert sum("taux_court_reel" in cles(c) for c in zs if c != "monde") >= 10
+    assert "spread" in cles("fr") and "spread" in cles("it")
+    assert "spread" not in cles("de") and "spread" not in cles("us")
+    assert "Écart de taux face à l'Allemagne" not in zs["us"]["sante"]["absents"]       # sans objet, pas « absent »
+    fr = {i["cle"]: i for i in zs["fr"]["sante"]["indicateurs"]}
+    assert fr["interets"]["valeur"] is not None and fr["interets"]["unite"] == "% PIB"
+    assert fr["spread"]["unite"] == "pb" and fr["spread"]["niveau"] in ("bien", "moyen", "mauvais")

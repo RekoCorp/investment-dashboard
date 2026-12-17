@@ -22,8 +22,13 @@ fmi:
   chomage: LUR
   dette: GGXWDG_NGDP
   solde: GGXCNL_NGDP
+  primaire: GGXONLB_NGDP   # solde hors charge d'intérêts
   courant: BCA_NGDPD
   inflation: PCPIPCH      # secours si l'inflation mensuelle manque
+
+# Banque mondiale, indicateurs de gouvernance (API gratuite) : de -2,5 (très instable) à +2,5 (très stable).
+banque_mondiale:
+  stabilite: PV.EST
 
 indicateurs:
   croissance:
@@ -59,8 +64,30 @@ indicateurs:
     unite: "% PIB"
     dec: 1
     pourquoi: "Un déficit durable au-delà de 3 % du PIB fait grossir la dette plus vite que l'économie."
-    avance:   {echelle: [-12, 4], bandes: [[-99, -5, mauvais], [-5, -3, moyen], [-3, 99, bien]]}
-    emergent: {echelle: [-12, 4], bandes: [[-99, -5, mauvais], [-5, -3, moyen], [-3, 99, bien]]}
+    avance:   {echelle: [-12, 4], bandes: [[-99, -4.5, mauvais], [-4.5, -3, moyen], [-3, 99, bien]]}
+    emergent: {echelle: [-12, 4], bandes: [[-99, -4.5, mauvais], [-4.5, -3, moyen], [-3, 99, bien]]}
+  primaire:
+    nom: Solde primaire
+    unite: "% PIB"
+    dec: 1
+    pourquoi: "Le solde public avant intérêts. Négatif : l'État s'endette même pour ses dépenses courantes, la dette ne peut pas se stabiliser."
+    avance:   {echelle: [-8, 4], bandes: [[-99, -1, mauvais], [-1, 0, moyen], [0, 99, bien]]}
+    emergent: {echelle: [-8, 4], bandes: [[-99, -1, mauvais], [-1, 0, moyen], [0, 99, bien]]}
+  interets:
+    nom: Charge d'intérêts
+    unite: "% PIB"
+    dec: 1
+    pourquoi: "Ce que coûte la dette chaque année. Elle évince les autres dépenses et grimpe vite quand les taux montent."
+    avance:   {echelle: [0, 8], bandes: [[-99, 2, bien], [2, 3, moyen], [3, 99, mauvais]]}
+    emergent: {echelle: [0, 10], bandes: [[-99, 3, bien], [3, 5, moyen], [5, 99, mauvais]]}
+  spread:
+    nom: Écart de taux face à l'Allemagne
+    unite: "pb"
+    dec: 0
+    zone_euro_seulement: oui   # sans objet hors zone euro (autre monnaie) et pour l'Allemagne (la référence)
+    pourquoi: "Prime exigée par les marchés pour prêter à ce pays plutôt qu'à l'Allemagne, dans la même monnaie : un thermomètre de la confiance."
+    avance:   {echelle: [0, 300], bandes: [[-999, 80, bien], [80, 150, moyen], [150, 9999, mauvais]]}
+    emergent: {echelle: [0, 300], bandes: [[-999, 80, bien], [80, 150, moyen], [150, 9999, mauvais]]}
   courant:
     nom: Balance courante
     unite: "% PIB"
@@ -75,6 +102,20 @@ indicateurs:
     pourquoi: "Taux d'État moins inflation. Très négatif : l'épargnant est spolié. Très élevé : la dette coûte cher et freine l'économie."
     avance:   {echelle: [-6, 8], bandes: [[-99, -3, mauvais], [-3, -1, moyen], [-1, 3, bien], [3, 5, moyen], [5, 99, mauvais]]}
     emergent: {echelle: [-6, 10], bandes: [[-99, -3, mauvais], [-3, -1, moyen], [-1, 4, bien], [4, 6, moyen], [6, 99, mauvais]]}
+  taux_court_reel:
+    nom: Taux court réel
+    unite: "pt"
+    dec: 1
+    pourquoi: "Taux à 3 mois moins inflation, comme le rendement réel du Livret A. Négatif : l'épargne sans risque perd du pouvoir d'achat."
+    avance:   {echelle: [-6, 6], bandes: [[-99, -0.5, mauvais], [-0.5, 0, moyen], [0, 3, bien], [3, 99, moyen]]}
+    emergent: {echelle: [-6, 10], bandes: [[-99, -0.5, mauvais], [-0.5, 1, moyen], [1, 6, bien], [6, 99, moyen]]}
+  stabilite:
+    nom: Stabilité politique
+    unite: ""
+    dec: 2
+    pourquoi: "Note de la Banque mondiale, de -2,5 à +2,5. Un pouvoir instable rend les réformes et le budget imprévisibles."
+    avance:   {echelle: [-2.5, 2.5], bandes: [[-99, -0.5, mauvais], [-0.5, 0.5, moyen], [0.5, 99, bien]]}
+    emergent: {echelle: [-2.5, 2.5], bandes: [[-99, -0.5, mauvais], [-0.5, 0.5, moyen], [0.5, 99, bien]]}
   monnaie:
     nom: Monnaie sur 1 an
     unite: "%"

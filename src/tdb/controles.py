@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-GROUPES_NIVEAU = {"taux10", "inflation", "avance", "cycle_us", "taux3m", "bigmac", "fmi_croissance", "fmi_chomage", "fmi_dette", "fmi_solde", "fmi_courant", "fmi_inflation"}  # variations en points, pas en %
+GROUPES_NIVEAU = {"taux10", "inflation", "avance", "cycle_us", "taux3m", "bigmac", "fmi_croissance", "fmi_chomage", "fmi_dette", "fmi_solde", "fmi_courant", "fmi_inflation", "fmi_primaire", "bm_stabilite"}  # variations en points, pas en %
 
 
 def sauts(s: pd.Series, groupe: str, sigma: float, fenetre_jours: int = 400, relative: bool = False) -> list[str]:
@@ -81,7 +81,7 @@ def resume(evals: list) -> dict:
 COLONNES_AUDIT = [("bourses", "Bourse"), ("changes", "Change"), ("taux10", "Taux État"),
                   ("inflation", "Inflation"), ("avance", "Avancé"), ("taux3m", "Taux court"), ("bigmac", "Big Mac"),
                   ("fmi_croissance", "Croissance"), ("fmi_chomage", "Chômage"),
-                  ("fmi_dette", "Dette"), ("fmi_solde", "Solde"), ("fmi_courant", "Bal. cour.")]
+                  ("fmi_dette", "Dette"), ("fmi_solde", "Solde"), ("fmi_primaire", "Primaire"), ("fmi_courant", "Bal. cour."), ("bm_stabilite", "Stabilité")]
 SYMBOLES = {"vert": "🟢", "orange": "🟠", "rouge": "🔴"}
 
 
