@@ -30,6 +30,22 @@ class SourceError(Exception):
     pass
 
 
+# --- compteur de requêtes réseau (affiché dans le journal de chaque mise à jour) ---------------------------
+import collections as _collections
+from urllib.parse import urlparse as _urlparse
+
+COMPTEUR: "_collections.Counter[str]" = _collections.Counter()
+_requete_origine = requests.Session.request
+
+
+def _requete_comptee(self, method, url, *a, **k):
+    COMPTEUR[_urlparse(str(url)).netloc] += 1
+    return _requete_origine(self, method, url, *a, **k)
+
+
+requests.Session.request = _requete_comptee
+
+
 def _get(url: str, params: dict | None = None, headers: dict | None = None, lent: bool = False) -> requests.Response:
     site = _site(url)
     if _echecs_site.get(site, 0) >= SEUIL_DISJONCTEUR:
@@ -226,6 +242,7 @@ def yahoo(ticker: str, debut: str = "2000-01-01", ajuste: bool = False, **_) -> 
     for attente in (0, 8, 25):  # Yahoo limite parfois les appels depuis les serveurs : on patiente et on réessaie
         time.sleep(attente + 0.5)
         try:
+            COMPTEUR["Yahoo Finance (yfinance)"] += 1
             h = yf.Ticker(ticker).history(start=debut, auto_adjust=ajuste, actions=False)
             if h is not None and not h.empty:
                 break
@@ -248,12 +265,14 @@ def yahoo_etf(isin: str, ticker: str | None = None, debut: str = "2000-01-01") -
     t = ticker
     if not t:
         try:
+            COMPTEUR["Yahoo Finance (yfinance)"] += 1
             t = yfu.get_ticker_by_isin(isin)
         except Exception as e:
             raise SourceError(f"ISIN {isin} introuvable sur Yahoo : {e}")
         if not t:
             raise SourceError(f"ISIN {isin} introuvable sur Yahoo")
     tk = yf.Ticker(t)
+    COMPTEUR["Yahoo Finance (yfinance)"] += 1
     try:
         devise = (tk.fast_info.get("currency") or "").strip()
     except Exception:

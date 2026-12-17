@@ -26,6 +26,12 @@ def _construire(cfg, d, etats, demo):
     chemin = page.ecrire(payload)
     if not demo:
         _resume_valeurs(payload)
+    if not demo:
+        from . import sources
+        c = sources.COMPTEUR
+        print(f"\n# Requêtes réseau de cette mise à jour : {sum(c.values())} au total, {len(c)} sites")
+        for site, n in c.most_common():
+            print(f"requetes | {n:5d} | {site}")
     r = payload["meta"]["resume"]
     print(f"Page écrite : {chemin}  |  séries : {r['vert']} vertes, {r['orange']} orange, {r['rouge']} rouges")
     return payload
