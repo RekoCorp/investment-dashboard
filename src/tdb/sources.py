@@ -270,8 +270,10 @@ def _sans_seance_en_cours(s: pd.Series, tk) -> pd.Series:
         if not (debut_s and fin_s and len(s)):
             return s
         maintenant = pd.Timestamp.now(tz="UTC")
-        ouverture = pd.Timestamp(int(debut_s), unit="s", tz="UTC")
-        cloture = pd.Timestamp(int(fin_s), unit="s", tz="UTC")
+        def instant(x):          # yfinance donne une date avec fuseau ; l'API brute de Yahoo, des secondes
+            x = pd.Timestamp(int(x), unit="s", tz="UTC") if isinstance(x, (int, float)) else pd.Timestamp(x)
+            return x.tz_localize("UTC") if x.tzinfo is None else x.tz_convert("UTC")
+        ouverture, cloture = instant(debut_s), instant(fin_s)
         tz = s.index.tz or "UTC"
         jour_seance = ouverture.tz_convert(tz).normalize()
         if ouverture <= maintenant < cloture and s.index[-1].tz_convert(tz).normalize() >= jour_seance:

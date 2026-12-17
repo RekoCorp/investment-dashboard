@@ -132,6 +132,16 @@ def recuperer_serie(groupe: str, cle: str, defn: dict, debut: str, tolerance: fl
             etat["recoupement"] = {"avec": S.libelle(resultats[1][1]), "ecart": e}
             if e is not None and e > tolerance:
                 etat["messages"].append(f"désaccord de {e:.1%} avec {S.libelle(resultats[1][1])}")
+        if etat["secours"]:
+            # la source principale a lâché : si la mise à jour précédente avait des données plus récentes, on les garde
+            # plutôt qu'une source de secours plus ancienne (ex. taux quotidien officiel contre moyenne mensuelle)
+            ancien = lire(groupe, cle)
+            if ancien is not None and len(ancien) and ancien.index[-1] > s.index[-1]:
+                etat["cache"] = True
+                etat["source"] = f"{S.libelle(defn['sources'][0])} (dernière réponse conservée)"
+                etat["messages"].append(f"source principale indisponible : ses dernières données ({ancien.index[-1]:%d/%m/%Y}) "
+                                        f"sont gardées, plus récentes que la source de secours ({s.index[-1]:%d/%m/%Y})")
+                return ancien, etat
         sauver(groupe, cle, s)
         return s, etat
     ancien = lire(groupe, cle)

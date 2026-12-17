@@ -19,6 +19,8 @@ def sauts(s: pd.Series, groupe: str, sigma: float, fenetre_jours: int = 400, rel
         return []
     recents = d[d.index >= d.index.max() - pd.Timedelta(days=fenetre_jours)]
     hors = recents[np.abs(recents - np.median(d)) > sigma * mad]
+    if niveau:
+        hors = hors[np.abs(hors) >= 0.15]   # en points (taux, inflation…) : un écart de quelques centièmes n'est jamais une erreur
     # Une vraie secousse de marché dure ; une erreur de donnée est un pic isolé, annulé dès l'observation suivante.
     suivant = d.shift(-1)
     hors = hors[[pd.notna(suivant.get(t)) and abs(v + suivant[t]) < 0.3 * abs(v) for t, v in hors.items()]]

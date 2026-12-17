@@ -729,7 +729,45 @@ def test_yahoo_ne_garde_que_des_clotures(monkeypatch):
                 "end": int((maintenant + pd.Timedelta(hours=(4 if ouvert else -1))).timestamp())}}}
         def history(self, **k):
             return pd.DataFrame({"Close": [100.0, 103.0]}, index=idx)
-    for ouvert, attendu, tick in ((True, [100.0], "^GSPC"), (False, [100.0, 103.0], "^GSPC"), (True, [100.0, 103.0], "BTC-USD")):
-        monkeypatch.setitem(sys.modules, "yfinance", types.SimpleNamespace(Ticker=lambda t, o=ouvert: T(o)))
+    class T2(T):                                  # format réel de yfinance 1.8 : dates avec fuseau, via get_history_metadata()
+        def __init__(self, ouvert):
+            super().__init__(ouvert)
+            r = self.history_metadata["currentTradingPeriod"]["regular"]
+            self.md = {"currentTradingPeriod": {"regular": {k: pd.Timestamp(v, unit="s", tz="UTC").tz_convert("America/New_York")
+                                                            for k, v in r.items()}}}
+            del self.history_metadata
+        def get_history_metadata(self):
+            return self.md
+    for ouvert, attendu, tick, C in ((True, [100.0], "^GSPC", T), (False, [100.0, 103.0], "^GSPC", T), (True, [100.0, 103.0], "BTC-USD", T),
+                                     (True, [100.0], "^GSPC", T2), (False, [100.0, 103.0], "^GSPC", T2)):
+        monkeypatch.setitem(sys.modules, "yfinance", types.SimpleNamespace(Ticker=lambda t, o=ouvert, C=C: C(o)))
         monkeypatch.setattr(S.time, "sleep", lambda *_: None)
         assert list(S.yahoo(tick)) == attendu, (ouvert, tick)
+
+
+def test_source_principale_bloquee_on_garde_ses_dernieres_donnees(monkeypatch):
+    from tdb import donnees, sources as S
+    garde = pd.Series([4.70, 4.76], index=pd.to_datetime(["2026-12-08", "2026-12-09"]))
+    mensuel = pd.Series([4.6, 4.7], index=pd.to_datetime(["2026-10-01", "2026-11-01"]))
+    def bloquee(**k):
+        raise S.SourceError("HTTP 403")
+    monkeypatch.setitem(S.SOURCES, "officielle", bloquee)
+    monkeypatch.setitem(S.SOURCES, "secours", lambda **k: mensuel)
+    monkeypatch.setattr(donnees, "lire", lambda g, c: garde)
+    ecrit = []
+    monkeypatch.setattr(donnees, "sauver", lambda *a: ecrit.append(a))
+    s, etat = donnees.recuperer_serie("taux10", "xx", {"frequence": "D", "sources": [{"type": "officielle"}, {"type": "secours"}]},
+                                      "2000-01-01", 0.05)
+    assert s.index[-1] == pd.Timestamp("2026-12-09") and etat["cache"] and not ecrit      # on n'écrase pas le meilleur
+    monkeypatch.setattr(donnees, "lire", lambda g, c: None)
+    s, etat = donnees.recuperer_serie("taux10", "xx", {"frequence": "D", "sources": [{"type": "officielle"}, {"type": "secours"}]},
+                                      "2000-01-01", 0.05)
+    assert s.index[-1] == pd.Timestamp("2026-11-01") and etat["secours"]                   # sans mémoire : le secours
+
+
+def test_pas_d_alerte_pour_quelques_centiemes_de_point():
+    idx = pd.date_range("2025-01-01", periods=24, freq="MS")
+    taux = pd.Series([0.50] * 15 + [0.47] + [0.50] * 8, index=idx).astype(float)
+    taux = pd.concat([pd.Series(0.5, index=pd.date_range("2020-01-01", periods=60, freq="MS")), taux])
+    taux = taux[~taux.index.duplicated()]
+    assert controles.sauts(taux, "taux3m", 6) == []
