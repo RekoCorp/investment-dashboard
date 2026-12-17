@@ -142,6 +142,11 @@ def recuperer_serie(groupe: str, cle: str, defn: dict, debut: str, tolerance: fl
                 etat["messages"].append(f"source principale indisponible : ses dernières données ({ancien.index[-1]:%d/%m/%Y}) "
                                         f"sont gardées, plus récentes que la source de secours ({s.index[-1]:%d/%m/%Y})")
                 return ancien, etat
+            if ancien is not None and len(ancien) and len(s) and ancien.index[0] < s.index[0]:
+                # secours à l'historique court (ex. cours du moment) : il prolonge la série en mémoire au lieu de la remplacer
+                avant = ancien[ancien.index < s.index[0]]
+                s = pd.concat([avant, s])
+                etat["infos"].append(f"historique avant le {s.index[len(avant)]:%d/%m/%Y} : dernière mise à jour réussie")
         sauver(groupe, cle, s)
         return s, etat
     ancien = lire(groupe, cle)

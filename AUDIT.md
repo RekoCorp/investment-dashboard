@@ -103,3 +103,11 @@ Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 20
 
 - **Page Indonésie supprimée** : aucun taux d'État à 10 ans gratuit et à jour (OCDE arrêté en décembre 2024), donc pas de boussole.
 - **Immobilier supprimé sur toutes les pages** : la seule source gratuite (BRI) publie chaque trimestre avec environ 5 mois de décalage, et plus d'un an pour le Japon.
+
+## 9. Allègement et secours du 17/12/2026 (soir)
+
+- **Retirés de la vue d'ensemble** : tuiles « Dollar, indice large », « Indice de peur (VIX) », « Écart 10 ans - 2 ans É.-U. » (VIX et écart restent sur la fiche États-Unis) ; barres de performance des actions, des obligations et des classes d'actifs en euros ; taux réels ; Big Mac comparé ; test « La boussole a-t-elle de l'avance ? ».
+- **Retirés de la page Monde** : bourse mondiale reconstituée (le calcul reste, il nourrit la règle de Gave mondiale), pétrole Brent contre WTI, or par once, cuivre ÷ or, dollar face aux grandes devises. Séries WTI et dollar large supprimées.
+- **Portefeuille** : ETC or = Xtrackers IE Physical Gold (XGDU, DE000A2T0VU5, Xetra en euros).
+- **Boussole** : bord de l'affichage à ±5 écarts habituels au lieu de ±3. Le cadran reste le simple croisement des moyennes 1 an / 7 ans de Charles Gave (testé).
+- **Secours gratuits ajoutés** : VIX officiel CBOE (principal), Brent officiel EIA, bitcoin et ether Coinbase, or gold-api.com (cours du moment, raccordé à l'historique en mémoire). Une source principale bloquée garde ses dernières données si elles sont plus récentes que le secours.

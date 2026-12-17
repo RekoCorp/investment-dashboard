@@ -771,3 +771,63 @@ def test_pas_d_alerte_pour_quelques_centiemes_de_point():
     taux = pd.concat([pd.Series(0.5, index=pd.date_range("2020-01-01", periods=60, freq="MS")), taux])
     taux = taux[~taux.index.duplicated()]
     assert controles.sauts(taux, "taux3m", 6) == []
+
+
+def test_boussole_le_cadran_de_gave_ne_depend_pas_de_l_echelle():
+    idx = pd.date_range("2000-01-31", periods=200, freq="ME")
+    import numpy as np
+    ecart_c = pd.Series(np.sin(np.arange(200) / 9) * 40 + 3, index=idx)
+    ecart_i = pd.Series(np.cos(np.arange(200) / 13) * 60 - 2, index=idx)
+    r3 = calculs.regimes(calculs.signal(ecart_c, 60, 3), calculs.signal(ecart_i, 60, 3), 0)
+    r5 = calculs.regimes(calculs.signal(ecart_c, 60, 5), calculs.signal(ecart_i, 60, 5), 0)
+    brut = calculs.regimes(ecart_c.loc[r3.index], ecart_i.loc[r3.index], 0)
+    assert r3.equals(r5) and r5.equals(brut)                     # même cadran que le simple croisement des moyennes
+    assert calculs.LIMITE_BOUSSOLE == 5
+
+
+def test_nouvelles_sources_de_secours(monkeypatch):
+    from tdb import sources as S
+    import io as _io
+    vix = "DATE,OPEN,HIGH,LOW,CLOSE\n12/15/2026,23.74,25.57,22.82,25.40\n12/16/2026,24.42,25.36,23.23,23.77\n"
+    gold = {"currency": "USD", "price": 3710.73, "symbol": "XAU", "updatedAt": "2026-12-17T20:33:37Z"}
+    df = pd.DataFrame([["Back to Contents", "Data 1"], ["Sourcekey", "RBRTE"], ["Date", "Brent"],
+                       [pd.Timestamp("2026-12-14"), 84.28], [pd.Timestamp("2026-12-15"), 83.33]])
+    buf = _io.BytesIO()
+    with pd.ExcelWriter(buf) as w:
+        pd.DataFrame([["Contents"]]).to_excel(w, sheet_name="Contents", header=False, index=False)
+        df.to_excel(w, sheet_name="Data 1", header=False, index=False)
+    def faux(url, **k):
+        return _Rep(vix) if "cboe" in url else _Rep(js=gold) if "gold-api" in url else _Rep(contenu=buf.getvalue())
+    monkeypatch.setattr(S, "_get", faux)
+    assert S.cboe("VIX").iloc[-1] == 23.77
+    assert S.gold_api("XAU").index[-1] == pd.Timestamp("2026-12-17")
+    s = S.eia("RBRTEd")
+    assert s.index[-1] == pd.Timestamp("2026-12-15") and s.iloc[-1] == 83.33
+
+
+def test_secours_court_prolonge_la_memoire(monkeypatch):
+    from tdb import donnees, sources as S
+    memoire = pd.Series([3600.0, 3666.28], index=pd.to_datetime(["2026-12-11", "2026-12-14"]))
+    def bloquee(**k):
+        raise S.SourceError("Yahoo : bloqué")
+    monkeypatch.setitem(S.SOURCES, "principale", bloquee)
+    monkeypatch.setitem(S.SOURCES, "moment", lambda **k: pd.Series({pd.Timestamp("2026-12-17"): 3710.73}))
+    monkeypatch.setattr(donnees, "lire", lambda g, c: memoire)
+    monkeypatch.setattr(donnees, "sauver", lambda *a: None)
+    s, etat = donnees.recuperer_serie("matieres", "or_usd", {"frequence": "D", "sources": [{"type": "principale"}, {"type": "moment"}]},
+                                      "2000-01-01", 0.05)
+    assert list(s) == [3600.0, 3666.28, 3710.73] and etat["secours"]
+
+
+def test_vue_ensemble_et_monde_alleges():
+    cfg, ev, p = _payload_demo()
+    assert "barres" not in p and "avance" not in p
+    titres = [t["titre"] for t in p["tuiles"]]
+    assert not {"Dollar, indice large", "Indice de peur (VIX)", "Écart 10 ans - 2 ans É.-U."} & set(titres)
+    monde = p["regions"][0]["zones"][0]
+    ids = {g["id"] for g in monde["graphiques"]}
+    assert not {"monde_bourse", "petrole", "or", "cuivre_or", "dollar"} & ids and {"monde_rcroiss", "monde_rinfl", "cuivre"} <= ids
+    us = [z for r in p["regions"] for z in r["zones"] if z["cle"] == "us"][0]
+    assert any("VIX" in g["titre"] for g in us["graphiques"])           # le VIX reste sur la fiche États-Unis
+    assert "dollar_large" not in cfg["series"]["matieres"] and "wti_usd" not in cfg["series"]["matieres"]
+    assert any(x["isin"] == "DE000A2T0VU5" for x in cfg["portefeuille"]["poches"])

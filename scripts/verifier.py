@@ -39,8 +39,8 @@ BORNES = {"bourses": (1e-3, 1e7), "changes": (1e-4, 1e6), "taux10": (-1.5, 30), 
           "taux3m": (-1.5, 40), "avance": (50, 130), "bigmac": (-90, 150),
           "fmi_croissance": (-25, 25), "fmi_chomage": (0, 40), "fmi_dette": (0, 300), "fmi_solde": (-30, 20),
           "fmi_courant": (-30, 40), "fmi_inflation": (-10, 100), "crypto": (1e-3, 1e7), "themes": (0.01, 1e5)}
-PAR_CLE = {("matieres", "or_usd"): (250, 10000), ("matieres", "brent_usd"): (10, 250), ("matieres", "wti_usd"): (-40, 250),
-           ("matieres", "cuivre_usd"): (0.5, 20), ("matieres", "dollar_large"): (50, 200), ("cycle_us", "vix"): (5, 90),
+PAR_CLE = {("matieres", "or_usd"): (250, 10000), ("matieres", "brent_usd"): (10, 250),
+           ("matieres", "cuivre_usd"): (0.5, 20), ("cycle_us", "vix"): (5, 90),
            ("cycle_us", "courbe_10_2"): (-4, 5), ("cycle_us", "fed"): (-1, 25), ("cycle_us", "inflation_anticipee"): (-2, 6),
            ("cycle_us", "taux_reel"): (-3, 6), ("cycle_us", "recession"): (0, 1), ("cycle_us", "chomage"): (2, 20)}
 TROU_MAX = {"D": 15, "M": 70, "Q": 200, "S": 400, "A": 800}
@@ -217,8 +217,9 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         att = (btc / oo).dropna().iloc[-1]
         ok(proche(cr["series"][0]["data"][-1][1], att, 1e-3), "bitcoin en onces d'or", f"affiché {cr['series'][0]['data'][-1][1]} / recalculé {att:.4f}")
 
-    # 2l. boussole : saturation de l'axe inflation (|signal| = 3)
-    sat = [z["nom"] for z in p["boussole"]["zones"] if abs(z["trace"][-1][1]) >= 2.999]
+    # 2l. boussole : saturation de l'axe (|signal| au bord) ; le cadran, lui, ne dépend que du signe de l'écart de Gave
+    lim = p["boussole"]["reglages"].get("limite", 3) - 1e-3
+    sat = [z["nom"] for z in p["boussole"]["zones"] if max(abs(z["trace"][-1][0]), abs(z["trace"][-1][1])) >= lim]
     print(f"  boussole : {len(sat)} points sur {len(p['boussole']['zones'])} au maximum de l'axe inflation : {sat}")
 
 

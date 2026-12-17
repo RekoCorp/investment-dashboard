@@ -151,10 +151,13 @@ def ecart_moyennes(ratio: pd.Series, courte: int, longue: int) -> pd.Series:
     return ((m.rolling(courte, min_periods=courte).mean() / m.rolling(longue, min_periods=longue).mean() - 1) * 100).dropna()
 
 
-def signal(ecart: pd.Series, norm: int) -> pd.Series:
+LIMITE_BOUSSOLE = 5   # bord de l'affichage, en écarts habituels ; n'agit jamais sur le cadran (le signe de l'écart de Gave)
+
+
+def signal(ecart: pd.Series, norm: int, limite: float = LIMITE_BOUSSOLE) -> pd.Series:
     """Position dans la boussole : l'écart de Gave rapporté à sa variabilité habituelle (même signe que l'écart)."""
     sd = ecart.rolling(norm, min_periods=24).std()
-    return (ecart / sd).clip(-3, 3).dropna()
+    return (ecart / sd).clip(-limite, limite).dropna()
 
 
 def indice_liquidites(taux3m: pd.Series) -> pd.Series:
@@ -272,12 +275,7 @@ def page_monde(ctx: Contexte, sg: dict) -> dict:
     cles = sg["cles"]
     bb = ctx.cfg["reglages"]["boussole"]
     t = f"moyenne sur {bb['moyenne_courte_mois'] // 12} an face à la moyenne sur {bb['moyenne_longue_mois'] // 12} ans"
-    a = sg["actions_usd"]
-    ae = ctx.en_eur(a, "USD")
-    gs = [graphique("monde_bourse", "Bourse mondiale reconstituée, base 100",
-                    [{"nom": "En dollars", "data": pts(base100(a))}] + ([{"nom": "En euros", "data": pts(base100(ae)), "style": "pointille"}] if ae is not None else []),
-                    ctx, cles, log=True, note_calcul="moyenne pondérée des bourses suivies, poids fixes proches du MSCI ACWI (config/zones.yaml)"),
-          graphique("monde_rcroiss", "Règle croissance : actions mondiales ÷ pétrole", [{"nom": "Écart", "data": pts(sg["regle_croissance"], 3)}],
+    gs = [graphique("monde_rcroiss", "Règle croissance : actions mondiales ÷ pétrole", [{"nom": "Écart", "data": pts(sg["regle_croissance"], 3)}],
                     ctx, cles, unite="%", type_="regle", refs=[{"valeur": 0, "nom": ""}],
                     lecture=f"au-dessus de zéro : les actions mondiales battent l'énergie, le monde est en croissance ({t})"),
           graphique("monde_rinfl", "Règle inflation : or ÷ obligations d'État mondiales", [{"nom": "Écart", "data": pts(sg["regle_inflation"], 3)}],
@@ -541,82 +539,6 @@ def barres(id, titre, valeurs: list, ctx, cles, unite="%", periodes=("a1", "a5",
     return {"id": id, "titre": titre, "type": "barres", "unite": unite, "periodes": pers, **ctx.meta(cles), **kw}
 
 
-def vue_barres(ctx: Contexte, zones: list) -> list:
-    b = ctx.cfg["reglages"]["boussole"]
-    out = []
-    # Actions, en euros
-    v, cles = [], []
-    for z in zones:
-        eq = ctx.s("bourses", z["cle"])
-        e = ctx.en_eur(eq, z["devise"]) if eq is not None else None
-        if e is not None:
-            v.append({"nom": z["nom"], **perf_periodes(e)})
-            cles.append(("bourses", z["cle"]))
-    out.append(barres("b_actions", "Performance des actions, en euros", v, ctx, cles,
-                      note_calcul="indices hors dividendes (sauf DAX), convertis au taux BCE"))
-    # Obligations d'État à 10 ans, en euros
-    v, cles = [], []
-    for z in zones:
-        tx = ctx.s("taux10", z["cle"])
-        if tx is None:
-            continue
-        ind = indice_obligataire(tx, b["duration_obligations"])
-        e = ctx.en_eur(ind, z["devise"]) if z["devise"] != "eur" else ind
-        if e is not None:
-            v.append({"nom": z["nom"], **perf_periodes(e)})
-            cles.append(("taux10", z["cle"]))
-    out.append(barres("b_oblig", "Performance des obligations d'État à 10 ans, en euros", v, ctx, cles,
-                      note_calcul="indices reconstitués à partir des taux à 10 ans, mensuels"))
-    # Classes d'actifs, en euros
-    v, cles = [], [("changes", "usd")]
-    usd = ctx.s("changes", "usd")
-    def ajoute(nom, s, cle):
-        if s is not None and len(s.dropna()):
-            v.append({"nom": nom, **perf_periodes(s)})
-            cles.append(cle)
-    if usd is not None:
-        for nom, k in [("Or", "or_usd"), ("Pétrole Brent", "brent_usd"), ("Cuivre", "cuivre_usd")]:
-            if ctx.s("matieres", k) is not None:
-                ajoute(nom, ctx.en_eur(ctx.s("matieres", k), "USD"), ("matieres", k))
-        ajoute("Dollar", 1 / usd, ("changes", "usd"))
-    if ctx.s("changes", "jpy") is not None:
-        ajoute("Yen", 1 / ctx.s("changes", "jpy"), ("changes", "jpy"))
-    if ctx.s("taux3m", "ez") is not None:
-        ajoute("Liquidités en euros", indice_liquidites(ctx.s("taux3m", "ez")), ("taux3m", "ez"))
-    for nom, z in [("Obligations zone euro", "ez"), ("Obligations américaines", "us"), ("Obligations japonaises", "jp")]:
-        zz = next((x for x in zones if x["cle"] == z), None)
-        if zz and ctx.s("taux10", z) is not None:
-            ind = indice_obligataire(ctx.s("taux10", z), b["duration_obligations"])
-            ajoute(nom, ctx.en_eur(ind, zz["devise"]) if zz["devise"] != "eur" else ind, ("taux10", z))
-    for nom, z in [("Actions zone euro", "ez"), ("Actions américaines", "us"), ("Actions japonaises", "jp"),
-                   ("Actions chinoises", "cn")]:
-        zz = next((x for x in zones if x["cle"] == z), None)
-        if zz and ctx.s("bourses", z) is not None:
-            ajoute(nom, ctx.en_eur(ctx.s("bourses", z), zz["devise"]), ("bourses", z))
-    out.append(barres("b_classes", "Performance des classes d'actifs, en euros", v, ctx, cles))
-    # Taux réels
-    v, cles = [], []
-    for z in zones:
-        tx, inf = ctx.s("taux10", z["cle"]), ctx.s("inflation", z["cle"])
-        if tx is not None and inf is not None:
-            v.append({"nom": z["nom"], "v": float(tx.iloc[-1] - inf.iloc[-1])})
-            cles += [("taux10", z["cle"]), ("inflation", z["cle"])]
-    out.append(barres("b_reels", "Taux réels : taux à 10 ans moins inflation", v, ctx, cles, unite="pt", periodes=("v",),
-                      lecture="négatif : l'épargnant en obligations perd du pouvoir d'achat ; très positif : crédit cher, freine l'économie"))
-    # Devises, Big Mac
-    v, cles = [], []
-    for z in zones:
-        bm = ctx.s("bigmac", z["cle"])
-        if bm is not None and z["devise"] != "eur":   # l'euro est jugé face au dollar : pas sur la même échelle
-            v.append({"nom": z["nom"], "v": float(bm.iloc[-1])})
-            cles.append(("bigmac", z["cle"]))
-    if v:
-        out.append(barres("b_devises", "Valorisation des devises face à l'euro (Big Mac)", v, ctx, cles, periodes=("v",),
-                          lecture="sous zéro : monnaie sous-évaluée face à l'euro selon la parité de pouvoir d'achat ; zone euro = 0"))
-    return out
-
-
-# --- cryptomonnaies --------------------------------------------------------------------------------
 def crypto(ctx: Contexte) -> dict:
     noms = {"btc": "Bitcoin", "eth": "Ethereum", "sol": "Solana"}
     eur = {}
@@ -724,40 +646,6 @@ def themes(ctx: Contexte, pf_hebdo: pd.Series | None) -> dict:
 
 
 # --- test de l'avance de la boussole ---------------------------------------------------------------
-def test_avance(ctx: Contexte, sig_us: dict) -> dict | None:
-    rec = ctx.s("cycle_us", "recession")
-    if rec is None or "croissance" not in sig_us:
-        return None
-    c = sig_us["croissance"]
-    marge = ctx.cfg["reglages"]["boussole"]["marge_bascule"]
-    rm = rec.resample("ME").last().reindex(c.index, method="ffill").fillna(0)
-    debuts = rm[(rm == 1) & (rm.shift(1) == 0)].index
-    fins = rm[(rm == 0) & (rm.shift(1) == 1)].index
-    lignes = []
-    for d in debuts:
-        avant = c[(c.index <= d) & (c.index >= d - pd.DateOffset(months=24))]
-        neg = avant[avant < -marge]
-        if len(neg):
-            debut_neg = neg.index[0]
-            # premier mois d'une série continue de signaux négatifs menant à la récession
-            for dt in reversed(avant.index):
-                if avant[dt] >= -marge and dt < neg.index[-1]:
-                    suivants = neg[neg.index > dt]
-                    debut_neg = suivants.index[0] if len(suivants) else debut_neg
-                    break
-            lignes.append({"recession": d.strftime("%m/%Y"), "signal": debut_neg.strftime("%m/%Y"),
-                           "avance_mois": round((d - debut_neg).days / 30.44)})
-        else:
-            lignes.append({"recession": d.strftime("%m/%Y"), "signal": None, "avance_mois": None})
-    bandes = [[a.strftime("%Y-%m-%d"), (fins[fins > a][0] if len(fins[fins > a]) else c.index[-1]).strftime("%Y-%m-%d")] for a in debuts]
-    g = graphique("avance", "États-Unis : règle croissance et récessions officielles", [{"nom": "Signal croissance", "data": pts(c, 3)}],
-                  ctx, [("cycle_us", "recession"), ("bourses", "us"), ("matieres", "brent_usd")], type_="regle", bandes=bandes,
-                  refs=[{"valeur": 0, "nom": ""}],
-                  lecture="zones grises : récessions datées par le NBER (publiées des mois après coup). Le signal est-il passé sous zéro avant ?")
-    return {"lignes": lignes, "graphique": g}
-
-
-# --- changements depuis la semaine dernière ----------------------------------------------------------
 def changements(ctx: Contexte, sig: dict, zones: list, pf: dict, sante: dict) -> dict:
     out = {"regimes": [], "variations": [], "seuils": [], "derive": []}
     for z in zones:   # indicateurs de santé qui ont changé de niveau à leur dernière publication
@@ -771,7 +659,7 @@ def changements(ctx: Contexte, sig: dict, zones: list, pf: dict, sante: dict) ->
                                    "mois": r.index[-1].strftime("%m/%Y")})
     cand = [("Or (€)", ctx.en_eur(ctx.s("matieres", "or_usd"), "USD") if ctx.s("matieres", "or_usd") is not None else None),
             ("Pétrole Brent", ctx.s("matieres", "brent_usd")), ("Cuivre", ctx.s("matieres", "cuivre_usd")),
-            ("Dollar", ctx.s("matieres", "dollar_large")), ("VIX", ctx.s("cycle_us", "vix"))]
+            ("VIX", ctx.s("cycle_us", "vix"))]
     cand += [(f"Bourse {z['nom']}", ctx.s("bourses", z["cle"])) for z in zones]
     cand += [(n, ctx.s("crypto", k)) for k, n in [("btc", "Bitcoin"), ("eth", "Ethereum"), ("sol", "Solana")]]
     for nom, s in cand:
@@ -830,7 +718,6 @@ def construire(cfg: dict, donnees: dict, evals: list, demo: bool, genere: str) -
         T("Or", or_eur, [("matieres", "or_usd"), ("changes", "usd")], "€ / once", 0),
         T("Pétrole Brent", ctx.s("matieres", "brent_usd"), [("matieres", "brent_usd")], "$ / baril", 1),
         T("Cuivre", ctx.s("matieres", "cuivre_usd"), [("matieres", "cuivre_usd")], "$ / livre", 2),
-        T("Dollar, indice large", ctx.s("matieres", "dollar_large"), [("matieres", "dollar_large")], "", 1),
         T("Euro en dollars", usd, [("changes", "usd")], "$ pour 1 €", 3),
         T("Euro en yens", ctx.s("changes", "jpy"), [("changes", "jpy")], "JPY pour 1 €", 1),
         T("Euro en yuans", ctx.s("changes", "cny"), [("changes", "cny")], "CNY pour 1 €", 2),
@@ -838,9 +725,6 @@ def construire(cfg: dict, donnees: dict, evals: list, demo: bool, genere: str) -
         T("Taux 10 ans Japon", ctx.s("taux10", "jp"), [("taux10", "jp")], "%", 2, True),
         T("Inflation zone euro", ctx.s("inflation", "ez"), [("inflation", "ez")], "%", 1, True),
         T("Inflation États-Unis", ctx.s("inflation", "us"), [("inflation", "us")], "%", 1, True),
-        T("Indice de peur (VIX)", ctx.s("cycle_us", "vix"), [("cycle_us", "vix")], "", 1, True),
-        T("Écart 10 ans - 2 ans É.-U.", ctx.s("cycle_us", "courbe_10_2"), [("cycle_us", "courbe_10_2")], "pt", 2,
-          True),
     ]
 
     # Performances boursières en euros, par zone
@@ -890,14 +774,13 @@ def construire(cfg: dict, donnees: dict, evals: list, demo: bool, genere: str) -
                  "releves_utc": ctx.cfg["reglages"].get("releves_utc", [])},
         "tuiles": tuiles,
         "boussole": {"zones": pts_zones, "absentes": absentes, "regimes": REGIMES,
-                     "reglages": {"courte": b["moyenne_courte_mois"], "longue": b["moyenne_longue_mois"], "marge": b["marge_bascule"]}},
+                     "reglages": {"courte": b["moyenne_courte_mois"], "longue": b["moyenne_longue_mois"], "marge": b["marge_bascule"],
+                                  "limite": LIMITE_BOUSSOLE}},
         "frise": frise,
         "carte": [{"cle": z["cle"], "nom": z["nom"], "pays": z.get("pays", []),
                    "regime": next((p["regime"] for p in pts_zones if p["nom"] == z["nom"]), None)} for z in zones],
         "perf": perf,
-        "barres": vue_barres(ctx, zones),
         "crypto": crypto(ctx),
-        "avance": test_avance(ctx, sig.get("us", {})),
         "regions": regions,
         "portefeuille": pf,
         "themes": themes(ctx, pf_h),
@@ -1086,41 +969,17 @@ def evolutions_monde(ctx: Contexte, sg: dict) -> dict:
         ("Or ($ l'once)", ctx.s("matieres", "or_usd"), "pct", "", ("matieres", "or_usd"), True),
         ("Pétrole Brent ($ le baril)", ctx.s("matieres", "brent_usd"), "pct", "", ("matieres", "brent_usd"), True),
         ("Cuivre ($ la livre)", ctx.s("matieres", "cuivre_usd"), "pct", "", ("matieres", "cuivre_usd"), True),
-        ("Dollar face aux grandes devises", ctx.s("matieres", "dollar_large"), "pct", "", ("matieres", "dollar_large"), True),
         ("Taux 10 ans américain", ctx.s("taux10", "us"), "pt", "%", ("taux10", "us"), False),
     ])
 
 
 def marches(ctx: Contexte) -> list:
     gs = []
-    b, w = ctx.s("matieres", "brent_usd"), ctx.s("matieres", "wti_usd")
-    if b is not None:
-        s = [{"nom": "Brent", "data": pts(hebdo(b))}]
-        if w is not None:
-            s.append({"nom": "WTI", "data": pts(hebdo(w)), "style": "pointille"})
-        gs.append(graphique("petrole", "Pétrole", s, ctx, [("matieres", "brent_usd"), ("matieres", "wti_usd")],
-                            unite="$ / baril"))
     o = ctx.s("matieres", "or_usd")
-    if o is not None:
-        s = [{"nom": "En dollars", "data": pts(hebdo(o))}]
-        oe = ctx.en_eur(o, "USD")
-        if oe is not None:
-            s.append({"nom": "En euros", "data": pts(hebdo(oe)), "style": "pointille"})
-        gs.append(graphique("or", "Or, par once", s, ctx, [("matieres", "or_usd"), ("changes", "usd")], log=True))
     c = ctx.s("matieres", "cuivre_usd")
     if c is not None:
         gs.append(graphique("cuivre", "Cuivre", [{"nom": "Cuivre", "data": pts(hebdo(c))}], ctx,
                             [("matieres", "cuivre_usd")], unite="$ / livre"))
-        if o is not None:
-            r = base100(hebdo((c / o).dropna()))
-            gs.append(graphique("cuivre_or", "Cuivre ÷ or, base 100", [{"nom": "Ratio", "data": pts(r)},
-                                {"nom": "Moyenne 1 an", "data": pts(r.rolling(52).mean()), "style": "pointille",
-                                 "couleur": "gris"}], ctx, [("matieres", "cuivre_usd"), ("matieres", "or_usd")],
-                                log=True, lecture="en hausse : l'industrie mondiale accélère"))
-    dl = ctx.s("matieres", "dollar_large")
-    if dl is not None:
-        gs.append(graphique("dollar", "Dollar face aux grandes devises", [{"nom": "Indice", "data": pts(hebdo(dl))}],
-                            ctx, [("matieres", "dollar_large")], lecture="en hausse : conditions financières plus dures pour l'Asie émergente"))
     cb = ctx.s("cycle_us", "courbe_10_2")
     if cb is not None:
         gs.append(graphique("courbe", "États-Unis : taux 10 ans moins taux 2 ans",

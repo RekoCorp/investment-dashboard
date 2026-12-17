@@ -294,9 +294,7 @@ function vue() {
   if (D.sante) s.appendChild(carteSanteTableau());
   const g = el('div', {class: 'grille large'}); s.appendChild(g);
   g.appendChild(carteBoussole()); g.appendChild(carteMonde()); g.appendChild(carteFrise());
-  D.barres.forEach(b => g.appendChild(carteBarres(b)));
   g.appendChild(carteComparer());
-  if (D.avance) g.appendChild(carteAvance());
   const R = (D.qualite || []).filter(q => q.masquee);
   if (R.length) s.appendChild(el('p', {class: 'msg', style: 'margin:12px 4px 0'},
     `Retirées automatiquement (règle de sécurité : pas de réponse ou plus à jour) : ${R.map(q => `${esc(q.nom)} (${esc(q.masquee)})`).join(' · ')}`));
@@ -339,10 +337,11 @@ function optQuadrant(zs, legende, dense) {
         label: {show: true, formatter: p => p.dataIndex === n - 1 ? z.nom : '', position: 'top', color: C.texte, fontSize: 11, fontWeight: monde ? 700 : 500},
         labelLayout: {hideOverlap: !!dense && !monde, moveOverlap: 'shiftY'}, emphasis: {focus: 'series', lineStyle: {opacity: 1}}};
     });
-    const zones = [[0, -3.2, 3.2, 0, 0, 'insideBottomRight'], [0, 0, 3.2, 3.2, 1, 'insideTopRight'], [-3.2, 0, 0, 3.2, 2, 'insideTopLeft'], [-3.2, -3.2, 0, 0, 3, 'insideBottomLeft']];
+    const L = ((D.boussole.reglages && D.boussole.reglages.limite) || 3) + 0.2;
+    const zones = [[0, -L, L, 0, 0, 'insideBottomRight'], [0, 0, L, L, 1, 'insideTopRight'], [-L, 0, 0, L, 2, 'insideTopLeft'], [-L, -L, 0, 0, 3, 'insideBottomLeft']];
     series[0].markArea = {silent: true, data: zones.map(([x1, y1, x2, y2, i, pos]) => [{xAxis: x1, yAxis: y1, itemStyle: {color: C.regimes[i], opacity: .09},
       label: {show: true, position: pos, color: C.regimes[i], fontSize: 11, fontWeight: 600, formatter: D.boussole.regimes[i]}}, {xAxis: x2, yAxis: y2}])};
-    const ax = {type: 'value', min: -3.2, max: 3.2, interval: 1, axisLabel: {show: false}, splitLine: {lineStyle: {color: C.grille}},
+    const ax = {type: 'value', min: -L, max: L, interval: 1, axisLabel: {show: false}, splitLine: {lineStyle: {color: C.grille}},
       axisLine: {onZero: true, lineStyle: {color: C.axe}}, axisTick: {show: false}};
     return {animation: false, grid: {left: 6, right: 6, top: legende ? (zs.length > 8 ? 58 : 34) : 14, bottom: 22},
       xAxis: {...ax, name: 'croissance  →', nameLocation: 'middle', nameGap: 8, nameTextStyle: {color: C.texte3, fontSize: 10}},
@@ -477,18 +476,6 @@ function carteComparer() {
   planifier(div, opt, inst => { graph = inst; });
   return c;
 }
-function carteAvance() {
-  const A = D.avance;
-  const c = carteGraph(A.graphique);
-  const moy = A.lignes.filter(l => l.avance_mois != null).map(l => l.avance_mois);
-  c.querySelector('h3').textContent = 'La boussole a-t-elle de l\'avance ?';
-  c.insertBefore(el('div', {class: 'defile'}, `<table><tr><th>Récession (NBER)</th><th>Signal négatif depuis</th><th style="text-align:right">Avance</th></tr>
-    ${A.lignes.map(l => `<tr><td>${l.recession}</td><td>${l.signal || 'aucun signal'}</td><td class="n">${l.avance_mois == null ? '–' : l.avance_mois + ' mois'}</td></tr>`).join('')}
-    <tr><td colspan="2"><b>Moyenne</b></td><td class="n"><b>${moy.length ? NF(moy.reduce((a, b) => a + b, 0) / moy.length, 0) + ' mois' : '–'}</b></td></tr></table>`), c.querySelector('.zone-graph'));
-  return c;
-}
-
-/* ---- régions ---- */
 function region(R, i) {
   const s = section('region' + i, R.nom);
   const zonesDiv = el('div');

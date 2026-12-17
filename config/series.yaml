@@ -27,17 +27,8 @@ matieres:
     recoupement: oui
     sources:
       - {type: yahoo, ticker: BZ=F}
+      - {type: eia, serie: RBRTEd}        # secours officiel : Brent au comptant, 1 à 2 jours de décalage
       - {type: fred, id: DCOILBRENTEU}
-  wti_usd:
-    nom: Pétrole WTI
-    unite: $ / baril
-    frequence: D
-    fraicheur_jours: 14
-    masquer_jours: 25
-    recoupement: oui
-    sources:
-      - {type: yahoo, ticker: CL=F}
-      - {type: fred, id: DCOILWTICO}
   or_usd:
     nom: Or
     unite: $ / once
@@ -45,6 +36,7 @@ matieres:
     approximation: "contrat à terme COMEX, pas le fixing LBMA (payant)"
     sources:
       - {type: yahoo, ticker: GC=F}
+      - {type: gold_api, symbole: XAU}    # secours : cours du moment, ajouté à l'historique déjà en mémoire
   cuivre_usd:
     nom: Cuivre
     unite: $ / livre
@@ -53,14 +45,6 @@ matieres:
     sources:
       - {type: yahoo, ticker: HG=F}
       # (le secours FRED PCOPPUSDM a été retiré : FRED a cessé de recopier les prix du FMI en juillet 2025)
-  dollar_large:
-    nom: Dollar face aux grandes devises (indice BRI)
-    unite: indice
-    frequence: D
-    fraicheur_jours: 14
-    masquer_jours: 25
-    sources:
-      - {type: bis_eer, pays: US}   # change effectif nominal large du dollar (BRI) ; FRED ne répond pas depuis GitHub
 
 # Monnaie locale pour 1 euro (BCE). Le secours FRED est recalculé en passant par le dollar.
 changes:
@@ -183,8 +167,8 @@ bigmac:
 oblig_indice: {}   # aucun pour l'instant (la Russie a été retirée)
 
 crypto:
-  btc: {nom: Bitcoin, unite: "$", frequence: D, recoupement: oui, sources: [{type: yahoo, ticker: BTC-USD}, {type: fred, id: CBBTCUSD}]}
-  eth: {nom: Ethereum, unite: "$", frequence: D, recoupement: oui, sources: [{type: yahoo, ticker: ETH-USD}, {type: fred, id: CBETHUSD}]}
+  btc: {nom: Bitcoin, unite: "$", frequence: D, recoupement: oui, sources: [{type: yahoo, ticker: BTC-USD}, {type: coinbase, produit: BTC-USD}, {type: fred, id: CBBTCUSD}]}
+  eth: {nom: Ethereum, unite: "$", frequence: D, recoupement: oui, sources: [{type: yahoo, ticker: ETH-USD}, {type: coinbase, produit: ETH-USD}, {type: fred, id: CBETHUSD}]}
   sol: {nom: Solana, unite: "$", frequence: D, recoupement: oui, sources: [{type: coinbase, produit: SOL-USD}, {type: yahoo, ticker: SOL-USD}]}
 
 # Les 8 secteurs d'hypercroissance : un ETF américain représentatif par secteur, utilisé comme thermomètre
@@ -202,7 +186,7 @@ themes:
 # Indicateurs américains de cycle, utiles au monde entier.
 cycle_us:
   courbe_10_2: {nom: Écart de taux 10 ans - 2 ans États-Unis, unite: points, frequence: D, sources: [{type: tresor_us, echeance: "10 YR", moins: "2 YR"}, {type: fred, id: T10Y2Y}]}
-  vix: {nom: "Indice de peur des marchés (VIX)", unite: points, frequence: D, sources: [{type: yahoo, ticker: ^VIX}, {type: fred, id: VIXCLS}]}
+  vix: {nom: "Indice de peur des marchés (VIX)", unite: points, frequence: D, sources: [{type: cboe, indice: VIX}, {type: yahoo, ticker: ^VIX}, {type: fred, id: VIXCLS}]}
   fed: {nom: Taux directeur de la Fed (milieu de la fourchette), unite: "%", frequence: D, publication: "chaque jour ouvré (le taux ne change qu'aux réunions de la Fed)", fraicheur_jours: 7, sources: [{type: nyfed}, {type: bis_taux, pays: US}]}
   inflation_anticipee: {nom: Inflation anticipée à 10 ans États-Unis, unite: "%", frequence: D, sources: [{type: tresor_us, echeance: "10 YR", moins: "10 YR", moins_type: daily_treasury_real_yield_curve}, {type: fred, id: T10YIE}]}
   taux_reel: {nom: Taux réel à 10 ans États-Unis, unite: "%", frequence: D, sources: [{type: tresor_us, echeance: "10 YR", type_courbe: daily_treasury_real_yield_curve}, {type: fred, id: DFII10}]}

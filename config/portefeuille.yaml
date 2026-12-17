@@ -12,4 +12,4 @@ poches:
   - {nom: Obligations d'État japonaises (XJSE), isin: LU0952581584, ticker: XJSE.DE, part: 25, zone: jp, devise_exposition: jpy, couverture: non}
   - {nom: Actions Asie émergente (CEBL), isin: IE00B5L8K969, ticker: CEBL.DE, part: 25, zone: asie}
   - {nom: Actions énergie monde (WNRG), isin: IE00BYTRR863, ticker: WNRG.AS, debut_cotation: 2016-05-03, part: 25, zone: monde}   # Euronext Amsterdam, en euros ; ETF lancé en avril 2016
-  - {nom: Or physique (ETC), isin: IE00B4ND3602, ticker: IGLN.L, debut_cotation: 2011-04-11, part: 25, zone: monde}   # iShares Physical Gold : à remplacer par l'ISIN de ton ETC si différent
+  - {nom: Or physique (XGDU), isin: DE000A2T0VU5, ticker: XGDU.DE, debut_cotation: 2020-04-22, part: 25, zone: monde}   # Xtrackers IE Physical Gold ETC, coté en euros sur Xetra

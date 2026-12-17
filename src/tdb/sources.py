@@ -752,6 +752,41 @@ def estat_japon(region: str = "全国", feuille: str = "A00101", mesure: str = "
     return s[s.index >= pd.Timestamp(debut)]
 
 
+def cboe(indice: str = "VIX", debut: str = "2000-01-01", **_) -> pd.Series:
+    """CBOE (officiel, sans clé) : historique quotidien de clôture d'un indice de volatilité, depuis 1990."""
+    r = _get(f"https://cdn.cboe.com/api/global/us_indices/daily_prices/{indice.upper()}_History.csv", lent=True)
+    try:
+        df = pd.read_csv(io.StringIO(r.text))
+        s = pd.Series(df["CLOSE"].values, index=pd.to_datetime(df["DATE"], format="%m/%d/%Y"))
+    except (KeyError, ValueError) as e:
+        raise SourceError(f"CBOE {indice} : format inattendu ({str(e)[:80]})")
+    s = _clean(s)
+    return s[s.index >= pd.Timestamp(debut)]
+
+
+def eia(serie: str = "RBRTEd", debut: str = "2000-01-01", **_) -> pd.Series:
+    """Agence américaine de l'énergie (officiel, sans clé) : ex. RBRTEd, Brent au comptant, chaque jour depuis 1987."""
+    r = _get(f"https://www.eia.gov/dnav/pet/hist_xls/{serie}.xls", lent=True)
+    try:
+        df = pd.read_excel(io.BytesIO(r.content), sheet_name="Data 1", header=None, skiprows=3)
+        s = pd.Series(pd.to_numeric(df[1], errors="coerce").values, index=pd.to_datetime(df[0], errors="coerce"))
+        s = s[s.index.notna()]
+    except Exception as e:
+        raise SourceError(f"EIA {serie} : fichier illisible ({str(e)[:80]})")
+    s = _clean(s)
+    return s[s.index >= pd.Timestamp(debut)]
+
+
+def gold_api(symbole: str = "XAU", **_) -> pd.Series:
+    """gold-api.com (gratuit, sans clé) : cours du moment seulement. Sert de secours : il prolonge l'historique déjà en mémoire."""
+    js = _get(f"https://api.gold-api.com/price/{symbole}").json()
+    try:
+        jour = pd.Timestamp(js["updatedAt"]).tz_convert("UTC").tz_localize(None).normalize()
+        return _clean(pd.Series({jour: float(js["price"])}))
+    except (KeyError, ValueError, TypeError) as e:
+        raise SourceError(f"gold-api {symbole} : format inattendu ({e})")
+
+
 # --- NBER : dates officielles des récessions américaines (liste courte, mise à jour à la main) ---------------
 def nber(recessions: list, debut: str = "2000-01-01", **_) -> pd.Series:
     """1 pendant une récession (du mois suivant le pic jusqu'au creux inclus, convention du NBER), 0 sinon."""
@@ -770,7 +805,7 @@ def bis_eer(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
         return _bis_csv("WS_EER", f"M.N.B.{pays}", debut)
 
 
-SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon}
+SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api}
 
 
 def libelle(src: dict) -> str:
@@ -806,4 +841,7 @@ def libelle(src: dict) -> str:
         "abs_aus": "Bureau australien des statistiques (officiel)",
         "statcan": "Statistique Canada (officiel)",
         "estat_japon": "Bureau des statistiques du Japon (officiel)",
+        "cboe": "CBOE (officiel)",
+        "eia": "Agence américaine de l'énergie, EIA (officiel)",
+        "gold_api": "gold-api.com (cours du moment)",
     }.get(t, t)
