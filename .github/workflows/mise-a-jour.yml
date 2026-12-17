@@ -6,7 +6,7 @@ on:
     - cron: "17 6 * * *"    # Asie fermée (Tokyo, Sydney), taux japonais du jour, clôture américaine de la veille
     - cron: "47 13 * * *"   # après les chiffres américains de 13 h 30 (inflation, emploi) et ceux de l'Europe du matin
     - cron: "17 22 * * *"   # après la clôture de Wall Street et les taux du Trésor américain du jour
-    - cron: "37 * * * *"    # rattrapage : chaque heure, ne relance que si GitHub a sauté un relevé (scripts/besoin_releve.py)
+    - cron: "7,37 * * * *"  # rattrapage : toutes les 30 minutes, ne relance que si GitHub a sauté un relevé (scripts/besoin_releve.py)
   workflow_dispatch:         # bouton « Run workflow » pour lancer à la main
   push:
     branches: [main]

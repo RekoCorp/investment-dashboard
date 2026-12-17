@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 import requests
 import yaml
 
-RATTRAPAGE = "37 * * * *"
+RATTRAPAGE = "7,37 * * * *"
 SITE = "https://reko-co.github.io/tableau-de-bord/"
 
 
