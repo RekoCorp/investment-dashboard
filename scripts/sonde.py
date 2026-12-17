@@ -1,29 +1,18 @@
-"""Sonde temporaire : sources de secours gratuites, sans clé, vues depuis GitHub."""
-import requests
+"""Sonde temporaire, 2e passage : or (Bundesbank), Brent (EIA)."""
+import io
+import requests, pandas as pd
 H = {"User-Agent": "tableau-de-bord-personnel/1.0 (usage personnel, non commercial)"}
-C = [
-    ("LBMA or (PM)", "https://prices.lbma.org.uk/json/gold_pm.json", None),
-    ("CBOE VIX", "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv", None),
-    ("Kraken BTC/USD", "https://api.kraken.com/0/public/OHLC", {"pair": "XBTUSD", "interval": 1440}),
-    ("Coinbase BTC-USD", "https://api.exchange.coinbase.com/products/BTC-USD/candles", {"granularity": 86400}),
-    ("Banque de France OAT 10 ans", "https://webstat.banque-france.fr/api/explore/v2.1/catalog/datasets/observations/exports/json",
-     {"where": "series_key='FM.D.FR.EUR.FR2.BB.FR10YT_RR.YLD' and time_period_start>='2026-12-01'", "select": "time_period_start,obs_value"}),
-    ("Banque de France (recherche)", "https://webstat.banque-france.fr/api/explore/v2.1/catalog/datasets/observations/records",
-     {"where": "series_key like 'FM.D.FR.EUR.FR2.BB.FR10YT%'", "limit": 3, "order_by": "time_period_start desc"}),
-    ("Stooq sans clé", "https://stooq.com/q/d/l/", {"s": "^spx", "i": "d"}),
-    ("EIA Brent sans clé", "https://www.eia.gov/dnav/pet/hist_xls/RBRTEd.xls", None),
-]
-for nom, url, p in C:
+for cle in ("D.XAU.USD.EA.AC.C04", "D.XAU.USD.EA.AC.C05", "D.XAU.EUR.EA.AC.C04", "D.XAU.USD.CA.AC.A04"):
+    r = requests.get(f"https://api.statistiken.bundesbank.de/rest/data/BBEX3/{cle}", params={"format": "csv", "lang": "en", "startPeriod": "2026-12-01"}, headers=H, timeout=(10, 60))
+    print(f"== Bundesbank or {cle} : {r.status_code}\n{r.text[:500]}\n…{r.text[-200:]}")
+r = requests.get("https://api.statistiken.bundesbank.de/rest/data/BBEX3/D.XAU.USD.EA.AC.C04", params={"format": "csv", "lang": "en", "startPeriod": "1990-01-01", "endPeriod": "1990-01-10"}, headers=H, timeout=(10, 60))
+print("== Bundesbank or début", r.status_code, r.text[-300:])
+r = requests.get("https://www.eia.gov/dnav/pet/hist_xls/RBRTEd.xls", headers=H, timeout=(10, 60))
+x = pd.read_excel(io.BytesIO(r.content), sheet_name=None, header=None)
+for n, df in x.items():
+    print("== EIA feuille", n, df.shape); print(df.head(5).to_string()[:600]); print(df.tail(3).to_string()[:400])
+for u in ("https://api.gold-api.com/price/XAU", "https://data-asg.goldprice.org/dbXRates/USD"):
     try:
-        r = requests.get(url, params=p, headers=H, timeout=(10, 60))
-        t = r.content[:600].decode("utf-8", "replace").replace("\r", "")
-        print(f"\n== {nom} : statut {r.status_code} · {r.headers.get('content-type')} · {len(r.content)} octets\n{t}\n… fin : {r.content[-250:].decode('utf-8','replace')}")
+        r = requests.get(u, headers=H, timeout=(10, 30)); print("==", u, r.status_code, r.text[:300])
     except Exception as e:
-        print(f"\n== {nom} : ÉCHEC {type(e).__name__} {str(e)[:150]}")
-try:
-    import yfinance as yf
-    for t in ("XGDU.DE", "XGDU.L", "XGDU.MI"):
-        h = yf.Ticker(t).history(period="max")
-        print(f"\n== Yahoo {t} : {len(h)} jours, de {h.index.min()} à {h.index.max()}, dernier {h['Close'].iloc[-1] if len(h) else None}")
-except Exception as e:
-    print("yfinance", e)
+        print("==", u, "ÉCHEC", e)
