@@ -789,16 +789,25 @@ def gold_api(symbole: str = "XAU", **_) -> pd.Series:
 
 def banque_mondiale(indicateur: str, pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
     """Banque mondiale (API publique, sans clé) : ex. PV.EST, stabilité politique (indicateurs de gouvernance), annuel."""
-    for params in ({"format": "json", "per_page": 200, "source": 3}, {"format": "json", "per_page": 200}):
+    codes = [indicateur] + ([f"GOV_WGI_{indicateur}"] if not indicateur.startswith("GOV_WGI_") else [])
+    essais, vus = [], []          # depuis 2024, les indicateurs de gouvernance s'appellent GOV_WGI_… (source 3)
+    for code in codes[::-1]:
+        for src in (3, None):
+            essais.append((code, {"format": "json", "per_page": 200, **({"source": src} if src else {})}))
+    for code, params in essais:
         try:
-            js = _get(f"https://api.worldbank.org/v2/country/{pays}/indicator/{indicateur}", params=params, lent=True).json()
-        except (SourceError, ValueError):
+            js = _get(f"https://api.worldbank.org/v2/country/{pays}/indicator/{code}", params=params, lent=True).json()
+        except (SourceError, ValueError) as e:
+            vus.append(f"{code} : {str(e)[:60]}")
+            continue
+        if isinstance(js, list) and js and isinstance(js[0], dict) and js[0].get("message"):
+            vus.append(f"{code} : {str(js[0]['message'])[:80]}")
             continue
         if isinstance(js, list) and len(js) > 1 and js[1]:
             s = _clean(pd.Series({pd.Timestamp(int(o["date"]), 1, 1): o["value"] for o in js[1]
                                   if o.get("value") is not None and str(o.get("date", "")).isdigit()}))
             return s[s.index >= pd.Timestamp(debut)]
-    raise SourceError(f"Banque mondiale {indicateur} {pays} : aucune donnée")
+    raise SourceError(f"Banque mondiale {indicateur} {pays} : aucune donnée ({' ; '.join(vus)[:200]})")
 
 
 # --- NBER : dates officielles des récessions américaines (liste courte, mise à jour à la main) ---------------
