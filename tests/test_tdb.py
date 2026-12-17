@@ -690,3 +690,17 @@ def test_heures_de_releve_identiques_au_workflow():
     wf = open(".github/workflows/mise-a-jour.yml", encoding="utf-8").read()
     crons = [f"{int(h):02d}:{int(m):02d}" for m, h in re.findall(r'cron: "(\d+) (\d+) \* \* \*"', wf)]
     assert crons == yaml.safe_load(open("config/reglages.yaml", encoding="utf-8"))["releves_utc"]
+
+
+def test_rattrapage_des_releves_manques():
+    import importlib.util
+    from datetime import datetime, timezone
+    sp = importlib.util.spec_from_file_location("besoin", "scripts/besoin_releve.py"); b = importlib.util.module_from_spec(sp); sp.loader.exec_module(b)
+    R, U = ["06:17", "13:47", "22:17"], lambda s: datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
+    assert b.dernier_creneau(U("2026-12-17 03:00"), R) == U("2026-12-16 22:17")          # avant le 1er relevé : celui de la veille
+    assert b.decider("push", "", U("2026-12-17 07:37"), R, None, False)[0]                # envoi de code : toujours
+    assert b.decider("schedule", "17 6 * * *", U("2026-12-17 06:40"), R, U("2026-12-17 06:30"), False)[0]
+    assert not b.decider("schedule", b.RATTRAPAGE, U("2026-12-17 07:37"), R, U("2026-12-17 06:30"), False)[0]   # déjà fait
+    assert b.decider("schedule", b.RATTRAPAGE, U("2026-12-17 07:37"), R, U("2026-12-16 22:40"), False)[0]       # sauté : on rattrape
+    assert not b.decider("schedule", b.RATTRAPAGE, U("2026-12-17 07:37"), R, U("2026-12-16 22:40"), True)[0]    # déjà en cours
+    assert b.page_generee_le('x"genere":"2026-12-17 05:53 UTC"y') == U("2026-12-17 05:53")
