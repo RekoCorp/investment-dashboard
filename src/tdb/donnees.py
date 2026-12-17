@@ -30,7 +30,7 @@ def charger_config() -> dict:
     # séries annuelles du FMI pour le bilan de santé : une par indicateur et par pays (groupes fmi_*)
     for nom, code in cfg["sante"]["fmi"].items():
         cfg["series"][f"fmi_{nom}"] = {
-            z["cle"]: {"nom": f"{cfg['sante']['indicateurs'][nom]['nom']} {z['nom']} (FMI)", "frequence": "A",
+            z["cle"]: {"nom": f"{cfg['sante']['indicateurs'][nom]['nom']} {z['nom']} (FMI)", "frequence": "A", "publication": "chaque année (chiffres du FMI révisés en avril et en octobre)",
                        "sources": [{"type": "imf_weo", "indicateur": code, "pays": z["iso3"]}]}
             for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3")}
     return cfg
@@ -77,7 +77,7 @@ def recuperer_serie(groupe: str, cle: str, defn: dict, debut: str, tolerance: fl
                     fraicheur: dict | None = None) -> tuple[pd.Series | None, dict]:
     """fraicheur : jours au-delà desquels une source « en retard » cède la place à la suivante (par fréquence)."""
     etat = {"groupe": groupe, "cle": cle, "nom": defn.get("nom", cle), "frequence": defn.get("frequence", "D"),
-            "approximation": defn.get("approximation"), "messages": [], "infos": [], "source": None, "secours": False,
+            "approximation": defn.get("approximation"), "publication": defn.get("publication"), "messages": [], "infos": [], "source": None, "secours": False,
             "cache": False, "fraicheur_jours": defn.get("fraicheur_jours"), "masquer_jours": defn.get("masquer_jours"),
             "escalier": _oui(defn.get("escalier")), "variation": defn.get("variation")}
     resultats = []

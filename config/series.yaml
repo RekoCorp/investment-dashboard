@@ -99,7 +99,7 @@ taux10:
   us: {nom: Taux 10 ans États-Unis, frequence: D, fraicheur_jours: 7, masquer_jours: 10, sources: [{type: tresor_us, echeance: "10 YR"}, {type: fred, id: DGS10}]}
   jp: {nom: Taux 10 ans Japon, frequence: D, fraicheur_jours: 7, masquer_jours: 120, sources: [{type: mof_japon, echeance: "10Y"}, {type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "JPN.M.IRLT.PA._Z._Z._Z._Z.N"}, {type: fred, id: IRLTLT01JPM156N}]}
   kr: {nom: Taux 10 ans Corée, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "KOR.M.IRLT.PA._Z._Z._Z._Z.N"}, {type: fred, id: IRLTLT01KRM156N}]}
-  au: {nom: Taux 10 ans Australie, frequence: D, fraicheur_jours: 12, masquer_jours: 120, sources: [{type: rba, table: f2, serie: FCMYGBAG10D}, {type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "AUS.M.IRLT.PA._Z._Z._Z._Z.N"}, {type: fred, id: IRLTLT01AUM156N}], historique: {type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "AUS.M.IRLT.PA._Z._Z._Z._Z.N"}}   # la RBA publie chaque semaine, données quotidiennes depuis 2013
+  au: {nom: Taux 10 ans Australie, frequence: D, publication: "chaque semaine (une valeur par jour ouvré)", fraicheur_jours: 12, masquer_jours: 120, sources: [{type: rba, table: f2, serie: FCMYGBAG10D}, {type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "AUS.M.IRLT.PA._Z._Z._Z._Z.N"}, {type: fred, id: IRLTLT01AUM156N}], historique: {type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "AUS.M.IRLT.PA._Z._Z._Z._Z.N"}}   # la RBA publie chaque semaine, données quotidiennes depuis 2013
   in: {nom: Taux 10 ans Inde, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "IND.M.IRLT.PA._Z._Z._Z._Z.N"}, {type: fred, id: INDIRLTLT01STM}, {type: fred, id: IRLTLT01INM156N}]}
   ez: {nom: Taux 10 ans zone euro, frequence: M, sources: [{type: eurostat, geo: EA, dataset: irt_lt_mcby_m, filtres: {}}]}
   fr: {nom: Taux 10 ans France, frequence: M, sources: [{type: eurostat, geo: FR, dataset: irt_lt_mcby_m, filtres: {}}, {type: fred, id: IRLTLT01FRM156N}]}
@@ -183,20 +183,20 @@ bigmac:
 
 # Finances publiques françaises (Eurostat) et politique monétaire (BCE). Fréquence A = annuelle.
 immobilier:
-  cn: {nom: Immobilier Chine, frequence: Q, fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: CN}, {type: fred, id: QCNN628BIS}]}
-  kr: {nom: Immobilier Corée, frequence: Q, fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: KR}, {type: fred, id: QKRN628BIS}]}
-  au: {nom: Immobilier Australie, frequence: Q, fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: AU}, {type: fred, id: QAUN628BIS}]}
-  in: {nom: Immobilier Inde, frequence: Q, fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: IN}, {type: fred, id: QINN628BIS}]}
-  us: {nom: Immobilier États-Unis, frequence: Q, fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: US}, {type: fred, id: QUSN628BIS}]}
-  ca: {nom: Immobilier Canada, frequence: Q, fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: CA}, {type: fred, id: QCAN628BIS}]}
-  br: {nom: Immobilier Brésil, frequence: Q, fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: BR}, {type: fred, id: QBRN628BIS}]}
-  ez: {nom: Immobilier zone euro, frequence: Q, fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: XM}, {type: fred, id: QXMN628BIS}]}
-  fr: {nom: Immobilier France, frequence: Q, fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: FR}, {type: fred, id: QFRN628BIS}]}
-  de: {nom: Immobilier Allemagne, frequence: Q, fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: DE}, {type: fred, id: QDEN628BIS}]}
-  gb: {nom: Immobilier Royaume-Uni, frequence: Q, fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: GB}, {type: fred, id: QGBN628BIS}]}
-  it: {nom: Immobilier Italie, frequence: Q, fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: IT}, {type: fred, id: QITN628BIS}]}
-  mx: {nom: Immobilier Mexique, frequence: Q, fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: MX}, {type: fred, id: QMXN628BIS}]}
-  id: {nom: Immobilier Indonésie, frequence: Q, fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: ID}, {type: fred, id: QIDN628BIS}]}
+  cn: {nom: Immobilier Chine, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: CN}, {type: fred, id: QCNN628BIS}]}
+  kr: {nom: Immobilier Corée, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: KR}, {type: fred, id: QKRN628BIS}]}
+  au: {nom: Immobilier Australie, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: AU}, {type: fred, id: QAUN628BIS}]}
+  in: {nom: Immobilier Inde, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: IN}, {type: fred, id: QINN628BIS}]}
+  us: {nom: Immobilier États-Unis, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: US}, {type: fred, id: QUSN628BIS}]}
+  ca: {nom: Immobilier Canada, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: CA}, {type: fred, id: QCAN628BIS}]}
+  br: {nom: Immobilier Brésil, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: BR}, {type: fred, id: QBRN628BIS}]}
+  ez: {nom: Immobilier zone euro, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: XM}, {type: fred, id: QXMN628BIS}]}
+  fr: {nom: Immobilier France, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: FR}, {type: fred, id: QFRN628BIS}]}
+  de: {nom: Immobilier Allemagne, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: DE}, {type: fred, id: QDEN628BIS}]}
+  gb: {nom: Immobilier Royaume-Uni, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: GB}, {type: fred, id: QGBN628BIS}]}
+  it: {nom: Immobilier Italie, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: IT}, {type: fred, id: QITN628BIS}]}
+  mx: {nom: Immobilier Mexique, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: MX}, {type: fred, id: QMXN628BIS}]}
+  id: {nom: Immobilier Indonésie, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: ID}, {type: fred, id: QIDN628BIS}]}
 
 # Cryptomonnaies, en dollars (converties en euros au taux BCE). Cotées 7 jours sur 7.
 # Indices obligataires d'État publiés directement (coupons réinvestis), quand ils existent gratuitement.
@@ -224,13 +224,14 @@ themes:
 cycle_us:
   courbe_10_2: {nom: Écart de taux 10 ans - 2 ans États-Unis, unite: points, frequence: D, sources: [{type: tresor_us, echeance: "10 YR", moins: "2 YR"}, {type: fred, id: T10Y2Y}]}
   vix: {nom: "Indice de peur des marchés (VIX)", unite: points, frequence: D, sources: [{type: yahoo, ticker: ^VIX}, {type: fred, id: VIXCLS}]}
-  fed: {nom: Taux directeur de la Fed (milieu de la fourchette), unite: "%", frequence: D, fraicheur_jours: 7, sources: [{type: nyfed}, {type: bis_taux, pays: US}]}
+  fed: {nom: Taux directeur de la Fed (milieu de la fourchette), unite: "%", frequence: D, publication: "chaque jour ouvré (le taux ne change qu'aux réunions de la Fed)", fraicheur_jours: 7, sources: [{type: nyfed}, {type: bis_taux, pays: US}]}
   inflation_anticipee: {nom: Inflation anticipée à 10 ans États-Unis, unite: "%", frequence: D, sources: [{type: tresor_us, echeance: "10 YR", moins: "10 YR", moins_type: daily_treasury_real_yield_curve}, {type: fred, id: T10YIE}]}
   taux_reel: {nom: Taux réel à 10 ans États-Unis, unite: "%", frequence: D, sources: [{type: tresor_us, echeance: "10 YR", type_courbe: daily_treasury_real_yield_curve}, {type: fred, id: DFII10}]}
   recession:
     nom: Récessions américaines (NBER)
     unite: ""
     frequence: M
+    publication: "à chaque annonce officielle du NBER (rare)"
     escalier: oui
     # dates officielles du NBER (pic, creux). Dernière vérification : 16/12/2026, aucune nouvelle récession annoncée.
     # À compléter si le NBER annonce une nouvelle récession : https://www.nber.org/research/business-cycle-dating

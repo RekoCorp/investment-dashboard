@@ -12,6 +12,17 @@ COULEURS_ZONES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a1
                   "#17becf", "#b5179e", "#7f7f00", "#3a0ca3", "#d62828", "#2a9d8f", "#e76f51", "#6c757d", "#9c6644",
                   "#4361ee", "#80b918"]
 ORDRE_STATUT = {"vert": 0, "orange": 1, "rouge": 2}
+# rythme de publication par la source, affiché sous chaque graphique (le tableau, lui, se relève 3 fois par jour)
+RYTHME = {"D": "chaque jour ouvré", "W": "chaque semaine", "M": "chaque mois", "Q": "chaque trimestre",
+          "S": "deux fois par an (janvier et juillet)", "A": "chaque année"}
+
+
+def rythme_serie(e: dict) -> str:
+    if e.get("publication"):
+        return e["publication"]
+    if e.get("groupe") == "crypto":
+        return "en continu, 7 jours sur 7 (relevé à chaque mise à jour)"
+    return RYTHME.get(e.get("frequence", "D"), "chaque jour ouvré")
 
 
 # --- outils --------------------------------------------------------------------------------------
@@ -102,17 +113,24 @@ class Contexte:
         """Statut, sources, date et approximations des séries utilisées par un graphique."""
         es = [self.etat[k] for k in cles if k in self.etat]
         if not es:
-            return {"statut": "rouge", "sources": [], "date": None, "notes": ["données absentes"]}
+            return {"statut": "rouge", "sources": [], "date": None, "notes": ["données absentes"], "rythme": ""}
         statut = max((e.get("statut", "rouge") for e in es), key=lambda x: ORDRE_STATUT[x])
         dates = [e.get("derniere_date") for e in es if e.get("derniere_date")]
         notes = [e["approximation"] for e in es if e.get("approximation")]
         notes += [m for e in es for m in e.get("messages", [])]
         sources = sorted({e["source"] for e in es if e.get("source")})
+        ordre = list(RYTHME.values())
+        rythmes = sorted(dict.fromkeys(rythme_serie(e) for e in es), key=lambda r: ordre.index(r) if r in ordre else -1)
         return {"statut": statut, "sources": sources, "date": min(dates) if dates else None,
-                "notes": list(dict.fromkeys(notes))}
+                "notes": list(dict.fromkeys(notes)), "rythme": " / ".join(rythmes)}
+
+
+RYTHME_GAVE = "un point par mois, recalculé à chaque relevé avec les cours du jour"
 
 
 def graphique(id, titre, series, ctx: Contexte, cles, unite="", log=False, refs=None, type_="ligne", **kw):
+    if ("_rcroiss" in id or "_rinfl" in id) and "rythme" not in kw:
+        kw["rythme"] = RYTHME_GAVE
     g = {"id": id, "titre": titre, "type": type_, "unite": unite, "log": log, "series": series,
          "refs": refs or [], **ctx.meta(cles), **kw}
     return g
@@ -868,7 +886,8 @@ def construire(cfg: dict, donnees: dict, evals: list, demo: bool, genere: str) -
         rb = next(x for x in d0 if x["nom"] == "Portefeuille rééquilibré")["data"]
         pf_h = pd.Series([v for _, v in rb], index=pd.to_datetime([d for d, _ in rb]))
     out = {
-        "meta": {"genere": genere, "demo": demo, "resume": None},
+        "meta": {"genere": genere, "demo": demo, "resume": None,
+                 "releves_utc": ctx.cfg["reglages"].get("releves_utc", [])},
         "tuiles": tuiles,
         "boussole": {"zones": pts_zones, "absentes": absentes, "regimes": REGIMES,
                      "reglages": {"courte": b["moyenne_courte_mois"], "longue": b["moyenne_longue_mois"], "marge": b["marge_bascule"]}},
@@ -1040,7 +1059,9 @@ def tableau_evolutions(ctx: Contexte, lignes: list) -> dict:
              "date": None if s is None or not len(s.dropna()) else s.dropna().index[-1].strftime("%Y-%m-%d"),
              **{k: (None if (v := _variation(s, j, mode, quot)) is None else round(v, 2)) for k, j in PERIODES}}
         if cle:
-            l["statut"] = ctx.meta([cle])["statut"] if s is not None else None
+            m = ctx.meta([cle])
+            l["statut"] = m["statut"] if s is not None else None
+            l["rythme"] = m["rythme"]
         out.append(l)
     return {"colonnes": [["s1", "1 semaine"], ["m1", "1 mois"], ["a1", "1 an"], ["a5", "5 ans"]], "lignes": out}
 

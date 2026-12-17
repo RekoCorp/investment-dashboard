@@ -661,3 +661,32 @@ def test_historique_complete_une_source_courte(monkeypatch):
     s, etat = donnees.recuperer_serie("taux10", "xx", {"frequence": "D", "sources": [{"type": "rapide"}], "historique": {"type": "ancienne"}},
                                       "2000-01-01", 0.05)
     assert list(s) == [5.0, 4.5, 3.9, 4.0, 4.1] and s.index.is_monotonic_increasing
+
+
+def test_chaque_graphique_et_chaque_valeur_dit_son_rythme():
+    cfg, ev, p = _payload_demo()
+    def tous(x):
+        if isinstance(x, dict):
+            if "statut" in x and "sources" in x and not x.get("absent"):
+                yield x
+            for v in x.values():
+                yield from tous(v)
+        elif isinstance(x, list):
+            for v in x:
+                yield from tous(v)
+    vus = list(tous(p))
+    assert len(vus) > 100
+    sans = [x.get("titre") or x.get("nom") for x in vus if x.get("sources") and not x.get("rythme")]
+    assert not sans, sans[:10]
+    lignes = [l for r in p["regions"] for z in r["zones"] for l in z["evolutions"]["lignes"] if l.get("statut")]
+    assert lignes and all(l.get("rythme") for l in lignes)
+    assert p["meta"]["releves_utc"] == ["06:17", "13:47", "22:17"]
+    tex = {g["rythme"] for r in p["regions"] for z in r["zones"] for g in z["graphiques"] if g.get("rythme")}
+    assert "chaque jour ouvré" in tex and "chaque mois" in tex and calculs.RYTHME_GAVE in tex
+
+
+def test_heures_de_releve_identiques_au_workflow():
+    import re, yaml
+    wf = open(".github/workflows/mise-a-jour.yml", encoding="utf-8").read()
+    crons = [f"{int(h):02d}:{int(m):02d}" for m, h in re.findall(r'cron: "(\d+) (\d+) \* \* \*"', wf)]
+    assert crons == yaml.safe_load(open("config/reglages.yaml", encoding="utf-8"))["releves_utc"]
