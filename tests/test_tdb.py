@@ -864,3 +864,16 @@ def test_banque_mondiale_une_requete_pour_tous(monkeypatch):
     assert S.banque_mondiale("PV.EST", "FRA", groupe="FRA;JPN").iloc[-1] == 0.18
     assert list(S.banque_mondiale("PV.EST", "JPN", groupe="FRA;JPN")) == [1.02]
     assert len(appels) == 1 and "GOV_WGI_PV.EST" in appels[0] and "FRA;JPN" in appels[0]
+
+
+def test_chiffre_annuel_conserve_sans_alerte(monkeypatch):
+    from tdb import donnees, sources as S
+    def bloquee(**k):
+        raise S.SourceError("api lente")
+    monkeypatch.setitem(S.SOURCES, "lente", bloquee)
+    garde = pd.Series([0.2, -0.09], index=pd.to_datetime(["2024-01-01", "2025-01-01"]))
+    monkeypatch.setattr(donnees, "lire", lambda g, c: garde)
+    s, e = donnees.recuperer_serie("bm_stabilite", "fr", {"frequence": "A", "sources": [{"type": "lente"}]}, "2000-01-01", 0.05)
+    assert s.iloc[-1] == -0.09 and e["cache"] and not e["messages"] and e["infos"]
+    s, e = donnees.recuperer_serie("taux10", "fr", {"frequence": "D", "sources": [{"type": "lente"}]}, "2000-01-01", 0.05)
+    assert e["messages"]                                   # une série quotidienne figée, elle, reste signalée

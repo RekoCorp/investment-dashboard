@@ -161,7 +161,13 @@ def recuperer_serie(groupe: str, cle: str, defn: dict, debut: str, tolerance: fl
     if ancien is not None:
         etat["cache"] = True
         etat["source"] = "dernière donnée valide conservée"
-        etat["messages"].append("toutes les sources ont échoué : données de la dernière mise à jour réussie")
+        if defn.get("frequence") == "A":
+            # chiffre annuel : il ne change qu'une fois par an, garder celui de la veille n'est pas une anomalie
+            # (la règle de fraîcheur, elle, continue de s'appliquer : trop vieux, il repasse en alerte)
+            etat["infos"] += etat["messages"] + ["source momentanément injoignable : chiffres annuels de la dernière mise à jour"]
+            etat["messages"] = []
+        else:
+            etat["messages"].append("toutes les sources ont échoué : données de la dernière mise à jour réussie")
         return ancien, etat
     etat["messages"].append("aucune donnée disponible")
     return None, etat
