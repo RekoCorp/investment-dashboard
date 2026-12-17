@@ -261,13 +261,19 @@ def yahoo(ticker: str, debut: str = "2000-01-01", ajuste: bool = False, **_) -> 
 
 
 def _sans_seance_en_cours(s: pd.Series, tk) -> pd.Series:
-    """Yahoo ajoute la séance du jour avec un cours provisoire tant que la Bourse est ouverte.
-    On ne garde que des clôtures : si la séance n'est pas finie, la dernière valeur est retirée."""
+    """Ne garder que des cours de clôture, à jour.
+    - Séance en cours : Yahoo ajoute un cours provisoire du jour, on le retire.
+    - Séance finie mais ligne du jour vide ou absente (Europe, Asie le soir) : Yahoo donne déjà la clôture dans les
+      informations de séance (regularMarketPrice), on l'ajoute.
+    - Contrats à terme (séance déclarée sur 24 h) : la journée est close à 17 h, heure de la Bourse, comme au CME et à l'ICE."""
+    s = s.dropna()
+    if not len(s):
+        return s
     try:
         meta = getattr(tk, "history_metadata", None) or tk.get_history_metadata() or {}
         reg = (meta.get("currentTradingPeriod") or {}).get("regular") or {}
         debut_s, fin_s = reg.get("start"), reg.get("end")
-        if not (debut_s and fin_s and len(s)):
+        if not (debut_s and fin_s):
             return s
         maintenant = pd.Timestamp.now(tz="UTC")
         def instant(x):          # yfinance donne une date avec fuseau ; l'API brute de Yahoo, des secondes
@@ -275,18 +281,20 @@ def _sans_seance_en_cours(s: pd.Series, tk) -> pd.Series:
             return x.tz_localize("UTC") if x.tzinfo is None else x.tz_convert("UTC")
         ouverture, cloture = instant(debut_s), instant(fin_s)
         tz = s.index.tz or "UTC"
-        jour_seance = ouverture.tz_convert(tz).normalize()
-        if ouverture <= maintenant < cloture and s.index[-1].tz_convert(tz).normalize() >= jour_seance:
-            return s.iloc[:-1]
-        # séance terminée mais pas encore de ligne dans l'historique (fréquent pour Tokyo, Séoul…) :
-        # Yahoo donne déjà son cours de clôture dans les informations de séance
+        jour = lambda x: (x.tz_convert(tz) if x.tzinfo else x).normalize()
+        if cloture - ouverture >= pd.Timedelta(hours=20):
+            cloture = (ouverture.tz_convert(tz).normalize() + pd.Timedelta(hours=17)).tz_convert("UTC")
+        en_cours = ouverture <= maintenant < cloture
+        jour_seance = jour(ouverture)
+        if en_cours and jour(s.index[-1]) >= jour_seance:
+            s = s.iloc[:-1]
         prix, quand = meta.get("regularMarketPrice"), meta.get("regularMarketTime")
-        if prix and quand is not None and maintenant >= cloture:
+        if prix and quand is not None and len(s):
             q = instant(quand)
-            jour = q.tz_convert(tz).normalize()
-            if jour > s.index[-1].tz_convert(tz).normalize() and ouverture <= q <= cloture + pd.Timedelta(minutes=30):
-                return pd.concat([s, pd.Series([float(prix)], index=pd.DatetimeIndex([jour]))])
-    except Exception:            # métadonnées absentes ou changées : on ne retire rien
+            jq = jour(q)
+            if q <= maintenant and jq > jour(s.index[-1]) and not (en_cours and jq >= jour_seance):
+                s = pd.concat([s, pd.Series([float(prix)], index=pd.DatetimeIndex([jq]))])
+    except Exception:            # métadonnées absentes ou changées : on garde l'historique tel quel
         pass
     return s
 

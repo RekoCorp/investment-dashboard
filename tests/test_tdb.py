@@ -900,3 +900,31 @@ def test_yahoo_complete_la_seance_asiatique_terminee(monkeypatch):
         assert s.iloc[-1] == 102.5 and s.index[-1] == fin_jour
     else:
         assert s.iloc[-1] == 101.0
+
+
+def test_yahoo_cas_reels_du_17_decembre(monkeypatch):
+    """Réponses réelles de Yahoo vues depuis GitHub le 17/12/2026 à 23 h 12 UTC."""
+    import sys, types
+    from tdb import sources as S
+    from datetime import datetime, timezone
+    class Horloge(pd.Timestamp):
+        @classmethod
+        def now(cls, tz=None):
+            return pd.Timestamp("2026-12-17 23:12:30", tz="UTC")
+    def cas(idx_tz, closes, regular, prix, quand):
+        idx = pd.DatetimeIndex([pd.Timestamp(d, tz=idx_tz) for d in ("2026-12-15", "2026-12-16", "2026-12-17")])
+        class T:
+            def history(self, **k):
+                return pd.DataFrame({"Close": closes}, index=idx)
+            def get_history_metadata(self):
+                return {"currentTradingPeriod": {"regular": {"start": pd.Timestamp(regular[0], tz=idx_tz), "end": pd.Timestamp(regular[1], tz=idx_tz)}},
+                        "regularMarketPrice": prix, "regularMarketTime": pd.Timestamp(quand, tz=idx_tz)}
+        monkeypatch.setitem(sys.modules, "yfinance", types.SimpleNamespace(Ticker=lambda t: T()))
+    monkeypatch.setattr(S.time, "sleep", lambda *_: None)
+    monkeypatch.setattr(S.pd, "Timestamp", Horloge)
+    cas("Europe/Paris", [8124.02, 8012.95, float("nan")], ("2026-12-18 09:00", "2026-12-18 17:30"), 8074.45, "2026-12-17 18:05:02")
+    s = S.yahoo("^FCHI"); assert s.index[-1] == pd.Timestamp("2026-12-17") and s.iloc[-1] == 8074.45
+    cas("America/New_York", [83.17, 86.18, 87.46], ("2026-12-17 00:00", "2026-12-17 23:59"), 87.46, "2026-12-17 16:59:58")
+    s = S.yahoo("BZ=F"); assert s.index[-1] == pd.Timestamp("2026-12-17") and s.iloc[-1] == 87.46
+    cas("America/New_York", [6893.46, 6974.08, 7196.60], ("2026-12-17 09:30", "2026-12-17 16:00"), 7196.6, "2026-12-17 17:04:54")
+    s = S.yahoo("^GSPC"); assert list(s.round(2))[-2:] == [6974.08, 7196.60]
