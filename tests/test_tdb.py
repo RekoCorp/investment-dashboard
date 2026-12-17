@@ -861,6 +861,6 @@ def test_banque_mondiale_une_requete_pour_tous(monkeypatch):
         return _Rep(js=js)
     monkeypatch.setattr(S, "_get", faux)
     monkeypatch.setattr(S, "_BM", {})
-    assert S.banque_mondiale("PV.EST", "FRA").iloc[-1] == 0.18
-    assert list(S.banque_mondiale("PV.EST", "JPN")) == [1.02]
-    assert len(appels) == 1 and "GOV_WGI_PV.EST" in appels[0]
+    assert S.banque_mondiale("PV.EST", "FRA", groupe="FRA;JPN").iloc[-1] == 0.18
+    assert list(S.banque_mondiale("PV.EST", "JPN", groupe="FRA;JPN")) == [1.02]
+    assert len(appels) == 1 and "GOV_WGI_PV.EST" in appels[0] and "FRA;JPN" in appels[0]

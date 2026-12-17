@@ -790,16 +790,19 @@ def gold_api(symbole: str = "XAU", **_) -> pd.Series:
 _BM: dict = {}
 
 
-def banque_mondiale(indicateur: str, pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
+def banque_mondiale(indicateur: str, pays: str, groupe: str = "", debut: str = "2000-01-01", **_) -> pd.Series:
     """Banque mondiale (API publique, sans clé) : ex. PV.EST, stabilité politique (indicateurs de gouvernance), annuel.
     Une seule requête par indicateur pour tous les pays (l'API est lente) ; depuis 2024 le code est GOV_WGI_… (source 3)."""
+    if _BM.get(indicateur, 0) is None:
+        raise SourceError(f"Banque mondiale {indicateur} : déjà en échec pendant cette mise à jour")
     if indicateur not in _BM:
+        liste = groupe or pays                     # nos pays seulement (« all » est trop lourd pour l'API)
         codes = ([f"GOV_WGI_{indicateur}"] if not indicateur.startswith("GOV_WGI_") else []) + [indicateur]
         vus = []
         for code in codes:
             try:
-                js = _get(f"https://api.worldbank.org/v2/country/all/indicator/{code}", lent=True,
-                          params={"format": "json", "per_page": 20000, "source": 3, "date": "1996:2035"}).json()
+                js = _get(f"https://api.worldbank.org/v2/country/{liste}/indicator/{code}", lent=True,
+                          params={"format": "json", "per_page": 2000, "source": 3, "date": "2000:2035"}).json()
             except (SourceError, ValueError) as e:
                 vus.append(f"{code} : {str(e)[:80]}")
                 continue
@@ -814,6 +817,7 @@ def banque_mondiale(indicateur: str, pays: str, debut: str = "2000-01-01", **_) 
             _BM[indicateur] = par_pays
             break
         else:
+            _BM[indicateur] = None
             raise SourceError(f"Banque mondiale {indicateur} : aucune donnée ({' ; '.join(vus)[:200]})")
     d = _BM[indicateur].get(pays)
     if not d:
