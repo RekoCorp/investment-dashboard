@@ -24,7 +24,7 @@ matieres:
     frequence: D
     fraicheur_jours: 14   # FRED reçoit les prix de l'EIA une fois par semaine
     masquer_jours: 25
-    recoupement: oui
+    # pas de recoupement : le secours (EIA, prix au comptant) n'est pas le même instrument que le contrat à terme
     sources:
       - {type: yahoo, ticker: BZ=F}
       - {type: eia, serie: RBRTEd}        # secours officiel : Brent au comptant, 1 à 2 jours de décalage
