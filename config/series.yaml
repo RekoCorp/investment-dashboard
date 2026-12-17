@@ -92,7 +92,6 @@ bourses:
   br: {nom: Ibovespa, frequence: D, sources: [{type: yahoo, ticker: ^BVSP}]}
   it: {nom: FTSE MIB, frequence: D, sources: [{type: yahoo, ticker: FTSEMIB.MI}]}
   mx: {nom: S&P/BMV IPC, frequence: D, sources: [{type: yahoo, ticker: ^MXX}]}
-  id: {nom: Jakarta Composite, frequence: D, sources: [{type: yahoo, ticker: ^JKSE}]}
 
 # Taux d'État à 10 ans, en %. Mensuels (OCDE via FRED), sauf les États-Unis (quotidien).
 taux10:
@@ -110,7 +109,6 @@ taux10:
   br: {nom: Taux 10 ans Brésil, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "BRA.M.IRLT.PA._Z._Z._Z._Z.N"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_FINMARK", serie: "BRA.M.IRLT.PA._Z._Z._Z._Z.N"}]}
   it: {nom: Taux 10 ans Italie, frequence: M, sources: [{type: eurostat, geo: IT, dataset: irt_lt_mcby_m, filtres: {}}, {type: fred, id: IRLTLT01ITM156N}]}
   mx: {nom: Taux 10 ans Mexique, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "MEX.M.IRLT.PA._Z._Z._Z._Z.N"}, {type: fred, id: IRLTLT01MXM156N}]}
-  id: {nom: Taux 10 ans Indonésie, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "IDN.M.IRLT.PA._Z._Z._Z._Z.N"}]}
 
 # Inflation sur un an, en %.
 inflation:
@@ -128,7 +126,6 @@ inflation:
   br: {nom: Inflation Brésil, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "BRA.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "BRA.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "BRA.CPI._T.YOY_PCH_PA_PT.M"}]}
   it: {nom: Inflation Italie, frequence: M, sources: [{type: eurostat, geo: IT}, {type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "ITA.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "ITA.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "ITA.CPI._T.YOY_PCH_PA_PT.M"}]}
   mx: {nom: Inflation Mexique, frequence: M, sources: [{type: imf, flux: CPI, cle: "MEX.CPI._T.YOY_PCH_PA_PT.M"}]}
-  id: {nom: Inflation Indonésie, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "IDN.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "IDN.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "IDN.CPI._T.YOY_PCH_PA_PT.M"}]}
 
 # Indicateur avancé de l'OCDE (100 = tendance de long terme). Remplace les indices PMI, payants.
 avance:
@@ -146,7 +143,6 @@ avance:
   br: {nom: Indicateur avancé Brésil, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "BRA.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "BRA.M.LI.IX._Z.AA.IX._Z.H"}]}
   it: {nom: Indicateur avancé Italie, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "ITA.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "ITA.M.LI.IX._Z.AA.IX._Z.H"}]}
   mx: {nom: Indicateur avancé Mexique, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "MEX.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "MEX.M.LI.IX._Z.AA.IX._Z.H"}]}
-  id: {nom: Indicateur avancé Indonésie, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "IDN.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "IDN.M.LI.IX._Z.AA.IX._Z.H"}]}
 
 # Taux courts à 3 mois, en % : la poche « liquidités » du portefeuille permanent.
 taux3m:
@@ -160,7 +156,6 @@ taux3m:
   gb: {nom: Taux 3 mois Royaume-Uni, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: bis_taux, pays: GB}, {type: fred, id: IR3TIB01GBM156N}]}
   ca: {nom: Taux 3 mois Canada, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "CAN.M.IR3TIB.PA._Z._Z._Z._Z.N"}, {type: fred, id: IR3TIB01CAM156N}, {type: bis_taux, pays: CA}]}
   mx: {nom: Taux 3 mois Mexique, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "MEX.M.IR3TIB.PA._Z._Z._Z._Z.N"}, {type: fred, id: IR3TIB01MXM156N}, {type: bis_taux, pays: MX}]}
-  id: {nom: Taux 3 mois Indonésie, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: bis_taux, pays: ID}, {type: fred, id: IR3TIB01IDM156N}]}
   br: {nom: Taux directeur Brésil (Selic), frequence: M, approximation: "taux directeur de la banque centrale (BRI)", sources: [{type: bis_taux, pays: BR}]}
 
 # Indice Big Mac (The Economist, publié sur GitHub) : sur- ou sous-évaluation de chaque monnaie face à l'euro, en %.
@@ -176,27 +171,11 @@ bigmac:
   br: {nom: Big Mac Brésil, frequence: S, sources: [{type: bigmac, iso: BRA}]}
   gb: {nom: Big Mac Royaume-Uni, frequence: S, sources: [{type: bigmac, iso: GBR}]}
   mx: {nom: Big Mac Mexique, frequence: S, sources: [{type: bigmac, iso: MEX}]}
-  id: {nom: Big Mac Indonésie, frequence: S, sources: [{type: bigmac, iso: IDN}]}
   de: {nom: "Big Mac zone euro (face au dollar)", frequence: S, sources: [{type: bigmac, iso: EUZ, base: USD}]}
   fr: {nom: "Big Mac zone euro (face au dollar)", frequence: S, sources: [{type: bigmac, iso: EUZ, base: USD}]}
   it: {nom: "Big Mac zone euro (face au dollar)", frequence: S, sources: [{type: bigmac, iso: EUZ, base: USD}]}
 
 # Finances publiques françaises (Eurostat) et politique monétaire (BCE). Fréquence A = annuelle.
-immobilier:
-  cn: {nom: Immobilier Chine, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: CN}, {type: fred, id: QCNN628BIS}]}
-  kr: {nom: Immobilier Corée, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: KR}, {type: fred, id: QKRN628BIS}]}
-  au: {nom: Immobilier Australie, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: AU}, {type: fred, id: QAUN628BIS}]}
-  in: {nom: Immobilier Inde, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: IN}, {type: fred, id: QINN628BIS}]}
-  us: {nom: Immobilier États-Unis, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: US}, {type: fred, id: QUSN628BIS}]}
-  ca: {nom: Immobilier Canada, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: CA}, {type: fred, id: QCAN628BIS}]}
-  br: {nom: Immobilier Brésil, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: BR}, {type: fred, id: QBRN628BIS}]}
-  ez: {nom: Immobilier zone euro, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: XM}, {type: fred, id: QXMN628BIS}]}
-  fr: {nom: Immobilier France, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: FR}, {type: fred, id: QFRN628BIS}]}
-  de: {nom: Immobilier Allemagne, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: DE}, {type: fred, id: QDEN628BIS}]}
-  gb: {nom: Immobilier Royaume-Uni, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: GB}, {type: fred, id: QGBN628BIS}]}
-  it: {nom: Immobilier Italie, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: IT}, {type: fred, id: QITN628BIS}]}
-  mx: {nom: Immobilier Mexique, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: MX}, {type: fred, id: QMXN628BIS}]}
-  id: {nom: Immobilier Indonésie, frequence: Q, publication: "chaque trimestre (environ 5 mois de décalage)", fraicheur_jours: 420, masquer_jours: 540, sources: [{type: bis_immo, pays: ID}, {type: fred, id: QIDN628BIS}]}
 
 # Cryptomonnaies, en dollars (converties en euros au taux BCE). Cotées 7 jours sur 7.
 # Indices obligataires d'État publiés directement (coupons réinvestis), quand ils existent gratuitement.

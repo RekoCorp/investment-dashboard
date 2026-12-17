@@ -36,7 +36,7 @@ def proche(a, b, tol=1e-6, rel=True) -> bool:
 
 # bornes plausibles par groupe (au-delà : valeur impossible ou unité fausse)
 BORNES = {"bourses": (1e-3, 1e7), "changes": (1e-4, 1e6), "taux10": (-1.5, 30), "inflation": (-10, 60),
-          "taux3m": (-1.5, 40), "avance": (50, 130), "bigmac": (-90, 150), "immobilier": (5, 1000),
+          "taux3m": (-1.5, 40), "avance": (50, 130), "bigmac": (-90, 150),
           "fmi_croissance": (-25, 25), "fmi_chomage": (0, 40), "fmi_dette": (0, 300), "fmi_solde": (-30, 20),
           "fmi_courant": (-30, 40), "fmi_inflation": (-10, 100), "crypto": (1e-3, 1e7), "themes": (0.01, 1e5)}
 PAR_CLE = {("matieres", "or_usd"): (250, 10000), ("matieres", "brent_usd"): (10, 250), ("matieres", "wti_usd"): (-40, 250),

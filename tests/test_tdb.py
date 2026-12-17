@@ -286,9 +286,9 @@ def test_toutes_les_zones_et_le_monde_ont_une_boussole():
     p = calculs.construire(cfg, controles.affichables(d, ev), ev, True, "test")
     noms = {z["nom"] for z in p["boussole"]["zones"]}
     zones = [z for r in cfg["zones"]["regions"] for z in r["zones"]]
-    assert len(zones) == 14
+    assert len(zones) == 13
     attendus = {z["nom"] for z in zones if z["boussole"] == "oui"} | {"Monde"}
-    assert len(attendus) == 15
+    assert len(attendus) == 14
     assert attendus <= noms
     assert not p["boussole"]["absentes"]                                                # chaque pays gardé a sa boussole
 
@@ -355,7 +355,7 @@ def test_bilan_sante_note_et_securite():
     d = donnees.prolonger_escaliers(d, etats)
     ev = controles.evaluer(etats, d, cfg["reglages"])
     p = calculs.construire(cfg, controles.affichables(d, ev), ev, True, "test")
-    assert "dette_france" not in p and len(p["sante"]["lignes"]) == 14
+    assert "dette_france" not in p and len(p["sante"]["lignes"]) == 13
     fr = next(z for r in p["regions"] for z in r["zones"] if z["cle"] == "fr")["sante"]
     pts = {"bien": 2, "moyen": 1, "mauvais": 0}
     assert fr["note"] == round(100 * sum(pts[i["niveau"]] for i in fr["indicateurs"]) / (2 * fr["nb"]))
@@ -394,7 +394,7 @@ def test_disposition_identique_pour_tous_les_pays():
     fr = next(z for z in pays if z["cle"] == "fr")
     bm = next(g for g in fr["graphiques"] if g["id"] == "fr_bigmac")
     assert not bm.get("absent") and "dollar" in bm["titre"]                         # zone euro : l'euro face au dollar
-    retires = {"jp_immo"}                                                    # retiré volontairement : source gratuite trop en retard
+    retires = set()
     assert not [g for z in pays for g in z["graphiques"] if g.get("absent") and z["cle"] != "cn" and g["id"] not in retires]   # fiches complètes
 
 
@@ -428,7 +428,7 @@ def test_rapport_audit():
     cfg, ev, _ = _payload_demo()
     txt = controles.rapport_audit(cfg, ev)
     france = next(l for l in txt.splitlines() if l.startswith("| France |"))
-    assert txt.count("\n| ") >= 15 and "| € |" in france and "| 2025 |" not in france   # une ligne par pays, euro signalé
+    assert txt.count("\n| ") >= 14 and "| € |" in france and "| 2025 |" not in france   # une ligne par pays, euro signalé
     assert "🟢 2025 |" in france                                             # données annuelles : l'année seule
     assert "Inflation Chine" in txt                                         # série retirée listée avec sa raison
 
@@ -704,3 +704,14 @@ def test_rattrapage_des_releves_manques():
     assert b.decider("schedule", b.RATTRAPAGE, U("2026-12-17 07:37"), R, U("2026-12-16 22:40"), False)[0]       # sauté : on rattrape
     assert not b.decider("schedule", b.RATTRAPAGE, U("2026-12-17 07:37"), R, U("2026-12-16 22:40"), True)[0]    # déjà en cours
     assert b.page_generee_le('x"genere":"2026-12-17 05:53 UTC"y') == U("2026-12-17 05:53")
+
+
+def test_indonesie_et_immobilier_supprimes_partout():
+    cfg, ev, p = _payload_demo()
+    assert "immobilier" not in cfg["series"]
+    assert all(z["cle"] != "id" for r in p["regions"] for z in r["zones"])
+    assert all("id" not in grp for grp in cfg["series"].values() if isinstance(grp, dict))
+    assert "id" not in cfg["zones"]["monde"]["poids_actions"] and "id" not in cfg["zones"]["monde"]["poids_obligations"]
+    import json
+    texte = json.dumps(p, ensure_ascii=False)
+    assert "mmobilier" not in texte and "Indonésie" not in texte

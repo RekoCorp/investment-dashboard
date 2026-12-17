@@ -978,11 +978,6 @@ def page_zone(ctx: Contexte, z: dict, sg: dict) -> dict:
                             [("bourses", cle), ("matieres", "or_usd"), ctx.cle_oblig(cle), ("taux3m", tc)], log=True,
                             lecture="25 % actions, 25 % or, 25 % obligations à 10 ans, 25 % liquidités à 3 mois, rééquilibré chaque janvier",
                             note_calcul="actions hors dividendes, obligations reconstituées à partir du taux"))
-    im = ctx.s("immobilier", cle)
-    if im is not None:
-        series = [{"nom": "Prix nominaux", "data": pts(im, 4)}]
-        gs.append(graphique(f"{cle}_immo", "Prix de l'immobilier résidentiel (2010 = 100)", series, ctx, [("immobilier", cle)],
-                            lecture="indice de la Banque des règlements internationaux ; utile pour repérer les marchés en surchauffe ou en baisse"))
     if ctx.s("avance", cle) is not None:
         gs.append(graphique(f"{cle}_avance", "Indicateur avancé de l'OCDE",
                             [{"nom": "Indicateur", "data": pts(ctx.s("avance", cle))}], ctx, [("avance", cle)],
@@ -1009,7 +1004,6 @@ EMPLACEMENTS = [
     ("change", "Sa monnaie", [("changes",)]),
     ("bigmac", "Sa monnaie selon le prix du Big Mac", [("bigmac",)]),
     ("permanent", "Portefeuille permanent, en monnaie locale", [("bourses",), ("taux10", "oblig_indice"), ("taux3m",)]),
-    ("immo", "Prix de l'immobilier résidentiel", [("immobilier",)]),
     ("avance", "Indicateur avancé de l'OCDE", [("avance",)]),
 ]
 
@@ -1083,7 +1077,6 @@ def evolutions_pays(ctx: Contexte, z: dict) -> dict:
         ("Or, en monnaie locale", or_loc, "pct", "", ("matieres", "or_usd"), True),
         ("Taux à 10 ans", ctx.s("taux10", cle), "pt", "%", ("taux10", cle), False),
         ("Inflation", ctx.s("inflation", cle), "pt", "%", ("inflation", cle), False),
-        ("Immobilier", ctx.s("immobilier", cle), "pct", "", ("immobilier", cle), True),
     ])
 
 

@@ -78,7 +78,7 @@ def resume(evals: list) -> dict:
 # --- rapport d'audit : une matrice pays × indicateur, écrite à chaque mise à jour -----------------------
 COLONNES_AUDIT = [("bourses", "Bourse"), ("changes", "Change"), ("taux10", "Taux État"),
                   ("inflation", "Inflation"), ("avance", "Avancé"), ("taux3m", "Taux court"), ("bigmac", "Big Mac"),
-                  ("immobilier", "Immobilier"), ("fmi_croissance", "Croissance"), ("fmi_chomage", "Chômage"),
+                  ("fmi_croissance", "Croissance"), ("fmi_chomage", "Chômage"),
                   ("fmi_dette", "Dette"), ("fmi_solde", "Solde"), ("fmi_courant", "Bal. cour.")]
 SYMBOLES = {"vert": "🟢", "orange": "🟠", "rouge": "🔴"}
 

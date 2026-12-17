@@ -13,7 +13,6 @@ Produit par `python -m tdb couverture` (sans réseau) :
 | Inde | 1 | 2 | 3 | 2 | 2 | 2 ≈ | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 | Corée du Sud | 1+S | 2 | 2 | 2 | 2 | 2 ≈ | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 | Australie | 1 | 2 | 2 | 2 | 2 | 2 ≈ | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
-| Indonésie | 1 | 2 | 1 | 3 | 2 | 2 ≈ | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 | États-Unis | 2+S | 2 | 2 | 2 | 2 | 2 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 | Canada | 1 | 2 | 2 | 2 | 2 | 2 ≈ | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 | Brésil | 1 | 2 | 2 | 2 | 2 | 1 ≈ | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
@@ -98,3 +97,9 @@ Trois exécutions réelles ont permis de corriger ce que les tests simulés ne p
 Corrigés ensuite grâce aux valeurs réelles : WNRG introuvable par son ISIN (code Euronext Amsterdam WNRG.AS, historique coupé avant le lancement de l'ETF en 2016) ; ETC or trouvé sous un code hors bourse à l'historique court (code IGLN.L, Londres, depuis 2011) ; Yahoo ne renvoie plus qu'un seul point pour le CSI 300 (Chine) : remplacé par l'indice composite de Shanghai.
 
 Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 2024 : pas de boussole indonésienne) et l'immobilier japonais (dernière donnée 4e trimestre 2025, publiée avec 14 mois de retard).
+
+
+## 8. Suppressions du 17/12/2026
+
+- **Page Indonésie supprimée** : aucun taux d'État à 10 ans gratuit et à jour (OCDE arrêté en décembre 2024), donc pas de boussole.
+- **Immobilier supprimé sur toutes les pages** : la seule source gratuite (BRI) publie chaque trimestre avec environ 5 mois de décalage, et plus d'un an pour le Japon.

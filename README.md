@@ -8,10 +8,10 @@ Un tableau de bord visuel pour suivre l'économie mondiale sur le long terme, en
 |---|---|
 | Vue d'ensemble | **Ce qui a changé cette semaine** (changements de cadran, plus fortes variations sur 7 jours, indicateurs de santé qui changent de niveau, poches hors de ±5 points) · 15 valeurs clés avec leurs variations sur 1 mois et 1 an · le **tableau de santé économique** des 14 pays (note sur 100, chaque indicateur en vert / orange / rouge, clic pour ouvrir le pays) · la **boussole des cadrans** (chaque zone placée selon croissance et inflation, avec son parcours sur 12 mois) · la **carte du monde** colorée par régime · l'**historique des régimes** mois par mois · en barres triées, avec choix 1 an / 5 ans / 10 ans : **actions**, **obligations d'État**, **classes d'actifs** (tout en euros) · **taux réels** · **valorisation des devises** (indice Big Mac) · **comparer des pays** (jusqu'à 5, sur la règle croissance, la règle inflation, la bourse en euros ou les taux) · **la boussole a-t-elle de l'avance ?** (signal croissance américain face aux récessions officielles du NBER) |
 | Monde | Boussole mondiale (actions mondiales ÷ pétrole, or ÷ obligations mondiales) · prix mondiaux : pétrole, or, cuivre, cuivre ÷ or, dollar |
-| Asie-Pacifique | Japon, Chine, Inde, Corée du Sud, Australie, Indonésie |
+| Asie-Pacifique | Japon, Chine, Inde, Corée du Sud, Australie |
 | Amériques | États-Unis (avec le cycle américain : écart de taux 10 ans − 2 ans, VIX, Fed, inflation anticipée, taux réel, M2, chômage), Canada, Brésil, Mexique |
 | Europe | Allemagne, France, Italie, Royaume-Uni |
-| Pour chaque pays | **Bilan de santé économique** (note sur 100 et jauge vert / orange / rouge pour 10 indicateurs) · **Prix de l'immobilier résidentiel** (BRI) · **Quatre quadrants** (sa position et son parcours) · bourse en monnaie locale et en euros · **règle croissance** et **règle inflation** (écart à la moyenne, en aires bleues et rouges) · inflation et taux à 10 ans · change · monnaie selon le **Big Mac** · **portefeuille permanent** en monnaie locale (25 % actions, or, obligations, liquidités) face aux actions seules · indicateur avancé de l'OCDE |
+| Pour chaque pays | **Bilan de santé économique** (note sur 100 et jauge vert / orange / rouge pour 10 indicateurs) · **Quatre quadrants** (sa position et son parcours) · bourse en monnaie locale et en euros · **règle croissance** et **règle inflation** (écart à la moyenne, en aires bleues et rouges) · inflation et taux à 10 ans · change · monnaie selon le **Big Mac** · **portefeuille permanent** en monnaie locale (25 % actions, or, obligations, liquidités) face aux actions seules · indicateur avancé de l'OCDE |
 | Cryptomonnaies | Bitcoin, Ethereum et Solana en euros : valeurs du jour, performance sur 1, 3 et 5 ans, perte maximale, recul depuis le plus haut, volatilité sur 3 mois · **prix d'un bitcoin en onces d'or** · **bitcoin, or et taux 10 ans américain** sur un même graphique (taux sur l'axe de droite) · corrélation du bitcoin avec les actions américaines, l'or et le taux 10 ans américain |
 | Hypercroissance | Les 8 secteurs de ta liste (IA, robots, métaux, spatial, réseau électrique, nucléaire, quantique, génomique, plus le bitcoin) : performance, recul, volatilité, corrélation avec ton portefeuille |
 | Portefeuille | Performance, volatilité et pertes maximales · **effet du yen sur XJSE** (ETF non couvert : actif en yens et yen face à l’euro) · effet du rééquilibrage · **mes règles** vérifiées automatiquement · **ce que chaque poche a rapporté dans chaque régime** · **ton portefeuille sur longue période** et ses plus fortes baisses, avec le temps qu'il a fallu pour revenir · part de chaque poche · écart à l'objectif · recul depuis le plus haut · corrélations depuis le départ et sur les 26 dernières semaines |
@@ -27,7 +27,7 @@ Un tableau de bord visuel pour suivre l'économie mondiale sur le long terme, en
 | Change | BCE (taux de référence) | FRED, recalculé via le dollar ; BRI |
 | Pétrole | FRED (EIA) | Yahoo |
 | Or, cuivre | Yahoo (contrats à terme) | FRED (cuivre mensuel) |
-| Taux d'État à 10 ans | FRED (OCDE), Eurostat ; OCDE pour la Chine, le Brésil, l'Inde, l'Indonésie | OCDE, Eurostat |
+| Taux d'État à 10 ans | FRED (OCDE), Eurostat ; OCDE pour la Chine, le Brésil, l'Inde | OCDE, Eurostat |
 | Inflation | OCDE, Eurostat, FMI (mensuelle) | FMI (annuelle) |
 | Indicateurs avancés | OCDE | DBnomics |
 | Bourses | Yahoo (indices) | FRED (Nikkei, S&P 500), Stooq (facultatif) |
@@ -36,14 +36,13 @@ Un tableau de bord visuel pour suivre l'économie mondiale sur le long terme, en
 | Croissance, chômage, dette, solde public, balance courante | FMI, Perspectives de l'économie mondiale (API DataMapper) : années passées seulement, jamais de prévision | — |
 | Cryptomonnaies | FRED (Coinbase) pour le bitcoin et l'ethereum, Coinbase pour Solana | Yahoo |
 | Valorisation des devises | The Economist, indice Big Mac (GitHub), deux relevés par an ; pour l'Allemagne, la France et l'Italie : l'euro face au dollar | — |
-| Immobilier résidentiel | BRI, via FRED | — |
 
 Yahoo n'est pas une source officielle : elle sert pour les bourses et les ETF, qu'aucune source officielle ne publie gratuitement. Quand Yahoo et une source officielle donnent la même donnée, elles sont comparées.
 
 ## Sources vérifiées
 
 Vérifiées en ligne le 15 décembre 2026, publiées et à jour :
-- **FRED** : taux directeur de la Fed, inflation anticipée et taux réel à 10 ans (quotidiens), masse monétaire M2 (mensuelle), prix de l'immobilier (BRI, trimestriels) ; taux à 10 ans de la France, du Japon, de la Corée, de l'Australie, de l'Inde, de l'Allemagne, du Royaume-Uni, de la Suisse et du Canada (octobre 2026) ; Brent et dollar large (quotidiens) ; écart 10 ans - 2 ans et VIX (quotidiens) ; taux à 3 mois américain (novembre 2026) et japonais (septembre 2026) ; cuivre (octobre 2026).
+- **FRED** : taux directeur de la Fed, inflation anticipée et taux réel à 10 ans (quotidiens), masse monétaire M2 (mensuelle) ; taux à 10 ans de la France, du Japon, de la Corée, de l'Australie, de l'Inde, de l'Allemagne, du Royaume-Uni, de la Suisse et du Canada (octobre 2026) ; Brent et dollar large (quotidiens) ; écart 10 ans - 2 ans et VIX (quotidiens) ; taux à 3 mois américain (novembre 2026) et japonais (septembre 2026) ; cuivre (octobre 2026).
 - **Eurostat** : dette publique trimestrielle, solde public annuel, inflation harmonisée, taux à 10 ans et à 3 mois de la zone euro.
 - **The Economist** : indice Big Mac, testé sur les vraies données.
 - **OCDE** : le format des requêtes est conforme à la documentation officielle. La réponse de l'API, elle, sera vérifiée à la première mise à jour.
@@ -141,7 +140,7 @@ Tous les seuils, les noms des états et le nombre minimal d'indicateurs se règl
 
 ## Fiches pays : la même disposition partout
 
-Chaque fiche pays a les mêmes cases, dans le même ordre : bilan de santé, **évolutions** (1 semaine, 1 mois, 1 an, 5 ans), quadrants, bourse, règle croissance, règle inflation, inflation et taux, monnaie, Big Mac, portefeuille permanent, immobilier, indicateur avancé. Quand une donnée manque, la case reste à sa place et dit pourquoi (pas de source gratuite, ou source retirée par la règle de sécurité).
+Chaque fiche pays a les mêmes cases, dans le même ordre : bilan de santé, **évolutions** (1 semaine, 1 mois, 1 an, 5 ans), quadrants, bourse, règle croissance, règle inflation, inflation et taux, monnaie, Big Mac, portefeuille permanent, indicateur avancé. Quand une donnée manque, la case reste à sa place et dit pourquoi (pas de source gratuite, ou source retirée par la règle de sécurité).
 
 ## Audit des données
 
