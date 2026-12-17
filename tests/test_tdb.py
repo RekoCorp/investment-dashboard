@@ -715,3 +715,21 @@ def test_indonesie_et_immobilier_supprimes_partout():
     import json
     texte = json.dumps(p, ensure_ascii=False)
     assert "mmobilier" not in texte and "Indonésie" not in texte
+
+
+def test_yahoo_ne_garde_que_des_clotures(monkeypatch):
+    import sys, types
+    from tdb import sources as S
+    maintenant = pd.Timestamp.now(tz="UTC")
+    idx = pd.DatetimeIndex([maintenant - pd.Timedelta(days=1), maintenant]).tz_convert("America/New_York")
+    class T:
+        def __init__(self, ouvert):
+            self.history_metadata = {"currentTradingPeriod": {"regular": {
+                "start": int((maintenant - pd.Timedelta(hours=2)).timestamp()),
+                "end": int((maintenant + pd.Timedelta(hours=(4 if ouvert else -1))).timestamp())}}}
+        def history(self, **k):
+            return pd.DataFrame({"Close": [100.0, 103.0]}, index=idx)
+    for ouvert, attendu, tick in ((True, [100.0], "^GSPC"), (False, [100.0, 103.0], "^GSPC"), (True, [100.0, 103.0], "BTC-USD")):
+        monkeypatch.setitem(sys.modules, "yfinance", types.SimpleNamespace(Ticker=lambda t, o=ouvert: T(o)))
+        monkeypatch.setattr(S.time, "sleep", lambda *_: None)
+        assert list(S.yahoo(tick)) == attendu, (ouvert, tick)

@@ -238,12 +238,13 @@ def yahoo(ticker: str, debut: str = "2000-01-01", ajuste: bool = False, **_) -> 
         raise SourceError("yfinance non installé") from e
     if _echecs_site.get("yahoo", 0) >= 3:
         raise SourceError("Yahoo : bloqué pendant cette mise à jour (3 cotations de suite sans réponse)")
-    h, derniere = None, ""
+    h, derniere, tk = None, "", None
     for attente in (0, 8, 25):  # Yahoo limite parfois les appels depuis les serveurs : on patiente et on réessaie
         time.sleep(attente + 0.5)
         try:
             COMPTEUR["Yahoo Finance (yfinance)"] += 1
-            h = yf.Ticker(ticker).history(start=debut, auto_adjust=ajuste, actions=False)
+            tk = yf.Ticker(ticker)
+            h = tk.history(start=debut, auto_adjust=ajuste, actions=False)
             if h is not None and not h.empty:
                 break
         except Exception as e:  # yfinance lève des erreurs variées
@@ -253,8 +254,31 @@ def yahoo(ticker: str, debut: str = "2000-01-01", ajuste: bool = False, **_) -> 
         raise SourceError(f"Yahoo {ticker} : aucune donnée {derniere}".strip())
     _echecs_site["yahoo"] = 0
     s = h["Close"]
+    if not ticker.upper().endswith(("-USD", "-EUR")):       # la crypto cote en continu : son dernier cours reste
+        s = _sans_seance_en_cours(s, tk)
     s.index = s.index.tz_localize(None).normalize()
     return _clean(s)
+
+
+def _sans_seance_en_cours(s: pd.Series, tk) -> pd.Series:
+    """Yahoo ajoute la séance du jour avec un cours provisoire tant que la Bourse est ouverte.
+    On ne garde que des clôtures : si la séance n'est pas finie, la dernière valeur est retirée."""
+    try:
+        meta = getattr(tk, "history_metadata", None) or tk.get_history_metadata() or {}
+        reg = (meta.get("currentTradingPeriod") or {}).get("regular") or {}
+        debut_s, fin_s = reg.get("start"), reg.get("end")
+        if not (debut_s and fin_s and len(s)):
+            return s
+        maintenant = pd.Timestamp.now(tz="UTC")
+        ouverture = pd.Timestamp(int(debut_s), unit="s", tz="UTC")
+        cloture = pd.Timestamp(int(fin_s), unit="s", tz="UTC")
+        tz = s.index.tz or "UTC"
+        jour_seance = ouverture.tz_convert(tz).normalize()
+        if ouverture <= maintenant < cloture and s.index[-1].tz_convert(tz).normalize() >= jour_seance:
+            return s.iloc[:-1]
+    except Exception:            # métadonnées absentes ou changées : on ne retire rien
+        pass
+    return s
 
 
 def yahoo_etf(isin: str, ticker: str | None = None, debut: str = "2000-01-01") -> tuple[pd.Series, str, str]:
