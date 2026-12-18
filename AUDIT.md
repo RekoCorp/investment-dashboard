@@ -174,3 +174,17 @@ Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 20
   - part de la dette détenue par les non-résidents, et par les banques et assureurs nationaux ;
   - réserves de change asiatiques par emploi ;
   - poids de l'énergie dans le S&P 500.
+
+## 15. Audit des valeurs réelles du 18/12/2026
+
+- **Comparées à des sources indépendantes, conformes** :
+  - Nikkei 60 482,35 et KOSPI 5 150 (18/12) ;
+  - VIX 20,38 (17/12) ;
+  - bitcoin vers 45 000 $, −47 % sur un an ;
+  - or vers 3 700 $, environ −15 % sur 2026 ;
+  - Brent 89,66 $ (Yahoo et CNBC concordent) ;
+  - euro à 1,07 $ ;
+  - taux de la Fed au milieu de la fourchette de 4,00 à 4,25 % ;
+  - inflation des États-Unis 3,7 %, de la zone euro 3,7 %, de la France 3,1 %, de l'Allemagne 2,7 % et de l'Italie 5,6 %.
+- **Corrigé** : les taux à 10 ans de la France, de l'Italie, de la Corée, de l'Inde, de la Chine, du Brésil et du Mexique étaient des moyennes mensuelles (France : 4,81 % en novembre, contre 4,52 % le 18/12). Ils deviennent quotidiens, avec les moyennes mensuelles officielles en historique et en secours. L'Allemagne passe au Bund de référence (Bundesbank en secours). L'écart avec le Bund se calcule sur le dernier jour commun.
+- **Garde-fou** : un flux de taux CNBC qui renverrait un prix d'obligation au lieu d'un rendement est rejeté.

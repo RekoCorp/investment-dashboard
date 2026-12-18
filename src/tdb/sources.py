@@ -877,7 +877,7 @@ def banque_mondiale(indicateur: str, pays: str, groupe: str = "", debut: str = "
     return s[s.index >= pd.Timestamp(debut)]
 
 
-def cnbc(symbole: str, debut: str = "2000-01-01", **_) -> pd.Series:
+def cnbc(symbole: str, debut: str = "2000-01-01", taux: bool = False, **_) -> pd.Series:
     """CNBC (gratuit, sans clé) : environ 2 ans de clôtures quotidiennes. Secours de Yahoo : raccordé à l'historique en
     mémoire. La séance du jour (date UTC) est toujours écartée : en secours, mieux vaut un jour de retard qu'un cours provisoire."""
     js = _get("https://ts-api.cnbc.com/harmony/app/charts/1Y.json", params={"symbol": symbole}).json()
@@ -890,6 +890,8 @@ def cnbc(symbole: str, debut: str = "2000-01-01", **_) -> pd.Series:
     s = s[s.index < pd.Timestamp.now(tz="UTC").tz_localize(None).normalize()]
     if not len(s):
         raise SourceError(f"CNBC {symbole} : aucune clôture")
+    if taux and not (-2 < float(s.median()) < 30):     # un rendement, jamais un prix d'obligation
+        raise SourceError(f"CNBC {symbole} : valeurs hors d'un rendement plausible (médiane {s.median():.2f})")
     return s[s.index >= pd.Timestamp(debut)]
 
 

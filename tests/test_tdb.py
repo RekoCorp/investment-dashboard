@@ -1058,3 +1058,29 @@ def test_multiplicateur_a_la_main():
     # dette 100 % -> 120 % du PIB, PIB nominal +30 % : PIB ajouté 0,3 ; dette ajoutée 1,2 x 1,3 - 1 = 0,56 -> 0,536
     k, d0, d1 = 1.3, 1.0, 1.2
     assert round((k - 1) / (d1 * k - d0), 3) == 0.536
+
+
+def test_ecart_avec_l_allemagne_quotidien():
+    cfg, ev, p = _payload_demo()
+    fr = {i["cle"]: i for z in [z for r in p["regions"] for z in r["zones"] if z["cle"] == "fr"] for i in z["sante"]["indicateurs"]}
+    assert fr["spread"]["note"] in ("cours de clôture du même jour", "moyennes du mois")
+
+
+def test_taux_quotidiens_cnbc_refuse_un_prix():
+    import pandas as pd
+    from tdb import sources
+    js = {"barData": {"priceBars": [{"tradeTime": f"202612{d:02d}000000", "close": "98.5"} for d in range(1, 15)]}}
+    class R:
+        def json(self): return js
+    vieux = sources._get
+    sources._get = lambda *a, **k: R()
+    try:
+        try:
+            sources.cnbc("FR10Y-FR", taux=True)
+            assert False, "un prix d'obligation ne doit jamais passer pour un rendement"
+        except sources.SourceError:
+            pass
+        js["barData"]["priceBars"] = [{"tradeTime": f"202612{d:02d}000000", "close": "4.5"} for d in range(1, 15)]
+        assert float(sources.cnbc("FR10Y-FR", taux=True).iloc[-1]) == 4.5
+    finally:
+        sources._get = vieux

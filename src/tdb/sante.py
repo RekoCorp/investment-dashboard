@@ -71,11 +71,19 @@ def _mesures(ctx: Contexte, z: dict, sg: dict) -> dict:
     if dev == "eur" and cle != "de":
         a, b = ctx.s("taux10", cle), ctx.s("taux10", "de")
         if a is not None and b is not None:
-            e = ((a.resample("MS").mean() - b.resample("MS").mean()) * 100).dropna()
-            v, p, d = _dernier(e)
+            j = pd.concat([a, b], axis=1, sort=True).dropna()
+            quotidien = len(j) > 30 and (j.index[-1] - j.index[-20]).days < 40 and (a.index[-1] - j.index[-1]).days <= 7
+            if quotidien:     # deux taux quotidiens : écart du dernier jour coté des deux côtés
+                e = (j.iloc[:, 0] - j.iloc[:, 1]) * 100
+                v, d = float(e.iloc[-1]), e.index[-1]
+                p = float(e[e.index <= d - pd.Timedelta(days=28)].iloc[-1]) if len(e[e.index <= d - pd.Timedelta(days=28)]) else None
+                per, note = d.strftime("%d/%m/%Y"), "cours de clôture du même jour"
+            else:             # au moins un taux mensuel : moyennes du mois
+                e = ((a.resample("MS").mean() - b.resample("MS").mean()) * 100).dropna()
+                v, p, d = _dernier(e)
+                per, note = (d.strftime("%m/%Y") if d is not None else None), "moyennes du mois"
             if v is not None:
-                m["spread"] = {"valeur": v, "avant": p, "periode": d.strftime("%m/%Y"), "cles": [("taux10", cle), ("taux10", "de")],
-                               "note": "moyennes du mois"}
+                m["spread"] = {"valeur": v, "avant": p, "periode": per, "cles": [("taux10", cle), ("taux10", "de")], "note": note}
     # taux court réel : taux à 3 mois moins inflation
     t3, inf3 = ctx.s("taux3m", z.get("taux_court", cle)), ctx.s("inflation", cle)
     if t3 is not None and inf3 is not None:

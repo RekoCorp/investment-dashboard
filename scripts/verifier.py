@@ -136,6 +136,15 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
                 g = max(cands, key=lambda x: x[0])[1]
                 ok(proche(sante["r_g"]["valeur"], r - g, 1e-3, rel=False), f"{cle} r − g",
                    f"affiché {sante['r_g']['valeur']} / recalculé {r - g:.3f}")
+        # 2d ter. écart avec l'Allemagne recalculé (dernier jour commun ou moyennes du mois)
+        if "spread" in sante and tx is not None and d.get(("taux10", "de")) is not None:
+            j = pd.concat([tx, d[("taux10", "de")]], axis=1).dropna()
+            if sante["spread"].get("note") == "cours de clôture du même jour":
+                attendu = (j.iloc[-1, 0] - j.iloc[-1, 1]) * 100
+            else:
+                attendu = ((tx.resample("MS").mean() - d[("taux10", "de")].resample("MS").mean()) * 100).dropna().iloc[-1]
+            ok(proche(sante["spread"]["valeur"], attendu, 0.01, rel=False), f"{cle} écart avec l'Allemagne",
+               f"affiché {sante['spread']['valeur']:.1f} / recalculé {attendu:.1f} pb")
         # 2e. niveaux du bilan de santé = seuils de config/sante.yaml ; note = moyenne des points
         cat = z.get("categorie", "emergent")
         pts = {"bien": 2, "moyen": 1, "mauvais": 0}
