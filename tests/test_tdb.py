@@ -651,7 +651,7 @@ def test_chaque_graphique_et_chaque_valeur_dit_son_rythme():
     assert not sans, sans[:10]
     lignes = [l for r in p["regions"] for z in r["zones"] for l in z["evolutions"]["lignes"] if l.get("statut")]
     assert lignes and all(l.get("rythme") for l in lignes)
-    assert p["meta"]["releves_utc"] == ["06:17", "14:17", "22:17"]
+    assert p["meta"]["releves_utc"] == ["10:35", "17:15", "22:35"]
     tex = {g["rythme"] for r in p["regions"] for z in r["zones"] for g in z["graphiques"] if g.get("rythme")}
     assert "chaque jour ouvré" in tex and "chaque mois" in tex and calculs.RYTHME_GAVE in tex
 

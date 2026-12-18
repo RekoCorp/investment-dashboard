@@ -35,7 +35,7 @@ Chiffre = nombre de sources (la première, puis les secours) · +S = secours Sto
 | Big Mac | 2 fois par an | — | 240 jours | 270 jours |
 | Croissance, chômage, dette, déficit, balance courante (FMI) | avril et octobre | année écoulée | 850 jours | 900 jours |
 
-Le tableau de bord se met à jour **chaque jour à 06:17 UTC**. Chaque fiche pays montre les évolutions sur **1 semaine, 1 mois, 1 an et 5 ans** ; une variation sur 1 semaine n'est affichée que pour une série quotidienne.
+Le tableau de bord se met à jour **trois fois par jour, juste après les clôtures : 10:35, 17:15 et 22:35 UTC** (cron-job.org, crons GitHub en secours). Chaque fiche pays montre les évolutions sur **1 an, 5 ans et 10 ans**.
 
 ## 3. Ce qui a été corrigé lors de cet audit
 
