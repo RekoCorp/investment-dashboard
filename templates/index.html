@@ -271,9 +271,8 @@ function semaine() {
   const reg = (W.regimes || []).map(r => `<div class="ligne"><span>${esc(r.nom)}</span><span><span class="regime r${REGIME_IDX(r.avant)}" style="opacity:.55">${esc(r.avant)}</span> → <span class="regime r${REGIME_IDX(r.apres)}">${esc(r.apres)}</span></span></div>`);
   const vars = (W.variations || []).map(v => `<div class="ligne"><span>${esc(v.nom)}</span><b class="${v.v >= 0 ? 'hausse' : 'baisse'}">${v.v > 0 ? '▲ +' : '▼ '}${NF(v.v, 1)} %</b></div>`);
   const seu = (W.seuils || []).map(x => `<div class="ligne"><span>${esc(x.nom)}</span><span><span class="point" style="background:${NIV_COUL[x.avant]}"></span> ${x.avant} → <b class="n-${x.apres}">${x.apres}</b></span></div>`);
-  const der = (W.derive || []).map(x => `<div class="ligne"><span>${esc(x.nom)}</span><b class="baisse">${x.ecart > 0 ? '+' : ''}${NF(x.ecart, 1)} pt</b></div>`);
   return el('div', {class: 'semaine'}, bloc('Changements de cadran', reg) + bloc('Plus fortes variations sur 7 jours', vars) +
-    bloc('Santé des pays : indicateurs qui changent de niveau', seu) + bloc('Portefeuille : poches hors de ±5 points', der));
+    bloc('Santé des pays : indicateurs qui changent de niveau', seu));
 }
 function vue() {
   const s = section('vue', 'Vue d\'ensemble');
@@ -291,7 +290,6 @@ function vue() {
        <div class="r">au ${DF(x.date)}${x.rythme ? ' · publiée ' + esc(x.rythme) : ''}</div>`));
   });
   s.appendChild(t);
-  if (D.sante) s.appendChild(carteSanteTableau());
   const g = el('div', {class: 'grille large'}); s.appendChild(g);
   g.appendChild(carteBoussole()); g.appendChild(carteMonde()); g.appendChild(carteFrise());
   g.appendChild(carteComparer());
@@ -555,20 +553,6 @@ function carteSante(S, nom) {
   if (S.absents.length) c.appendChild(el('p', {class: 'msg', style: 'margin:8px 2px 0'}, `Non comptés (pas de donnée sûre et à jour) : ${S.absents.map(esc).join(', ')}`));
   return c;
 }
-function carteSanteTableau() {
-  const T = D.sante;
-  const c = el('div', {class: 'carte', style: 'margin-bottom:12px'});
-  const cellule = (x) => x ? `<td class="c ${x.niveau}" title="${esc(x.titre)}">${x.texte ? esc(x.texte.replace('Boom ', 'B. ').replace('Récession ', 'R. ')) : x.valeur == null ? '–' : NF(x.valeur, x.dec)}</td>` : '<td class="c" style="color:var(--texte3)">–</td>';
-  c.innerHTML = `<div class="entete"><h3>Santé économique des pays</h3></div>${legendeNiveaux()}
-    <div class="defile"><table class="sante"><tr><th>Pays</th><th style="text-align:right">Note</th><th>État</th>${T.colonnes.map(([k, n]) => `<th style="text-align:center">${esc(n)}</th>`).join('')}</tr>
-    ${T.lignes.map(l => `<tr class="lien" data-cle="${l.cle}"><td>${esc(l.nom)}</td><td class="note n-${l.niveau || ''}">${l.note == null ? '–' : l.note}</td><td class="n-${l.niveau || ''}">${esc(l.etat || '')}</td>
-      ${T.colonnes.map(([k]) => cellule(l.cellules[k])).join('')}</tr>`).join('')}</table></div>
-    <div class="pied">Clique sur un pays pour voir son bilan détaillé · unités : % ou % du PIB ; taux réel en points ; indicateur avancé : 100 = tendance</div>`;
-  c.querySelectorAll('tr.lien').forEach(tr => tr.onclick = () => ouvrirPays(tr.dataset.cle));
-  return c;
-}
-const legendeNiveaux = () => `<div class="legende-r">${Object.keys(NIV).map(n => `<span><span class="point" style="background:${NIV_COUL[n]}"></span>${NIV[n]}</span>`).join('')}</div>`;
-const ouvrePays = {};
 function ouvrirPays(cle) { if (ouvrePays[cle]) ouvrePays[cle](); }
 
 /* ---- cryptomonnaies ---- */
@@ -588,7 +572,7 @@ function crypto() {
   const pc = v => v == null ? '–' : (v > 0 ? '+' : '') + NF(v, 1) + ' %';
   s.appendChild(el('div', {class: 'carte defile'}, `<table><tr><th></th><th style="text-align:right">1 an</th><th style="text-align:right">3 ans, par an</th><th style="text-align:right">5 ans, par an</th><th style="text-align:right">Perte max.</th><th style="text-align:right">Sous le plus haut</th></tr>
     ${K.tableau.map(l => `<tr><td>${esc(l.nom)}</td><td class="n">${pc(l.a1)}</td><td class="n">${pc(l.a3)}</td><td class="n">${pc(l.a5)}</td><td class="n">${NF(l.perte_max, 0)} %</td><td class="n">${NF(l.recul, 0)} %</td></tr>`).join('')}</table>
-    <div class="pied">En euros · cotation 7 jours sur 7, relevée à chaque mise à jour · actifs très volatils</div>`));
+    <div class="pied">En dollars · cotation 7 jours sur 7, relevée à chaque mise à jour · actifs très volatils</div>`));
   const g = el('div', {class: 'grille'}); g.style.marginTop = '12px';
   K.graphiques.forEach(x => g.appendChild(carteGraph(x))); s.appendChild(g);
 }
@@ -625,13 +609,7 @@ function portefeuille() {
   g.appendChild(carteGraph(P.graphiques[0]));
   g.appendChild(carteDerive(P));
   g.appendChild(carteGraph(P.graphiques[1]));
-  g.appendChild(carteGraph(P.graphiques[2]));
-  P.graphiques.slice(3).forEach(x => g.appendChild(carteGraph(x)));   // effet du change des ETF non couverts (yen)
   g.appendChild(carteRegles(P));
-  if (P.lien_regimes) g.appendChild(carteLien(P));
-  if (P.long) { P.long.graphiques.forEach(x => g.appendChild(carteGraph(x))); g.appendChild(carteEpisodes(P)); }
-  g.appendChild(carteCorr(P, 'tout', 'Corrélations depuis le départ'));
-  g.appendChild(carteCorr(P, 'recent', `Corrélations, ${P.correlations.recent.n} dernières semaines`));
 }
 function carteRegles(P) {
   const c = el('div', {class: 'carte'});
@@ -639,30 +617,6 @@ function carteRegles(P) {
   c.innerHTML = `<div class="entete"><h3>Mes règles</h3></div>${(P.regles || []).map(r => `<div class="regle"><span class="ic ${r.statut}">${ic[r.statut]}</span>
     <div><div style="font-size:13px">${esc(r.nom)}</div>${r.detail ? `<div class="msg">${esc(r.detail)}</div>` : ''}</div></div>`).join('')}
     <div class="pied">Règles écrites à l'avance dans config/regles.yaml · vert : respectée · rouge : à corriger</div>`;
-  return c;
-}
-function carteLien(P) {
-  const L = P.lien_regimes;
-  const c = el('div', {class: 'carte'});
-  c.innerHTML = `<div class="entete"><h3>Ce que chaque poche a rapporté selon le régime</h3></div>
-    ${P.regime_actuel ? `<div class="legende-r"><span>Régime actuel (États-Unis) : <span class="regime r${REGIME_IDX(P.regime_actuel)}">${esc(P.regime_actuel)}</span></span></div>` : ''}`;
-  const div = el('div', {class: 'zone-graph', style: 'height:300px'}); c.appendChild(div);
-  c.appendChild(el('div', {class: 'pied'}, `Rendement annuel moyen, ${L.debut} – ${L.fin} · régime connu le mois précédent · mois par régime : ${L.mois.join(' / ')}`));
-  planifier(div, () => ({animation: false, grid: {left: 8, right: 12, top: 56, bottom: 8, containLabel: true},
-    legend: {top: 0, left: 0, itemWidth: 10, itemHeight: 10, icon: 'rect', textStyle: {color: C.texte2, fontSize: 11}},
-    tooltip: {trigger: 'axis', axisPointer: {type: 'shadow'}, confine: true, backgroundColor: C.carte, borderColor: C.axe, textStyle: {color: C.texte, fontSize: 12}, valueFormatter: v => v == null ? '–' : NF(v, 1) + ' % par an'},
-    xAxis: {type: 'category', data: L.regimes.map(r => r.replace(' ', '\n')), axisLabel: {...axeTexte, color: C.texte, interval: 0}, axisTick: {show: false}, axisLine: {lineStyle: {color: C.axe}}},
-    yAxis: {type: 'value', axisLabel: {...axeTexte, formatter: '{value} %'}, splitLine: {lineStyle: {color: C.grille}}},
-    series: L.poches.map((n, j) => ({name: n.replace(/ \(.*\)/, ''), type: 'bar', barMaxWidth: 14, itemStyle: {color: PAL[j], borderRadius: 2}, data: L.valeurs.map(v => v[j])}))}));
-  return c;
-}
-function carteEpisodes(P) {
-  const L = P.long;
-  const c = el('div', {class: 'carte defile'});
-  c.innerHTML = `<div class="entete"><h3>Les plus fortes baisses depuis ${L.debut}</h3></div>
-    <table><tr><th>Du plus haut</th><th>Au plus bas</th><th style="text-align:right">Baisse</th><th style="text-align:right">Durée de la baisse</th><th style="text-align:right">Temps pour revenir</th></tr>
-    ${L.episodes.map(e => `<tr><td>${e.haut}</td><td>${e.creux}</td><td class="n baisse">${NF(e.profondeur, 1)} %</td><td class="n">${e.baisse_mois} mois</td><td class="n">${e.remontee_mois == null ? 'pas encore revenu' : e.remontee_mois + ' mois'}</td></tr>`).join('')}</table>
-    <div class="pied">Simulation sur les 4 ETF de ton portefeuille, rééquilibrés aux mêmes dates · par an : ${L.stats.par_an == null ? '–' : NF(L.stats.par_an, 1) + ' %'} · volatilité : ${NF(L.stats.vol, 1)} %</div>`;
   return c;
 }
 function carteDerive(P) {
@@ -679,27 +633,6 @@ function carteDerive(P) {
       markLine: {silent: true, symbol: 'none', lineStyle: {color: C.texte2, type: [6, 4]}, label: {show: false}, data: [{xAxis: -5}, {xAxis: 5}, {xAxis: 0, lineStyle: {type: 'solid', color: C.axe}}]}}]}));
   return c;
 }
-function carteCorr(P, k, titre) {
-  const X = P.correlations[k];
-  const c = el('div', {class: 'carte'});
-  c.innerHTML = `<div class="entete"><h3>${esc(titre)}</h3></div>`;
-  const div = el('div', {class: 'zone-graph'}); c.appendChild(div);
-  c.appendChild(el('div', {class: 'pied'}, `<span class="point p-vert"></span>${X.n} rendements hebdomadaires (cours publiés chaque jour ouvré) · cases pâles : entre −${NF(X.seuil, 2)} et +${NF(X.seuil, 2)}, pas distinguable de zéro`));
-  const noms = P.noms.map(n => n.length > 16 ? n.slice(0, 15) + '…' : n);
-  planifier(div, () => {
-    const data = [];
-    X.valeurs.forEach((l, i) => l.forEach((v, j) => data.push({value: [j, i, v], itemStyle: {opacity: i === j ? .25 : Math.abs(v) < X.seuil ? .35 : 1}})));
-    return {animation: false, grid: {left: 8, right: 8, top: 8, bottom: 8, containLabel: true},
-      xAxis: {type: 'category', data: noms, axisLabel: {...axeTexte, interval: 0, rotate: 20}, axisTick: {show: false}, axisLine: {show: false}},
-      yAxis: {type: 'category', data: noms, inverse: true, axisLabel: {...axeTexte, color: C.texte}, axisTick: {show: false}, axisLine: {show: false}},
-      visualMap: {show: false, min: -1, max: 1, dimension: 2, inRange: {color: ['#2b6cb0', '#9cc3ee', C.grille, '#f0a3a3', '#b83232']}},
-      series: [{type: 'heatmap', data, label: {show: true, color: C.texte, fontSize: 12, formatter: p => NF(p.value[2], 2)}, itemStyle: {borderColor: C.carte, borderWidth: 2}}]};
-  });
-  return c;
-}
-
-/* ---- fiabilité ---- */
-fetchMonde().then(() => { vue(); D.regions.forEach(region); crypto(); themesSection(); portefeuille(); });
 function fetchMonde() { try { echarts.registerMap('monde', MONDE); } catch (e) { console.warn(e); } return Promise.resolve(); }
 </script>
 </body>

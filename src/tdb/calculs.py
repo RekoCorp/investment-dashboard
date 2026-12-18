@@ -341,42 +341,6 @@ def stats(v: pd.Series) -> dict:
             "perte_max_periode": f"{debut_dd:%m/%Y} – {fin_dd:%m/%Y}"}
 
 
-def episodes_baisse(v: pd.Series, n: int = 3) -> list:
-    """Les n plus fortes baisses : date du plus haut, du plus bas, de la remontée, profondeur et durées."""
-    out, dd = [], v / v.cummax() - 1
-    vus = pd.Series(False, index=v.index)
-    for _ in range(n):
-        d2 = dd[~vus]
-        if d2.empty or d2.min() >= -0.02:
-            break
-        creux = d2.idxmin()
-        haut = v[:creux].idxmax()
-        apres = v[creux:]
-        rem = apres[apres >= v[haut]]
-        fin = rem.index[0] if len(rem) else None
-        out.append({"haut": haut.strftime("%m/%Y"), "creux": creux.strftime("%m/%Y"), "profondeur": float(dd[creux] * 100),
-                    "baisse_mois": round((creux - haut).days / 30.44), "remontee_mois": round((fin - creux).days / 30.44) if fin is not None else None})
-        vus[haut:(fin or v.index[-1])] = True
-    return out
-
-
-def poches_et_regimes(prix_m: pd.DataFrame, reg: pd.Series) -> dict | None:
-    """Rendement annualisé moyen de chaque poche selon le régime connu le mois précédent (pas de regard vers l'avenir)."""
-    r = prix_m.pct_change()
-    connu = reg.shift(1).reindex(r.index, method="ffill")
-    j = r.join(connu.rename("regime"), how="inner").dropna()
-    if len(j) < 36:
-        return None
-    res = {"regimes": REGIMES, "poches": list(prix_m.columns), "valeurs": [], "mois": []}
-    for i in range(4):
-        sous = j[j["regime"] == i]
-        res["mois"].append(int(len(sous)))
-        res["valeurs"].append([None if len(sous) < 6 else round(float(((1 + sous[c].mean()) ** 12 - 1) * 100), 1)
-                               for c in prix_m.columns])
-    res["debut"], res["fin"] = j.index[0].strftime("%m/%Y"), j.index[-1].strftime("%m/%Y")
-    return res
-
-
 def verifier_regles(ctx: Contexte, derive: list, mois_reeq: list) -> list:
     out, today = [], pd.Timestamp.today().normalize()
     for r in (ctx.cfg.get("regles") or {}).get("regles", []):
@@ -436,42 +400,17 @@ def portefeuille(ctx: Contexte) -> dict:
                         [{"nom": n, "data": pts(w[n] * 100, 3)} for n in w.columns], ctx, meta_cles,
                         unite="%", type_="aire_empilee",
                         refs=[{"valeur": float(sum(poids[:i + 1]) * 100), "nom": ""} for i in range(len(poids) - 1)])
-    dd = (v / v.cummax() - 1) * 100
-    g_dd = graphique("pf_dd", "Recul depuis le plus haut", [{"nom": "Portefeuille", "data": pts(dd, 3), "aire": True,
-                                                              "couleur": "danger"}], ctx, meta_cles, unite="%")
     derive = [{"nom": p["nom"], "objectif": p["part"], "actuel": round(float(w[p["nom"]].iloc[-1] * 100), 1)}
               for p in poches]
-    r = np.log(prix).diff().dropna()
-    n_rec = int(ctx.cfg["reglages"]["portefeuille"]["correlation_recente_semaines"])
-
-    def corr(df):
-        c = df.corr().round(2)
-        seuil = 1.96 / math.sqrt(max(len(df), 4))
-        return {"valeurs": c.values.tolist(), "n": len(df), "seuil": round(seuil, 2)}
-
     s_rb, s_bh = stats(v), stats(v_bh)
-    # longue période : depuis que les 4 ETF existent tous
-    long = None
-    if len(prix_tout) > 150:
-        vl, _ = simuler(prix_tout, poids, mois, True)
-        ddl = (vl / vl.cummax() - 1) * 100
-        long = {"debut": prix_tout.index[0].strftime("%m/%Y"), "stats": stats(vl), "episodes": episodes_baisse(vl),
-                "graphiques": [graphique("pf_long", f"Ton portefeuille depuis {prix_tout.index[0]:%Y} (simulation, base 100)",
-                                         [{"nom": "Portefeuille rééquilibré", "data": pts(vl), "epais": True, "couleur": "texte"}],
-                                         ctx, meta_cles, log=True),
-                               graphique("pf_long_dd", "Ses baisses depuis le plus haut", [{"nom": "Recul", "data": pts(ddl, 3), "aire": True,
-                                         "couleur": "danger"}], ctx, meta_cles, unite="%")]}
     us = getattr(ctx, "sig", {}).get("us", {})
-    lien = poches_et_regimes(prix_tout.resample("ME").last(), us["regimes"]) if "regimes" in us else None
     tableau = [{"nom": "Rééquilibré", **s_rb}, {"nom": "Jamais rééquilibré", **s_bh}] + \
               [{"nom": n, **stats(prix[n])} for n in prix.columns]
-    g_change = effet_change(ctx, poches, prix)
-    return {"graphiques": [g_perf, g_poids, g_dd] + g_change, "derive": derive, "tableau": tableau,
+    return {"graphiques": [g_perf, g_poids], "derive": derive, "tableau": tableau,
             "noms": list(prix.columns),
-            "correlations": {"tout": corr(r), "recent": corr(r.tail(n_rec))},
             "debut": prix.index[0].strftime("%d/%m/%Y"), "fin": prix.index[-1].strftime("%d/%m/%Y"),
             "effet_reequilibrage": round(float(v.iloc[-1] - v_bh.iloc[-1]), 1),
-            "long": long, "lien_regimes": lien, "regles": verifier_regles(ctx, derive, mois),
+            "regles": verifier_regles(ctx, derive, mois),
             "regime_actuel": REGIMES[int(us["regimes"].iloc[-1])] if "regimes" in us else None}
 
 
@@ -479,42 +418,6 @@ def _pc(x: float) -> str:
     return f"{x:+.1f} %".replace(".", ",")
 
 
-def effet_change(ctx: Contexte, poches: list, prix: pd.DataFrame) -> list:
-    """ETF non couvert (ex. obligations japonaises en yens) : performance de l'actif dans sa monnaie, et effet du change."""
-    gs = []
-    for p in poches:
-        dev = str(p.get("devise_exposition", "")).lower()
-        if not dev or dev == "eur" or str(p.get("couverture", "non")).lower() in ("oui", "true") or p["nom"] not in prix:
-            continue
-        fx = ctx.s("changes", dev)          # monnaie pour 1 euro
-        if fx is None:
-            continue
-        etf = prix[p["nom"]].dropna()
-        val = (1 / hebdo(fx)).reindex(etf.index, method="ffill").dropna()   # euros pour 1 unité de la monnaie
-        etf = etf.reindex(val.index)
-        if len(etf) < 5:
-            continue
-        b_etf, b_fx = base100(etf), base100(val)
-        local = (b_etf / b_fx * 100)
-        nm = {"jpy": "yen", "usd": "dollar", "gbp": "livre", "chf": "franc suisse", "cny": "yuan"}.get(dev, dev.upper())
-        pe, pf_, pl = (b_etf.iloc[-1] / 100 - 1) * 100, (b_fx.iloc[-1] / 100 - 1) * 100, (local.iloc[-1] / 100 - 1) * 100
-        cles = [("etf", p["isin"]), ("changes", dev)]
-        gs.append(graphique(f"pf_change_{dev}", f"{p['nom']} : l'actif et le {nm}",
-                            [{"nom": "ETF, en euros", "data": pts(b_etf), "epais": True, "couleur": "texte"},
-                             {"nom": f"Actif seul, en {nm}s (déduit)", "data": pts(local)},
-                             {"nom": f"Le {nm} face à l'euro", "data": pts(b_fx), "style": "pointille"}],
-                            ctx, cles, lecture=f"ETF non couvert : sa performance en euros = celle de l'actif en {nm}s × celle du {nm}. "
-                            f"Depuis le {etf.index[0]:%d/%m/%Y} : {_pc(pe)} en euros = {_pc(pl)} en {nm}s, et {_pc(pf_)} pour le {nm}."))
-        long = 1 / fx
-        gs.append(graphique(f"pf_change_{dev}_long", f"Le {nm} face à l'euro, sur longue période (€ pour 100 {nm}s)",
-                            [{"nom": f"€ pour 100 {nm}s", "data": pts(hebdo(long) * 100, 4)},
-                             {"nom": "Moyenne 5 ans", "data": pts(hebdo(long).rolling(260).mean() * 100, 4), "style": "pointille", "couleur": "gris"}],
-                            ctx, [("changes", dev)], bandes=[[etf.index[0].strftime("%Y-%m-%d"), etf.index[-1].strftime("%Y-%m-%d")]],
-                            lecture=f"zone grisée : ta période de détention ; un {nm} bas face à sa moyenne a souvent été un point d'entrée favorable pour un actif non couvert"))
-    return gs
-
-
-# --- barres mondiales -----------------------------------------------------------------------------
 def perf_periodes(s: pd.Series, annees=(1, 5, 10)) -> dict:
     """Performance sur 1 an, puis rendement annuel moyen sur 5 et 10 ans, en %."""
     s = s.dropna()
@@ -551,9 +454,6 @@ def crypto(ctx: Contexte) -> dict:
     cles = [("crypto", k) for k in eur]
     tuiles = [tuile(ctx, noms[k], s, [("crypto", k)], "$", 0 if s.iloc[-1] > 100 else 2) for k, s in eur.items()]
     gs = [graphique("cr_prix", "Cours en dollars", [{"nom": noms[k], "data": pts(hebdo(s))} for k, s in eur.items()], ctx, cles, log=True)]
-    gs.append(graphique("cr_dd", "Recul depuis le plus haut historique",
-                        [{"nom": noms[k], "data": pts(hebdo((s / s.cummax() - 1) * 100), 3)} for k, s in eur.items()], ctx, cles,
-                        unite="%", lecture="des reculs de 70 à 90 % ont déjà eu lieu plusieurs fois : c'est la mesure du risque"))
     btc_usd, oor = ctx.s("crypto", "btc"), ctx.s("matieres", "or_usd")
     if btc_usd is not None and oor is not None:
         cl = [("crypto", "btc"), ("matieres", "or_usd")]
@@ -606,18 +506,18 @@ def themes(ctx: Contexte, pf_hebdo: pd.Series | None) -> dict:
         tab.append({"nom": nom, **perf_periodes(s, (1, 3, 5)), "recul": float((s.iloc[-1] / s.max() - 1) * 100),
                     "vol": float(r.tail(52).std() * math.sqrt(52) * 100), "correlation": corr})
     gs = [barres("th_perf", "Les 8 secteurs : performance en euros", [{"nom": t["nom"], **{k: t.get(k) for k in ("a1", "a3", "a5")}} for t in tab],
-                 ctx, cles, periodes=("a1", "a3", "a5"), note_calcul="ETF américains représentatifs, convertis au taux BCE"),
-          barres("th_recul", "Recul depuis leur plus haut", [{"nom": t["nom"], "v": t["recul"]} for t in tab], ctx, cles, periodes=("v",),
-                 lecture="un secteur à −50 % ou plus a déjà connu un krach : ces thèmes sont très volatils")]
-    base = {nom: base100(hebdo(s[s.index >= s.index.max() - pd.Timedelta(days=1100)])) for nom, s in eur.items()}
-    gs.append(graphique("th_courbes", "Les 8 secteurs sur 3 ans, base 100", [{"nom": n, "data": pts(b)} for n, b in base.items()],
-                        ctx, cles, log=True))
+                 ctx, cles, periodes=("a1", "a3", "a5"), note_calcul="ETF américains représentatifs, convertis au taux BCE")]
+    cu = ctx.s("matieres", "cuivre_usd")      # le cuivre, métal de l'électrification : il a sa place avec les secteurs d'hypercroissance
+    if cu is not None:
+        gs.append(graphique("cuivre", "Cuivre, en dollars la livre", [{"nom": "Cuivre", "data": pts(hebdo(cu))}], ctx,
+                            [("matieres", "cuivre_usd")], unite="$ / livre",
+                            lecture="métal des réseaux électriques, des moteurs et des centres de données : sa demande suit l'électrification"))
     return {"tableau": tab, "graphiques": gs}
 
 
 # --- test de l'avance de la boussole ---------------------------------------------------------------
 def changements(ctx: Contexte, sig: dict, zones: list, pf: dict, sante: dict) -> dict:
-    out = {"regimes": [], "variations": [], "seuils": [], "derive": []}
+    out = {"regimes": [], "variations": [], "seuils": []}
     for z in zones:   # indicateurs de santé qui ont changé de niveau à leur dernière publication
         for i in (sante.get(z["cle"]) or {}).get("indicateurs", []):
             if i.get("avant") and i["avant"] != i["niveau"]:
@@ -628,8 +528,7 @@ def changements(ctx: Contexte, sig: dict, zones: list, pf: dict, sante: dict) ->
             out["regimes"].append({"nom": z["nom"], "avant": REGIMES[int(r.iloc[-2])], "apres": REGIMES[int(r.iloc[-1])],
                                    "mois": r.index[-1].strftime("%m/%Y")})
     cand = [("Or (€)", ctx.en_eur(ctx.s("matieres", "or_usd"), "USD") if ctx.s("matieres", "or_usd") is not None else None),
-            ("Pétrole Brent", ctx.s("matieres", "brent_usd")), ("Cuivre", ctx.s("matieres", "cuivre_usd")),
-            ("VIX", ctx.s("cycle_us", "vix"))]
+            ("Pétrole Brent", ctx.s("matieres", "brent_usd")), ("Cuivre", ctx.s("matieres", "cuivre_usd"))]
     cand += [(f"Bourse {z['nom']}", ctx.s("bourses", z["cle"])) for z in zones]
     cand += [(n, ctx.s("crypto", k)) for k, n in [("btc", "Bitcoin"), ("eth", "Ethereum"), ("sol", "Solana")]]
     for nom, s in cand:
@@ -639,10 +538,6 @@ def changements(ctx: Contexte, sig: dict, zones: list, pf: dict, sante: dict) ->
         if len(p):
             out["variations"].append({"nom": nom, "v": round(float((s.iloc[-1] / p.iloc[-1] - 1) * 100), 1)})
     out["variations"] = sorted(out["variations"], key=lambda x: -abs(x["v"]))[:6]
-    for d in (pf or {}).get("derive", []):
-        e = d["actuel"] - d["objectif"]
-        if abs(e) > 5:
-            out["derive"].append({"nom": d["nom"], "ecart": round(e, 1)})
     return out
 
 
@@ -687,7 +582,6 @@ def construire(cfg: dict, donnees: dict, evals: list, demo: bool, genere: str) -
     tuiles = [
         T("Or", or_eur, [("matieres", "or_usd"), ("changes", "usd")], "€ / once", 0),
         T("Pétrole Brent", ctx.s("matieres", "brent_usd"), [("matieres", "brent_usd")], "$ / baril", 1),
-        T("Cuivre", ctx.s("matieres", "cuivre_usd"), [("matieres", "cuivre_usd")], "$ / livre", 2),
         T("Euro en dollars", usd, [("changes", "usd")], "$ pour 1 €", 3),
         T("Euro en yens", ctx.s("changes", "jpy"), [("changes", "jpy")], "JPY pour 1 €", 1),
         T("Euro en yuans", ctx.s("changes", "cny"), [("changes", "cny")], "CNY pour 1 €", 2),
@@ -845,7 +739,7 @@ def _variation(s: pd.Series | None, jours: int, mode: str, quotidien: bool) -> f
     return float((s.iloc[-1] / ref.iloc[-1] - 1) * 100) if mode == "pct" else float(s.iloc[-1] - ref.iloc[-1])
 
 
-PERIODES = [("s1", 7), ("m1", 30), ("a1", 365), ("a5", 1826)]
+PERIODES = [("a1", 365), ("a5", 1826), ("a10", 3652)]   # long terme seulement : le court terme est du bruit
 
 
 def tableau_evolutions(ctx: Contexte, lignes: list) -> dict:
@@ -862,7 +756,7 @@ def tableau_evolutions(ctx: Contexte, lignes: list) -> dict:
             l["statut"] = m["statut"] if s is not None else None
             l["rythme"] = m["rythme"]
         out.append(l)
-    return {"colonnes": [["s1", "1 semaine"], ["m1", "1 mois"], ["a1", "1 an"], ["a5", "5 ans"]], "lignes": out}
+    return {"colonnes": [["a1", "1 an"], ["a5", "5 ans"], ["a10", "10 ans"]], "lignes": out}
 
 
 def evolutions_pays(ctx: Contexte, z: dict) -> dict:
@@ -897,10 +791,6 @@ def evolutions_monde(ctx: Contexte, sg: dict) -> dict:
 
 def marches(ctx: Contexte) -> list:
     gs = []
-    c = ctx.s("matieres", "cuivre_usd")
-    if c is not None:
-        gs.append(graphique("cuivre", "Cuivre", [{"nom": "Cuivre", "data": pts(hebdo(c))}], ctx,
-                            [("matieres", "cuivre_usd")], unite="$ / livre"))
     cb = ctx.s("cycle_us", "courbe_10_2")
     if cb is not None:
         gs.append(graphique("courbe", "États-Unis : taux 10 ans moins taux 2 ans",

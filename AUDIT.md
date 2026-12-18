@@ -119,3 +119,12 @@ Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 20
 - **Fiches pays** : retirés la bourse en base 100, la monnaie en base 100, le graphique Big Mac, le portefeuille permanent et l'indicateur avancé. La valorisation Big Mac de la monnaie reste dans le bilan de santé, à titre d'information (sans compter dans la note).
 - **Crypto** : cours en dollars ; retirés la volatilité sur 3 mois, « bitcoin, or et taux 10 ans » et les corrélations sur 52 semaines ; ajouté bitcoin face à la masse monétaire M2 américaine (source officielle : archive H.6 de la Réserve fédérale).
 - **Redondance** : CNBC en secours de Yahoo (bourses, matières premières, secteurs, 4 ETF) ; contrôle quotidien des secours (scripts/secours.py).
+
+## 11. Recentrage long terme du 18/12/2026 (après-midi)
+
+- **Vue d'ensemble** : plus de VIX dans les variations, plus de liste de santé des pays (la boussole suffit), plus d'alerte de dérive du portefeuille ; tuile cuivre déplacée.
+- **Monde** : cuivre retiré (il passe dans les secteurs d'hypercroissance).
+- **Fiches pays et Monde** : tableau des évolutions sur 1 an, 5 ans et 10 ans seulement (le court terme est du bruit).
+- **Crypto** : recul depuis le plus haut retiré.
+- **Hypercroissance** : recul depuis le plus haut et courbes sur 3 ans retirés ; cuivre ajouté.
+- **Portefeuille** : départ au 1er janvier 2025 ; ne restent que la performance, la part de chaque poche, la dérive, le tableau et les règles.

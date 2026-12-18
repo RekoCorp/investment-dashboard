@@ -227,24 +227,6 @@ def test_coinbase_format_et_pagination():
     assert len(appels) == 2 and len(s) == 4 and s.iloc[-1] == 2.6
 
 
-def test_episodes_de_baisse():
-    idx = pd.date_range("2020-01-03", periods=9, freq="W-FRI")
-    v = pd.Series([100, 110, 88, 99, 112, 115, 92, 100, 116], index=idx, dtype=float)
-    e = calculs.episodes_baisse(v, 2)
-    assert round(e[0]["profondeur"], 1) == -20.0 and round(e[1]["profondeur"], 1) == -20.0
-
-
-def test_poches_et_regimes_sans_regard_vers_l_avenir():
-    # le régime d'un mois n'est appliqué qu'au rendement du mois suivant
-    idx = pd.date_range("2020-01-31", periods=40, freq="ME")
-    reg = pd.Series([0, 1] * 20, index=idx)
-    prix = pd.DataFrame({"a": np.cumprod([1.0] + [1.01 if i % 2 == 0 else 1.0 for i in range(39)])}, index=idx)
-    r = calculs.poches_et_regimes(prix, reg)
-    # les hausses ont lieu les mois qui suivent un régime 0 : avec le décalage d'un mois, régime 0 positif, régime 1 nul
-    # (sans décalage, ce serait l'inverse : le test détecte tout regard vers l'avenir)
-    assert r["valeurs"][0][0] > 10 and r["valeurs"][1][0] == 0.0
-
-
 def test_regles():
     class Ctx:
         cfg = {"regles": {"regles": [{"nom": "d", "type": "derive", "seuil": 5}, {"nom": "m", "type": "poche_max", "seuil": 35}]}}
@@ -411,19 +393,6 @@ def test_source_en_retard_cede_la_place(monkeypatch):
     s, e = donnees.recuperer_serie("taux3m", "cn", defn, "2000-01-01", 0.02, {"M": 100})
     assert s.iloc[-1] == 3.0 and e["source"] == "BRI (taux directeurs)"   # la source à jour est retenue
     assert any("en retard" in i for i in e["infos"])
-
-
-def test_effet_du_yen_se_decompose():
-    idx = pd.date_range("2024-10-04", periods=30, freq="W-FRI")
-    yen = pd.Series(np.linspace(160, 176, 30), idx)                        # yens pour 1 € : le yen baisse de 9,1 %
-    etf = pd.Series(100 * np.linspace(1, 1.02, 30) * (160 / yen.values), idx)  # +2 % en yens
-    cfg = {"series": {"bourses": {}}, "zones": {"regions": []}}
-    ctx = calculs.Contexte(cfg, {("changes", "jpy"): yen}, [])
-    g = calculs.effet_change(ctx, [{"nom": "XJSE", "isin": "LU0952581584", "devise_exposition": "jpy", "couverture": "non"}],
-                             pd.DataFrame({"XJSE": etf}))
-    local = g[0]["series"][1]["data"]
-    assert abs(local[-1][1] - 102) < 0.05                                  # l'actif seul : +2 % en yens
-    assert "+2,0 % en yens" in g[0]["lecture"] and "−" not in g[0]["lecture"][:0]
 
 
 def test_rapport_audit():
@@ -828,7 +797,7 @@ def test_vue_ensemble_et_monde_alleges():
     assert not {"Dollar, indice large", "Indice de peur (VIX)", "Écart 10 ans - 2 ans É.-U."} & set(titres)
     monde = p["regions"][0]["zones"][0]
     ids = {g["id"] for g in monde["graphiques"]}
-    assert not {"monde_bourse", "petrole", "or", "cuivre_or", "dollar"} & ids and {"monde_rcroiss", "monde_rinfl", "cuivre"} <= ids
+    assert not {"monde_bourse", "petrole", "or", "cuivre_or", "dollar"} & ids and {"monde_rcroiss", "monde_rinfl"} <= ids and "cuivre" not in ids
     us = [z for r in p["regions"] for z in r["zones"] if z["cle"] == "us"][0]
     assert any("VIX" in g["titre"] for g in us["graphiques"])           # le VIX reste sur la fiche États-Unis
     assert "dollar_large" not in cfg["series"]["matieres"] and "wti_usd" not in cfg["series"]["matieres"]
@@ -982,3 +951,18 @@ def test_pages_allegees_du_18_decembre():
     assert {"cr_prix", "cr_onces", "cr_m2"} <= ids and not {"cr_vol", "cr_or_taux", "cr_corr"} & ids
     assert next(g for g in p["crypto"]["graphiques"] if g["id"] == "cr_prix")["titre"] == "Cours en dollars"
     assert all(t["unite"] == "$" for t in p["crypto"]["tuiles"])
+
+
+def test_allegement_long_terme_du_18_decembre_apres_midi():
+    cfg, ev, p = _payload_demo()
+    assert "Cuivre" not in [x["titre"] for x in p["tuiles"]]
+    assert "cuivre" in {g["id"] for g in p["themes"]["graphiques"]}                       # le cuivre passe dans l'hypercroissance
+    assert not {"th_recul", "th_courbes"} & {g["id"] for g in p["themes"]["graphiques"]}
+    assert "cr_dd" not in {g["id"] for g in p["crypto"]["graphiques"]}
+    P = p["portefeuille"]
+    assert [g["id"] for g in P["graphiques"]] == ["pf_perf", "pf_poids"]
+    assert not {"long", "lien_regimes", "correlations"} & set(P) and P["debut"].endswith("2025")
+    assert "derive" not in p["changements"]
+    assert all(not v["nom"].startswith("VIX") for v in p["changements"]["variations"])
+    fr = [z for r in p["regions"] for z in r["zones"] if z["cle"] == "fr"][0]
+    assert [c[0] for c in fr["evolutions"]["colonnes"]] == ["a1", "a5", "a10"]

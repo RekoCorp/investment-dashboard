@@ -5,7 +5,7 @@
 #   la performance de l'actif dans sa monnaie et l'effet de cette monnaie face à l'euro.
 
 nom: Mon portefeuille
-debut: 2024-10-01            # date de départ de la simulation (base 100) : mets la date de ton premier achat si tu veux
+debut: 2025-01-01            # date de départ de la simulation (base 100) : mets la date de ton premier achat si tu veux
 reequilibrage_mois: [4, 10]  # 1er avril et 1er octobre (ou le jour ouvré suivant)
 
 poches:
