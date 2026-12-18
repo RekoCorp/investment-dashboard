@@ -111,3 +111,11 @@ Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 20
 - **Portefeuille** : ETC or = Xtrackers IE Physical Gold (XGDU, DE000A2T0VU5, Xetra en euros).
 - **Boussole** : bord de l'affichage à ±5 écarts habituels au lieu de ±3. Le cadran reste le simple croisement des moyennes 1 an / 7 ans de Charles Gave (testé).
 - **Secours gratuits ajoutés** : VIX officiel CBOE (principal), Brent officiel EIA, bitcoin et ether Coinbase, or gold-api.com (cours du moment, raccordé à l'historique en mémoire). Une source principale bloquée garde ses dernières données si elles sont plus récentes que le secours.
+
+## 10. Allègement du 18/12/2026
+
+- **Vue d'ensemble** : tuiles ajoutées (taux 10 ans France, inflation France, Chine, Inde).
+- **Monde** : le tableau des évolutions ne montre plus que les 4 éléments qui placent le monde dans les cadrans de Gave (actions mondiales, pétrole, or, obligations d'État mondiales).
+- **Fiches pays** : retirés la bourse en base 100, la monnaie en base 100, le graphique Big Mac, le portefeuille permanent et l'indicateur avancé. La valorisation Big Mac de la monnaie reste dans le bilan de santé, à titre d'information (sans compter dans la note).
+- **Crypto** : cours en dollars ; retirés la volatilité sur 3 mois, « bitcoin, or et taux 10 ans » et les corrélations sur 52 semaines ; ajouté bitcoin face à la masse monétaire M2 américaine (source officielle : archive H.6 de la Réserve fédérale).
+- **Redondance** : CNBC en secours de Yahoo (bourses, matières premières, secteurs, 4 ETF) ; contrôle quotidien des secours (scripts/secours.py).

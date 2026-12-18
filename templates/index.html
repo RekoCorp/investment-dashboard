@@ -443,13 +443,13 @@ function carteBarres(b) {
 
 function carteComparer() {
   const zs = D.regions.flatMap(r => r.zones);
-  const mesures = [['_rcroiss', 'Règle croissance'], ['_rinfl', 'Règle inflation'], ['_bourse', 'Bourse en euros'], ['_taux', 'Taux à 10 ans']];
+  const mesures = [['_rcroiss', 'Règle croissance'], ['_rinfl', 'Règle inflation'], ['_taux', 'Taux à 10 ans']];
   const c = el('div', {class: 'carte'});
   c.innerHTML = '<div class="entete"><h3>Comparer des pays</h3></div>';
   const m = el('div', {class: 'puces', style: 'margin:6px 0 4px'}), p = el('div', {class: 'puces', style: 'margin:0 0 4px'});
   c.appendChild(m); c.appendChild(p);
   const div = el('div', {class: 'zone-graph'}); c.appendChild(div);
-  c.appendChild(el('div', {class: 'pied'}, 'Choisis une mesure puis jusqu\'à 5 pays · règles de Gave : un point par mois · bourse et taux : publiés chaque jour ouvré'));
+  c.appendChild(el('div', {class: 'pied'}, 'Choisis une mesure puis jusqu\'à 5 pays · règles de Gave : un point par mois · inflation et taux : au dernier chiffre publié'));
   let mes = 0, choix = new Set(zs.filter(z => ['jp', 'us', 'fr'].includes(z.cle)).map(z => z.cle)), graph = null;
   const serie = (z) => {
     const g = z.graphiques.find(x => x.id === z.cle + mesures[mes][0]);
@@ -545,10 +545,10 @@ function carteSante(S, nom) {
       barre = `<div class="barre-zone"><div class="barre">${i.bandes.map(([a, b, n]) => `<span style="width:${pc(b) - pc(a)}%;background:${NIV_COUL[n]};opacity:.55"></span>`).join('')}</div>${cur}</div>`;
     }
     j.appendChild(el('div', {class: 'jauge'}, `<div class="haut"><div><div class="nom">${esc(i.nom)}</div>
-      <div class="etat"><span class="point" style="background:${NIV_COUL[i.niveau]}"></span><b class="n-${i.niveau}">${NIV[i.niveau]}</b>${i.avant && i.avant !== i.niveau ? `<span class="sante-sous">(avant : ${NIV[i.avant].toLowerCase()})</span>` : ''}</div></div>
+      <div class="etat"><span class="point" style="background:${NIV_COUL[i.niveau]}"></span><b class="n-${i.niveau}">${i.informatif && i.note ? esc(i.note.charAt(0).toUpperCase() + i.note.slice(1)) : NIV[i.niveau]}</b>${i.informatif ? '<span class="sante-sous">(information, ne compte pas dans la note)</span>' : ''}${!i.informatif && i.avant && i.avant !== i.niveau ? `<span class="sante-sous">(avant : ${NIV[i.avant].toLowerCase()})</span>` : ''}</div></div>
       <div class="val n-${i.niveau}"${i.texte && i.texte.length > 8 ? ' style="font-size:15px;white-space:normal;text-align:right"' : ''}>${valSante(i)}<small>${esc(i.unite)}</small></div></div>${barre}
       <div class="leg">${esc(i.legende)}</div><div class="pq">${esc(i.pourquoi)}</div>
-      <div class="pied"><span class="point p-${i.statut}" title="${STATUT_TXT[i.statut]}"></span><span title="${esc((i.sources || []).join(', '))}">${esc(resumeSources(i.sources))}</span> · ${esc(i.periode)}${i.note ? ' · ' + esc(i.note) : ''} ${RYT(i.rythme)}
+      <div class="pied"><span class="point p-${i.statut}" title="${STATUT_TXT[i.statut]}"></span><span title="${esc((i.sources || []).join(', '))}">${esc(resumeSources(i.sources))}</span> · ${esc(i.periode)}${i.note && !i.informatif ? ' · ' + esc(i.note) : ''} ${RYT(i.rythme)}
       ${(i.notes || []).length ? `<span class="approx" title="${esc(i.notes.join(' · '))}">≈ approximation</span>` : ''}</div>`));
   });
   c.appendChild(j);

@@ -116,6 +116,14 @@ indicateurs:
     pourquoi: "Note de la Banque mondiale, de -2,5 à +2,5. Un pouvoir instable rend les réformes et le budget imprévisibles."
     avance:   {echelle: [-2.5, 2.5], bandes: [[-99, -0.5, mauvais], [-0.5, 0.5, moyen], [0.5, 99, bien]]}
     emergent: {echelle: [-2.5, 2.5], bandes: [[-99, -0.5, mauvais], [-0.5, 0.5, moyen], [0.5, 99, bien]]}
+  bigmac:
+    nom: Valorisation de la monnaie (indice Big Mac)
+    unite: "%"
+    dec: 0
+    informatif: oui   # affiché, mais ne compte pas dans la note
+    pourquoi: "Prix du Big Mac converti en monnaie de référence (euro, ou dollar pour l'euro) : sous zéro, la monnaie est moins chère que ne le voudrait la parité de pouvoir d'achat. Pour un épargnant en euros, une monnaie sous-évaluée est une entrée bon marché ; surévaluée, elle risque de baisser."
+    avance:   {echelle: [-50, 50], bandes: [[-999, -10, bien], [-10, 10, moyen], [10, 999, mauvais]]}
+    emergent: {echelle: [-60, 40], bandes: [[-999, -10, bien], [-10, 10, moyen], [10, 999, mauvais]]}
   monnaie:
     nom: Monnaie sur 1 an
     unite: "%"

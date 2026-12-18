@@ -858,6 +858,32 @@ def cnbc(symbole: str, debut: str = "2000-01-01", **_) -> pd.Series:
     return s[s.index >= pd.Timestamp(debut)]
 
 
+_FED_H6: dict = {}
+
+
+def fed_h6(serie: str = "M2.M", debut: str = "2000-01-01", **_) -> pd.Series:
+    """Réserve fédérale, publication H.6 (officiel, sans clé) : masse monétaire. Archive complète depuis 1959,
+    téléchargée une fois par mise à jour. M2.M = M2 désaisonnalisée, mensuelle, en milliards de dollars."""
+    if "xml" not in _FED_H6:
+        import zipfile
+        r = _get("https://www.federalreserve.gov/datadownload/Output.aspx", params={"rel": "H6", "filetype": "zip"}, lent=True)
+        try:
+            _FED_H6["xml"] = zipfile.ZipFile(io.BytesIO(r.content)).read("H6_data.xml").decode("utf-8", "replace")
+        except Exception as e:
+            raise SourceError(f"Fed H.6 : archive illisible ({str(e)[:80]})")
+    x = _FED_H6["xml"]
+    m = re.search(r'<[\w:]*Series\b[^>]*SERIES_NAME="' + re.escape(serie) + r'"[^>]*>(.*?)</[\w:]*Series>', x, re.S)
+    if not m:
+        raise SourceError(f"Fed H.6 : série {serie} introuvable")
+    obs = {}
+    for o in re.finditer(r"<[\w:]*Obs\b([^>]*)/?>", m.group(1)):
+        a = dict(re.findall(r'(\w+)="([^"]*)"', o.group(1)))
+        if "TIME_PERIOD" in a and a.get("OBS_VALUE") not in (None, "", "ND"):
+            obs[_period_to_date(a["TIME_PERIOD"][:7])] = a["OBS_VALUE"]
+    s = _clean(pd.Series(obs))
+    return s[s.index >= pd.Timestamp(debut)]
+
+
 # --- NBER : dates officielles des récessions américaines (liste courte, mise à jour à la main) ---------------
 def nber(recessions: list, debut: str = "2000-01-01", **_) -> pd.Series:
     """1 pendant une récession (du mois suivant le pic jusqu'au creux inclus, convention du NBER), 0 sinon."""
@@ -876,7 +902,7 @@ def bis_eer(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
         return _bis_csv("WS_EER", f"M.N.B.{pays}", debut)
 
 
-SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc}
+SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc, "fed_h6": fed_h6}
 
 
 def libelle(src: dict) -> str:
@@ -917,4 +943,5 @@ def libelle(src: dict) -> str:
         "gold_api": "gold-api.com (cours du moment)",
         "banque_mondiale": "Banque mondiale (officiel)",
         "cnbc": "CNBC (secours)",
+        "fed_h6": "Réserve fédérale, H.6 (officiel)",
     }.get(t, t)

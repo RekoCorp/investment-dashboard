@@ -189,6 +189,7 @@ themes:
 # Indicateurs américains de cycle, utiles au monde entier.
 cycle_us:
   courbe_10_2: {nom: Écart de taux 10 ans - 2 ans États-Unis, unite: points, frequence: D, sources: [{type: tresor_us, echeance: "10 YR", moins: "2 YR"}, {type: fred, id: T10Y2Y}]}
+  m2: {nom: "Masse monétaire américaine (M2)", unite: "Md$", frequence: M, sources: [{type: fed_h6, serie: M2.M}, {type: fred, id: M2SL}]}
   vix: {nom: "Indice de peur des marchés (VIX)", unite: points, frequence: D, sources: [{type: cboe, indice: VIX}, {type: yahoo, ticker: ^VIX}, {type: fred, id: VIXCLS}]}
   fed: {nom: Taux directeur de la Fed (milieu de la fourchette), unite: "%", frequence: D, publication: "chaque jour ouvré (le taux ne change qu'aux réunions de la Fed)", fraicheur_jours: 7, sources: [{type: nyfed}, {type: bis_taux, pays: US}]}
   inflation_anticipee: {nom: Inflation anticipée à 10 ans États-Unis, unite: "%", frequence: D, sources: [{type: tresor_us, echeance: "10 YR", moins: "10 YR", moins_type: daily_treasury_real_yield_curve}, {type: fred, id: T10YIE}]}

@@ -9,7 +9,7 @@ POINTS = {"bien": 2, "moyen": 1, "mauvais": 0}
 COURT = {"croissance": "Croissance", "inflation": "Inflation", "chomage": "Chômage", "dette": "Dette",
          "solde": "Solde public", "primaire": "Solde primaire", "interets": "Intérêts", "spread": "Écart / Bund",
          "courant": "Bal. courante", "taux_reel": "Taux réel", "taux_court_reel": "Taux court réel",
-         "stabilite": "Stabilité pol.", "monnaie": "Monnaie", "avance": "Avancé", "regime": "Cadran"}
+         "stabilite": "Stabilité pol.", "bigmac": "Big Mac", "monnaie": "Monnaie", "avance": "Avancé", "regime": "Cadran"}
 
 
 def niveau_bandes(v: float, bandes: list) -> str | None:
@@ -82,6 +82,13 @@ def _mesures(ctx: Contexte, z: dict, sg: dict) -> dict:
         if v is not None:
             m["taux_court_reel"] = {"valeur": v, "avant": p, "periode": d.strftime("%m/%Y"),
                                     "cles": [("taux3m", z.get("taux_court", cle)), ("inflation", cle)]}
+    bm = ctx.s("bigmac", cle)
+    v, p, d = _dernier(bm)
+    if v is not None:
+        ref = "face au dollar" if dev == "eur" else "face à l'euro"
+        etat = "sous-évaluée" if v < -10 else "surévaluée" if v > 10 else "proche de sa juste valeur"
+        m["bigmac"] = {"valeur": v, "avant": p, "periode": d.strftime("%m/%Y"), "cles": [("bigmac", cle)],
+                       "note": f"{etat} {ref}"}
     v, p, d = _dernier(ctx.s("bm_stabilite", cle))
     if v is not None:
         m["stabilite"] = {"valeur": v, "avant": p, "periode": f"{d.year} (Banque mondiale)", "cles": [("bm_stabilite", cle)]}
@@ -154,16 +161,19 @@ def bilan_sante(ctx: Contexte, z: dict, sg: dict) -> dict:
                       legende="bien : au-dessus de 100 et en hausse · mauvais : sous 100 et en baisse · moyen : entre les deux"
                       if k == "avance" else "bien : boom déflationniste · moyen : boom inflationniste ou récession déflationniste · mauvais : récession inflationniste")
         items.append(it)
-    n = len(items)
+    for it in items:
+        it["informatif"] = bool(cs["indicateurs"][it["cle"]].get("informatif"))
+    comptes = [i for i in items if not i["informatif"]]
+    n = len(comptes)
     out = {"indicateurs": items, "absents": absents, "nb": n, "categorie": "pays avancé" if cat == "avance" else "pays émergent"}
     if n < cs.get("minimum_indicateurs", 5):
         out.update(note=None, etat="Données insuffisantes", niveau=None)
         return out
-    note = round(100 * sum(POINTS[i["niveau"]] for i in items) / (2 * n))
+    note = round(100 * sum(POINTS[i["niveau"]] for i in comptes) / (2 * n))
     e = next(e for e in cs["etats"] if note >= e["min"])
     out.update(note=note, etat=e["nom"], niveau=e["niveau"],
-               forces=[i["nom"] for i in items if i["niveau"] == "bien"],
-               faiblesses=[i["nom"] for i in items if i["niveau"] == "mauvais"])
+               forces=[i["nom"] for i in comptes if i["niveau"] == "bien"],
+               faiblesses=[i["nom"] for i in comptes if i["niveau"] == "mauvais"])
     return out
 
 

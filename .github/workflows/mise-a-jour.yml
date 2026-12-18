@@ -10,7 +10,7 @@ on:
   workflow_dispatch:         # bouton « Run workflow » pour lancer à la main
   push:
     branches: [main]
-    paths: ["config/**", "src/**", "templates/**", "scripts/**", "requirements.txt", "tests/**", "!scripts/sonde.py"]
+    paths: ["config/**", "src/**", "templates/**", "scripts/**", "requirements.txt", "tests/**"]
 
 permissions:
   contents: write

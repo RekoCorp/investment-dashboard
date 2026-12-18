@@ -358,7 +358,8 @@ def test_bilan_sante_note_et_securite():
     assert "dette_france" not in p and len(p["sante"]["lignes"]) == 13
     fr = next(z for r in p["regions"] for z in r["zones"] if z["cle"] == "fr")["sante"]
     pts = {"bien": 2, "moyen": 1, "mauvais": 0}
-    assert fr["note"] == round(100 * sum(pts[i["niveau"]] for i in fr["indicateurs"]) / (2 * fr["nb"]))
+    comptes = [i for i in fr["indicateurs"] if not i["informatif"]]                      # le Big Mac informe, ne note pas
+    assert fr["note"] == round(100 * sum(pts[i["niveau"]] for i in comptes) / (2 * fr["nb"])) and fr["nb"] == len(comptes)
     cn = next(z for r in p["regions"] for z in r["zones"] if z["cle"] == "cn")["sante"]
     assert "Taux réel à long terme" in cn["absents"]               # inflation chinoise arrêtée (démo) : pas de taux réel inventé
     assert next(i for i in cn["indicateurs"] if i["cle"] == "inflation")["periode"].endswith("(FMI)")   # secours annuel du FMI
@@ -392,8 +393,9 @@ def test_disposition_identique_pour_tous_les_pays():
         assert ids == attendu, z["nom"]                                    # même ordre partout
         assert [l["nom"].split(",")[0] for l in z["evolutions"]["lignes"]][:2] == ["Bourse", "Bourse"]
     fr = next(z for z in pays if z["cle"] == "fr")
-    bm = next(g for g in fr["graphiques"] if g["id"] == "fr_bigmac")
-    assert not bm.get("absent") and "dollar" in bm["titre"]                         # zone euro : l'euro face au dollar
+    bm = next(i for i in fr["sante"]["indicateurs"] if i["cle"] == "bigmac")
+    assert bm["informatif"] and "dollar" in bm["note"]                              # zone euro : l'euro face au dollar
+    assert not {"bourse", "change", "bigmac", "permanent", "avance"} & {g["id"].split("_", 1)[1] for g in fr["graphiques"]}
     retires = set()
     assert not [g for z in pays for g in z["graphiques"] if g.get("absent") and z["cle"] != "cn" and g["id"] not in retires]   # fiches complètes
 
@@ -951,3 +953,32 @@ def test_cnbc_secours_de_yahoo(monkeypatch):
     monkeypatch.setattr(donnees, "CACHE", type("C", (), {"__truediv__": lambda self, x: Faux()})())
     r, e = donnees.recuperer_etf({"isin": "X", "nom": "test", "cnbc": "XJSE-DE"}, "2000-01-01")
     assert e["secours"] and r.iloc[0] == 90.0 and r.iloc[-1] == 102.0
+
+
+def test_fed_h6_lit_m2(monkeypatch):
+    import io as _io, zipfile
+    from tdb import sources as S
+    xml = ('<x><kf:Series ADJUSTED="SA" FREQ="17" SERIES_NAME="M2.WM"><frb:Obs OBS_VALUE="1" TIME_PERIOD="2026-11-02" /></kf:Series>'
+           '<kf:Series ADJUSTED="SA" FREQ="129" SERIES_NAME="M2.M"><frb:Annotations>x</frb:Annotations>'
+           '<frb:Obs OBS_STATUS="A" OBS_VALUE="22901.4" TIME_PERIOD="2026-09-30" />'
+           '<frb:Obs OBS_STATUS="A" OBS_VALUE="23004.9" TIME_PERIOD="2026-10-31" /></kf:Series></x>')
+    buf = _io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("H6_data.xml", xml)
+    monkeypatch.setattr(S, "_get", lambda *a, **k: _Rep(contenu=buf.getvalue()))
+    monkeypatch.setattr(S, "_FED_H6", {})
+    s = S.fed_h6("M2.M", debut="2020-01-01")
+    assert list(s) == [22901.4, 23004.9] and s.index[-1] == pd.Timestamp("2026-10-01")
+
+
+def test_pages_allegees_du_18_decembre():
+    cfg, ev, p = _payload_demo()
+    titres = [t["titre"] for t in p["tuiles"]]
+    assert {"Taux 10 ans France", "Inflation France", "Inflation Chine", "Inflation Inde"} <= set(titres)
+    monde = p["regions"][0]["zones"][0]
+    lignes = [l["nom"] for l in monde["evolutions"]["lignes"]]
+    assert len(lignes) == 4 and all("règle" in l for l in lignes)               # seulement les 4 éléments des cadrans
+    ids = {g["id"] for g in p["crypto"]["graphiques"]}
+    assert {"cr_prix", "cr_onces", "cr_m2"} <= ids and not {"cr_vol", "cr_or_taux", "cr_corr"} & ids
+    assert next(g for g in p["crypto"]["graphiques"] if g["id"] == "cr_prix")["titre"] == "Cours en dollars"
+    assert all(t["unite"] == "$" for t in p["crypto"]["tuiles"])

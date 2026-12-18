@@ -39,7 +39,7 @@ BORNES = {"bourses": (1e-3, 1e7), "changes": (1e-4, 1e6), "taux10": (-1.5, 30), 
           "taux3m": (-1.5, 40), "avance": (50, 130), "bigmac": (-90, 150),
           "fmi_croissance": (-25, 25), "fmi_chomage": (0, 40), "fmi_dette": (0, 300), "fmi_solde": (-30, 20),
           "fmi_courant": (-30, 40), "fmi_inflation": (-10, 100), "fmi_primaire": (-30, 20), "bm_stabilite": (-3, 3), "crypto": (1e-3, 1e7), "themes": (0.01, 1e5)}
-PAR_CLE = {("matieres", "or_usd"): (250, 10000), ("matieres", "brent_usd"): (10, 250),
+PAR_CLE = {("cycle_us", "m2"): (5000, 60000), ("matieres", "or_usd"): (250, 10000), ("matieres", "brent_usd"): (10, 250),
            ("matieres", "cuivre_usd"): (0.5, 20), ("cycle_us", "vix"): (5, 90),
            ("cycle_us", "courbe_10_2"): (-4, 5), ("cycle_us", "fed"): (-1, 25), ("cycle_us", "inflation_anticipee"): (-2, 6),
            ("cycle_us", "taux_reel"): (-3, 6), ("cycle_us", "recession"): (0, 1), ("cycle_us", "chomage"): (2, 20)}
