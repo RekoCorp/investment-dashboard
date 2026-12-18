@@ -807,18 +807,22 @@ _BM: dict = {}
 
 
 def banque_mondiale(indicateur: str, pays: str, groupe: str = "", debut: str = "2000-01-01", **_) -> pd.Series:
-    """Banque mondiale (API publique, sans clé) : ex. PV.EST, stabilité politique (indicateurs de gouvernance), annuel.
+    """Banque mondiale (API publique, sans clé), annuel : PV.EST (stabilité politique, gouvernance), SP.POP.DPND
+    (dépendants pour 100 actifs), NY.GDP.MKTP.CN (PIB nominal en monnaie locale).
     Une seule requête par indicateur pour tous les pays (l'API est lente) ; depuis 2024 le code est GOV_WGI_… (source 3)."""
     if _BM.get(indicateur, 0) is None:
         raise SourceError(f"Banque mondiale {indicateur} : déjà en échec pendant cette mise à jour")
     if indicateur not in _BM:
         liste = groupe or pays                     # nos pays seulement (« all » est trop lourd pour l'API)
-        codes = ([f"GOV_WGI_{indicateur}"] if not indicateur.startswith("GOV_WGI_") else []) + [indicateur]
+        gouvernance = indicateur.endswith(".EST") or indicateur.startswith("GOV_WGI_")
+        codes = ([f"GOV_WGI_{indicateur}"] if gouvernance and not indicateur.startswith("GOV_WGI_") else []) + [indicateur]
+        params = {"format": "json", "per_page": 2000, "date": "2000:2035"}
+        if gouvernance:
+            params["source"] = 3        # indicateurs de gouvernance ; les autres (démographie, PIB) : base par défaut (WDI)
         vus = []
         for code in codes:
             try:
-                js = _get(f"https://api.worldbank.org/v2/country/{liste}/indicator/{code}", lent=True,
-                          params={"format": "json", "per_page": 2000, "source": 3, "date": "2000:2035"}).json()
+                js = _get(f"https://api.worldbank.org/v2/country/{liste}/indicator/{code}", lent=True, params=params).json()
             except (SourceError, ValueError) as e:
                 vus.append(f"{code} : {str(e)[:80]}")
                 continue
@@ -884,6 +888,46 @@ def fed_h6(serie: str = "M2.M", debut: str = "2000-01-01", **_) -> pd.Series:
     return s[s.index >= pd.Timestamp(debut)]
 
 
+_OWID: dict = {}
+OWID_URLS = ["https://raw.githubusercontent.com/owid/energy-data/master/owid-energy-data.csv",
+             "https://owid-public.owid.io/data/energy/owid-energy-data.csv"]
+
+
+def owid_energie(iso3: str, url: int = 0, debut: str = "2000-01-01", **_) -> pd.Series:
+    """Autosuffisance énergétique, en % : production d'énergie primaire du pays ÷ sa consommation (Energy Institute,
+    Statistical Review of World Energy, repris par Our World in Data, gratuit, annuel).
+    Production = charbon + gaz + pétrole extraits + nucléaire + renouvelables (produits sur place par nature).
+    L'Energy Institute ne détaille plus la production des petits producteurs : quand elle s'arrête alors qu'elle valait
+    moins de 3 % de la consommation, elle est comptée comme nulle ; au-delà, l'année est écartée (jamais inventée)."""
+    if url not in _OWID:
+        try:
+            r = _get(OWID_URLS[url], lent=True)
+            _OWID[url] = pd.read_csv(io.StringIO(r.text), usecols=["iso_code", "year", "primary_energy_consumption", "coal_production",
+                                                                 "gas_production", "oil_production", "nuclear_consumption", "renewables_consumption"])
+        except (SourceError, ValueError) as e:
+            _OWID[url] = None
+            raise SourceError(f"Our World in Data (énergie) : {str(e)[:100]}")
+    if _OWID[url] is None:
+        raise SourceError("Our World in Data (énergie) : déjà en échec pendant cette mise à jour")
+    x = _OWID[url][_OWID[url].iso_code == iso3].set_index("year").sort_index()
+    pc = x["primary_energy_consumption"].dropna()
+    if not len(pc):
+        raise SourceError(f"Our World in Data (énergie) : pas de consommation pour {iso3}")
+    tot = x["nuclear_consumption"].fillna(0) + x["renewables_consumption"].fillna(0)
+    for c in ("coal_production", "gas_production", "oil_production"):
+        s = x[c].copy()
+        lv = s.last_valid_index()
+        if lv is None:
+            s = s.fillna(0)                                   # jamais producteur
+        elif lv < pc.index.max() and lv in pc.index and s[lv] / pc[lv] < 0.03:
+            s.loc[s.index > lv] = s.loc[s.index > lv].fillna(0)
+        tot = tot + s
+    r = (tot / pc * 100).dropna()
+    r.index = [pd.Timestamp(int(a), 1, 1) for a in r.index]
+    r = _clean(r)
+    return r[r.index >= pd.Timestamp(debut)]
+
+
 # --- NBER : dates officielles des récessions américaines (liste courte, mise à jour à la main) ---------------
 def nber(recessions: list, debut: str = "2000-01-01", **_) -> pd.Series:
     """1 pendant une récession (du mois suivant le pic jusqu'au creux inclus, convention du NBER), 0 sinon."""
@@ -902,7 +946,7 @@ def bis_eer(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
         return _bis_csv("WS_EER", f"M.N.B.{pays}", debut)
 
 
-SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc, "fed_h6": fed_h6}
+SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc, "fed_h6": fed_h6, "owid_energie": owid_energie}
 
 
 def libelle(src: dict) -> str:
@@ -944,4 +988,5 @@ def libelle(src: dict) -> str:
         "banque_mondiale": "Banque mondiale (officiel)",
         "cnbc": "CNBC (secours)",
         "fed_h6": "Réserve fédérale, H.6 (officiel)",
+        "owid_energie": "Energy Institute via Our World in Data" + (" (miroir)" if src.get("url") else ""),
     }.get(t, t)

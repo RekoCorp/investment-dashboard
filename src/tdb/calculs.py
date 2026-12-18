@@ -271,6 +271,15 @@ def signaux_monde(ctx: Contexte, zones: list) -> dict:
     return out
 
 
+def ratio_moyennes(id, titre, r: pd.Series, courte: int, longue: int, ctx, cles, **kw) -> dict:
+    """Ratio mensuel avec ses moyennes sur `courte` et `longue` mois : seul le croisement des deux moyennes compte."""
+    m = r.resample("ME").last().dropna()
+    return graphique(id, titre, [{"nom": "Ratio", "data": pts(m, 4)},
+                                 {"nom": f"Moyenne {courte // 12} an", "data": pts(m.rolling(courte, min_periods=courte).mean(), 4)},
+                                 {"nom": f"Moyenne {longue // 12} ans", "data": pts(m.rolling(longue, min_periods=longue).mean(), 4),
+                                  "style": "pointille", "couleur": "gris"}], ctx, cles, log=True, rythme=RYTHME_GAVE, **kw)
+
+
 def page_monde(ctx: Contexte, sg: dict) -> dict:
     cles = sg["cles"]
     bb = ctx.cfg["reglages"]["boussole"]
@@ -282,6 +291,23 @@ def page_monde(ctx: Contexte, sg: dict) -> dict:
                     ctx, cles, unite="%", type_="regle", inverse=True, refs=[{"valeur": 0, "nom": ""}],
                     lecture=f"au-dessus de zéro : l'or bat les obligations, régime inflationniste mondial ({t})",
                     note_calcul="obligations reconstituées à partir des taux à 10 ans, pondérées par la taille des marchés")]
+    # même filtre anti-bruit que la règle de Gave : moyenne sur 1 an face à la moyenne sur 7 ans
+    c, lg = bb["moyenne_courte_mois"], bb["moyenne_longue_mois"]
+    gold = ctx.s("matieres", "or_usd")
+    if gold is not None:
+        r = (sg["actions_usd"] / mensuel(gold).reindex(sg["actions_usd"].index, method="ffill")).dropna()
+        gs.append(ratio_moyennes("actions_or", "Actions mondiales en onces d'or", r, c, lg, ctx, cles + [("matieres", "or_usd")],
+                                 lecture="au-dessus de sa moyenne sur 7 ans : les entreprises créent de la vraie richesse ; "
+                                         "en dessous : la hausse de la bourse n'est qu'une illusion monétaire, l'or protège mieux",
+                                 note_calcul="actions mondiales dividendes réinvestis, en dollars, divisées par le prix de l'once"))
+    ef, ra = ctx.s("styles", "efficacite"), ctx.s("styles", "rarete")
+    if ef is not None and ra is not None:
+        r = (mensuel(ef) / mensuel(ra)).dropna()
+        gs.append(ratio_moyennes("efficacite_rarete", "Valeurs d'efficacité ÷ valeurs de rareté", r, c, lg, ctx,
+                                 [("styles", "efficacite"), ("styles", "rarete")],
+                                 lecture="au-dessus de sa moyenne sur 7 ans : la technologie bat l'énergie, privilégier les entreprises qui "
+                                         "transforment la ressource (croissance, désinflation) ; en dessous : celles qui la possèdent (inflation)",
+                                 note_calcul="ETF technologie (XLK) divisé par ETF énergie (XLE), américains, en dollars"))
     j = pd.concat([sg["croissance"], sg["inflation"]], axis=1, sort=True).dropna().tail(int(bb["trace_mois"]))
     return {"cle": "monde", "nom": "Monde", "couleur": "#2c2c2c", "regime": REGIMES[int(sg["regimes"].iloc[-1])],
             "quadrant": {"trace": [[round(float(x), 2), round(float(y), 2), d.strftime("%m/%Y")] for d, (x, y) in j.iterrows()], **ctx.meta(cles)},
@@ -616,6 +642,7 @@ def construire(cfg: dict, donnees: dict, evals: list, demo: bool, genere: str) -
     mg = marches(ctx)
     globaux = [g for g in mg if g["id"] in ("petrole", "or", "cuivre", "cuivre_or", "dollar")]
     cycle_us = [g for g in mg if g not in globaux]
+    ze = zone_euro(ctx)
     if sig_monde:
         pm = page_monde(ctx, sig_monde)
         pm["graphiques"] += globaux
@@ -628,6 +655,8 @@ def construire(cfg: dict, donnees: dict, evals: list, demo: bool, genere: str) -
             pz["sante"] = sante[z["cle"]]
             if z["cle"] == "us":
                 pz["graphiques"] += cycle_us
+            elif z["devise"] == "eur":
+                pz["graphiques"] += ze
             rz.append(pz)
         regions.append({"nom": r["nom"], "zones": rz})
 
@@ -817,10 +846,54 @@ def marches(ctx: Contexte) -> list:
         gs.append(graphique("m2", "Masse monétaire M2 américaine, sur un an", [{"nom": "Croissance sur un an", "data": pts(g, 3)}], ctx,
                             [("cycle_us", "m2")], unite="%", type_="regle", refs=[{"valeur": 0, "nom": ""}],
                             lecture="la liquidité mondiale part en grande partie du dollar : une M2 qui se contracte précède souvent un resserrement des marchés"))
+    pib = ctx.s("cycle_us", "pib_nominal")
+    if pib is not None and m2 is not None:
+        m2t = m2.resample("QS").mean()
+        v = (pib / m2t.reindex(pib.index)).dropna()
+        if len(v):
+            gs.append(graphique("velocite", "Vélocité de la monnaie : PIB nominal ÷ M2", [{"nom": "Vélocité", "data": pts(v, 3)}], ctx,
+                                [("cycle_us", "pib_nominal"), ("cycle_us", "m2")], unite="",
+                                lecture="combien de fois un dollar circule dans l'année : une vélocité qui baisse signale des agents qui "
+                                        "thésaurisent, un risque de stagnation ; qui remonte, un appétit pour le risque et une pression inflationniste",
+                                note_calcul="MV = PQ : PIB nominal en rythme annuel divisé par la M2 moyenne du trimestre"))
+    bf = ctx.s("cycle_us", "bilan_fed")
+    if bf is not None:
+        gs.append(graphique("bilan_fed", "Bilan de la Réserve fédérale", [{"nom": "Total de l'actif", "data": pts(hebdo(bf) / 1e6, 3), "aire": True}],
+                            ctx, [("cycle_us", "bilan_fed")], unite="milliers de Md$",
+                            lecture="la planche à billets : un bilan qui gonfle (rachats d'obligations) crée de la monnaie, "
+                                    "déclencheur de la perte de pouvoir d'achat ; qui fond, une liquidité qui se retire"))
+    cap = ctx.s("cycle_us", "capi_actions")
+    if cap is not None and pib is not None:
+        b = (cap / 1000 / pib.reindex(cap.index) * 100).dropna()
+        if len(b):
+            gs.append(graphique("buffett", "Indicateur de Buffett : valeur des actions ÷ PIB", [{"nom": "Actions ÷ PIB", "data": pts(b, 3)},
+                                {"nom": "Moyenne depuis 2000", "data": pts(pd.Series(float(b.mean()), index=b.index), 3), "style": "pointille", "couleur": "gris"}],
+                                ctx, [("cycle_us", "capi_actions"), ("cycle_us", "pib_nominal")], unite="% PIB",
+                                lecture="loin au-dessus de sa moyenne historique, le marché est cher : le rendement futur attendu baisse "
+                                        "et le couple rendement/risque devient défavorable",
+                                note_calcul="valeur de marché des actions des sociétés non financières (comptes Z.1 de la Fed) ÷ PIB nominal"))
     ch = ctx.s("cycle_us", "chomage")
     if ch is not None:
         gs.append(graphique("chomage", "Chômage aux États-Unis", [{"nom": "Taux", "data": pts(ch, 3)}], ctx,
                             [("cycle_us", "chomage")], unite="%"))
+    return gs
+
+
+def zone_euro(ctx: Contexte) -> list:
+    """Liquidité de la zone euro (BCE) : même lecture que la M2 et le bilan de la Fed."""
+    gs = []
+    m3 = ctx.s("zone_euro", "m3")
+    if m3 is not None:
+        gs.append(graphique("m3", "Masse monétaire M3 de la zone euro, sur un an", [{"nom": "Croissance sur un an", "data": pts(m3, 3)}], ctx,
+                            [("zone_euro", "m3")], unite="%", type_="regle", refs=[{"valeur": 0, "nom": ""}],
+                            lecture="une création monétaire nettement plus rapide que la croissance de l'économie annonce de l'inflation ; "
+                                    "une contraction, un resserrement du crédit"))
+    bb = ctx.s("zone_euro", "bilan_bce")
+    if bb is not None:
+        gs.append(graphique("bilan_bce", "Bilan de l'Eurosystème (BCE et banques centrales nationales)",
+                            [{"nom": "Total de l'actif", "data": pts(hebdo(bb) / 1e6, 3), "aire": True}], ctx, [("zone_euro", "bilan_bce")],
+                            unite="milliers de Md€",
+                            lecture="un bilan qui gonfle finance les États par la création monétaire ; qui fond, la BCE retire de la liquidité"))
     return gs
 
 

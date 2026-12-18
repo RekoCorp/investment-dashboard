@@ -106,6 +106,29 @@ def generer(cfg: dict, fin: pd.Timestamp | None = None, graine: int = 7) -> tupl
                 s = _ou(rng, idx, c, c, 0.08, 0.35)
                 s[s.index >= "2021-06-01"] += np.clip(np.linspace(0, 5, (s.index >= "2021-06-01").sum()), 0, 5) * \
                     np.exp(-np.linspace(0, 3, (s.index >= "2021-06-01").sum()))
+            elif groupe == "bm_dependance":
+                idx = pd.date_range(debut, f"{fin.year - 1}-01-01", freq="YS")
+                b = {"jp": 71, "fr": 62, "it": 57, "de": 56, "gb": 57, "us": 54, "ca": 52, "au": 53, "kr": 41, "cn": 44,
+                     "in": 47, "br": 44, "mx": 48}.get(cle, 50)
+                s = pd.Series(np.linspace(b - 7, b, len(idx)), index=idx)
+            elif groupe == "bm_pib_nominal":
+                idx = pd.date_range(debut, f"{fin.year - 1}-01-01", freq="YS")
+                s = pd.Series(1e6 * np.exp(np.cumsum(rng.normal(0.035, 0.02, len(idx)))), index=idx)
+            elif groupe == "energie":
+                idx = pd.date_range(debut, f"{fin.year - 2}-01-01", freq="YS")
+                b = {"jp": 15, "fr": 52, "it": 24, "de": 32, "gb": 60, "us": 105, "ca": 175, "au": 310, "kr": 17, "cn": 82,
+                     "in": 60, "br": 108, "mx": 78}.get(cle, 60)
+                s = pd.Series(b + rng.normal(0, 2, len(idx)), index=idx)
+            elif groupe == "styles":
+                s = _marche(rng, jd, 30 if cle == "efficacite" else 60, 0.22, 0.12 if cle == "efficacite" else 0.04, 252)
+            elif groupe == "zone_euro":
+                s = _ou(rng, mois, 5, 3, 0.05, 0.4) if cle == "m3" else pd.Series(1.2e6 * np.exp(np.cumsum(rng.normal(0.0012, 0.004, len(jd)))), index=jd)
+            elif cle == "pib_nominal":
+                s = pd.Series(10500 * np.exp(np.cumsum(rng.normal(0.011, 0.006, len(trim[:-1]))) ), index=trim[:-1])
+            elif cle == "capi_actions":
+                s = pd.Series(1.2e7 * np.exp(np.cumsum(rng.normal(0.02, 0.07, len(trim[:-1])))), index=trim[:-1])
+            elif cle == "bilan_fed":
+                s = pd.Series(7e5 * np.exp(np.cumsum(rng.normal(0.0004, 0.002, len(jd)))), index=jd)
             elif groupe.startswith("bm_"):
                 idx = pd.date_range(debut, f"{fin.year - 1}-01-01", freq="YS")
                 base = {"de": 0.6, "fr": 0.2, "it": 0.5, "us": 0.0, "gb": 0.4, "jp": 1.0, "ca": 0.9, "au": 0.9, "kr": 0.6,

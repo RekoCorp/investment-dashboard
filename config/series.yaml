@@ -206,3 +206,23 @@ cycle_us:
       - type: nber
         recessions: [{pic: 2001-03-01, creux: 2001-11-01}, {pic: 2007-12-01, creux: 2009-06-01}, {pic: 2020-02-01, creux: 2020-04-01}]
   chomage: {nom: Chômage États-Unis, unite: "%", frequence: M, sources: [{type: bls, serie: LNS14000000}, {type: fred, id: UNRATE}]}
+  # vélocité de la monnaie = PIB nominal ÷ M2 (calculée ici avec la M2 officielle de la Fed) ; indicateur de Buffett = actions ÷ PIB
+  pib_nominal: {nom: PIB nominal États-Unis (rythme annuel), unite: "Md$", frequence: Q, publication: "chaque trimestre, environ 1 mois après sa fin (BEA, repris par FRED)", sources: [{type: fred, id: GDP}]}
+  capi_actions:
+    nom: Valeur boursière des entreprises américaines (comptes financiers de la Fed, Z.1)
+    unite: "M$"
+    frequence: Q
+    publication: "chaque trimestre, environ 10 semaines après sa fin (Réserve fédérale, Z.1, repris par FRED)"
+    approximation: "sociétés non financières seulement (actions cotées et non cotées) : version de l'indicateur de Buffett tirée des comptes officiels"
+    sources: [{type: fred, id: NCBEILQ027S}]
+  bilan_fed: {nom: Bilan de la Réserve fédérale (total de l'actif), unite: "M$", frequence: D, fraicheur_jours: 14, masquer_jours: 30, publication: "chaque jeudi (H.4.1, repris par FRED)", sources: [{type: fred, id: WALCL}]}
+
+# Liquidité de la zone euro (BCE, officiel).
+zone_euro:
+  m3: {nom: Masse monétaire M3 de la zone euro, sur un an, unite: "%", frequence: M, publication: "chaque mois, environ 4 semaines après sa fin (BCE)", sources: [{type: ecb_serie, flux: BSI, cle: M.U2.Y.V.M30.X.I.U2.2300.Z01.A}]}
+  bilan_bce: {nom: Bilan de l'Eurosystème (total de l'actif), unite: "M€", frequence: D, fraicheur_jours: 14, masquer_jours: 30, publication: "chaque mardi (situation financière hebdomadaire de l'Eurosystème)", sources: [{type: ecb_serie, flux: ILM, cle: W.U2.C.T000000.Z5.Z01}]}
+
+# Valeurs d'efficacité (transforment la ressource) contre valeurs de rareté (la possèdent) : ETF sectoriels américains, en dollars.
+styles:
+  efficacite: {nom: "Technologie américaine (XLK)", unite: "$", frequence: D, sources: [{type: yahoo, ticker: XLK}, {type: cnbc, symbole: "XLK"}]}
+  rarete: {nom: "Énergie américaine (XLE)", unite: "$", frequence: D, sources: [{type: yahoo, ticker: XLE}, {type: cnbc, symbole: "XLE"}]}

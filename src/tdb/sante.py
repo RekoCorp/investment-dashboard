@@ -9,7 +9,7 @@ POINTS = {"bien": 2, "moyen": 1, "mauvais": 0}
 COURT = {"croissance": "Croissance", "inflation": "Inflation", "chomage": "Chômage", "dette": "Dette",
          "solde": "Solde public", "primaire": "Solde primaire", "interets": "Intérêts", "spread": "Écart / Bund",
          "courant": "Bal. courante", "taux_reel": "Taux réel", "taux_court_reel": "Taux court réel",
-         "stabilite": "Stabilité pol.", "bigmac": "Big Mac", "monnaie": "Monnaie", "avance": "Avancé", "regime": "Cadran"}
+         "stabilite": "Stabilité pol.", "r_g": "r − g", "dependance": "Dépendants", "energie": "Énergie", "bigmac": "Big Mac", "monnaie": "Monnaie", "avance": "Avancé", "regime": "Cadran"}
 
 
 def niveau_bandes(v: float, bandes: list) -> str | None:
@@ -92,6 +92,38 @@ def _mesures(ctx: Contexte, z: dict, sg: dict) -> dict:
     v, p, d = _dernier(ctx.s("bm_stabilite", cle))
     if v is not None:
         m["stabilite"] = {"valeur": v, "avant": p, "periode": f"{d.year} (Banque mondiale)", "cles": [("bm_stabilite", cle)]}
+    # trappe à dette : taux à 10 ans (moyenne du dernier mois) moins croissance nominale du PIB de la dernière année connue.
+    # g : PIB nominal de la Banque mondiale ; à défaut, ou s'il est plus ancien, FMI (croissance réelle ⊕ inflation).
+    tx10 = ctx.s("taux10", cle)
+    if tx10 is not None and len(tx10.dropna()):
+        tm = mensuel(tx10).dropna()
+        g = gsrc = None
+        pn = ctx.s("bm_pib_nominal", cle)
+        if pn is not None and len(pn.dropna()) > 1:
+            gn = (pn.dropna().pct_change() * 100).dropna()
+            if len(gn):
+                g, gd, gsrc = float(gn.iloc[-1]), gn.index[-1], ("bm_pib_nominal", cle)
+        cr, fi = ctx.s("fmi_croissance", cle), ctx.s("fmi_inflation", cle)
+        if cr is not None and fi is not None:
+            ga = (((1 + cr / 100) * (1 + fi / 100) - 1) * 100).dropna()
+            if len(ga) and (g is None or ga.index[-1] > gd):
+                g, gd, gsrc = float(ga.iloc[-1]), ga.index[-1], None
+        if g is not None and len(tm):
+            v = float(tm.iloc[-1]) - g
+            m["r_g"] = {"valeur": v, "avant": None, "periode": f"r {tm.index[-1]:%m/%Y} · g {gd.year}",
+                        "cles": [("taux10", cle)] + ([gsrc] if gsrc else [("fmi_croissance", cle), ("fmi_inflation", cle)]),
+                        "note": f"r = {tm.iloc[-1]:.1f} % ; g = {g:.1f} %".replace(".", ",")
+                                + ("" if gsrc else " (croissance réelle et inflation du FMI)")}
+    v, p, d = _dernier(ctx.s("bm_dependance", cle))
+    if v is not None:
+        s10 = ctx.s("bm_dependance", cle).dropna()
+        a = s10[s10.index <= d - pd.Timedelta(days=3650)]
+        m["dependance"] = {"valeur": v, "avant": p, "periode": f"{d.year} (Banque mondiale)", "cles": [("bm_dependance", cle)],
+                           "note": None if not len(a) else f"{v - a.iloc[-1]:+.0f} en 10 ans".replace("+0 ", "stable, 0 ")}
+    v, p, d = _dernier(ctx.s("energie", cle))
+    if v is not None:
+        m["energie"] = {"valeur": v, "avant": p, "periode": f"{d.year} (Energy Institute)", "cles": [("energie", cle)],
+                        "note": "exportateur net" if v >= 100 else "importateur net"}
     tx, inf = ctx.s("taux10", cle), ctx.s("inflation", cle)
     if tx is not None and inf is not None:
         r = (mensuel(tx) - mensuel(inf)).dropna()

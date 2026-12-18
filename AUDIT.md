@@ -128,3 +128,17 @@ Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 20
 - **Crypto** : recul depuis le plus haut retiré.
 - **Hypercroissance** : recul depuis le plus haut et courbes sur 3 ans retirés ; cuivre ajouté.
 - **Portefeuille** : départ au 1er janvier 2025 ; ne restent que la performance, la part de chaque poche, la dérive, le tableau et les règles.
+
+## 12. Indicateurs structurels du 18/12/2026 (soir)
+
+- **Bilan de santé (comptent dans la note)** :
+  - trappe à dette r − g : taux à 10 ans moins croissance nominale du PIB (Banque mondiale ; FMI en secours) ;
+  - dépendants pour 100 actifs (Banque mondiale, démographie de l'ONU), avec l'évolution sur 10 ans ;
+  - autosuffisance énergétique (Energy Institute via Our World in Data, deux adresses).
+- **Monde** : actions mondiales en onces d'or, et valeurs d'efficacité ÷ valeurs de rareté (XLK ÷ XLE). Chacune avec ses moyennes sur 1 an et sur 7 ans, le même filtre que la règle de Gave.
+- **États-Unis** : vélocité de la monnaie (PIB nominal ÷ M2), bilan de la Fed, indicateur de Buffett (comptes Z.1 de la Fed).
+- **Zone euro (France, Allemagne, Italie)** : M3 sur un an et bilan de l'Eurosystème (BCE).
+- **Écartés faute de source gratuite et fiable** :
+  - part du chiffre d'affaires réalisée à l'étranger, par pays (seulement dans des rapports payants ou ponctuels) ;
+  - écart de taux État / entreprises ;
+  - indicateur de Buffett hors États-Unis (la série de la Banque mondiale n'est plus tenue à jour).

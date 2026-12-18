@@ -35,12 +35,26 @@ def charger_config() -> dict:
             for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3")}
     # indicateurs annuels de la Banque mondiale (groupes bm_*), même principe
     tous = ";".join(z["iso3"] for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3"))
+    libelles = {"pib_nominal": "PIB nominal en monnaie locale"}
+    publications = {"stabilite": "chaque année (indicateurs de gouvernance publiés vers septembre)",
+                    "dependance": "chaque année (démographie de l'ONU reprise par la Banque mondiale, vers juillet)",
+                    "pib_nominal": "chaque année (comptes nationaux repris par la Banque mondiale, vers juillet)"}
     for nom, code in (cfg["sante"].get("banque_mondiale") or {}).items():
+        lib = libelles.get(nom) or cfg["sante"]["indicateurs"][nom]["nom"]
         cfg["series"][f"bm_{nom}"] = {
-            z["cle"]: {"nom": f"{cfg['sante']['indicateurs'][nom]['nom']} {z['nom']} (Banque mondiale)", "frequence": "A",
-                       "publication": "chaque année (indicateurs de gouvernance publiés vers septembre)",
+            z["cle"]: {"nom": f"{lib} {z['nom']} (Banque mondiale)", "frequence": "A",
+                       "publication": publications.get(nom, "chaque année"),
+                       # donnée annuelle publiée 6 à 18 mois après la fin de l'année : jugée sur ce calendrier
+                       "fraicheur_jours": 1000, "masquer_jours": 1200,
                        "sources": [{"type": "banque_mondiale", "indicateur": code, "pays": z["iso3"], "groupe": tous}]}
             for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3")}
+    # autosuffisance énergétique (Energy Institute via Our World in Data), deux adresses de la même publication
+    cfg["series"]["energie"] = {
+        z["cle"]: {"nom": f"Autosuffisance énergétique {z['nom']}", "unite": "%", "frequence": "A",
+                   "publication": "chaque année (Statistical Review of World Energy, publiée vers juin, reprise ensuite par Our World in Data)",
+                   "fraicheur_jours": 1100, "masquer_jours": 1300,
+                   "sources": [{"type": "owid_energie", "iso3": z["iso3"], "url": 0}, {"type": "owid_energie", "iso3": z["iso3"], "url": 1}]}
+        for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3")}
     return cfg
 
 

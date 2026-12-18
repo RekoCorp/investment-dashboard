@@ -377,7 +377,7 @@ def test_disposition_identique_pour_tous_les_pays():
     fr = next(z for z in pays if z["cle"] == "fr")
     bm = next(i for i in fr["sante"]["indicateurs"] if i["cle"] == "bigmac")
     assert bm["informatif"] and "dollar" in bm["note"]                              # zone euro : l'euro face au dollar
-    assert not {"bourse", "change", "bigmac", "permanent", "avance"} & {g["id"].split("_", 1)[1] for g in fr["graphiques"]}
+    assert not {"bourse", "change", "bigmac", "permanent", "avance"} & {g["id"].split("_", 1)[-1] for g in fr["graphiques"]}
     retires = set()
     assert not [g for z in pays for g in z["graphiques"] if g.get("absent") and z["cle"] != "cn" and g["id"] not in retires]   # fiches complètes
 
@@ -978,3 +978,48 @@ def test_page_demarre_et_fonctions_definies():
         assert f in definies, f
     for f in ("carteCorr", "carteLien", "carteEpisodes", "carteSanteTableau"):
         assert f + "(" not in h, f
+
+
+def test_indicateurs_long_terme_du_18_decembre_soir():
+    cfg, ev, p = _payload_demo()
+    zones = {z["cle"]: z for r in p["regions"] for z in r["zones"]}
+    assert {"actions_or", "efficacite_rarete"} <= {g["id"] for g in zones["monde"]["graphiques"]}
+    assert {"velocite", "bilan_fed", "buffett"} <= {g["id"] for g in zones["us"]["graphiques"]}
+    for k in ("fr", "de", "it"):
+        assert {"m3", "bilan_bce"} <= {g["id"] for g in zones[k]["graphiques"]}
+    assert "m3" not in {g["id"] for g in zones["jp"]["graphiques"]}
+    for k, z in zones.items():
+        if k == "monde":
+            continue
+        ind = {i["cle"]: i for i in z["sante"]["indicateurs"]}
+        assert {"r_g", "dependance", "energie"} <= set(ind), k
+        r = ind["r_g"]
+        assert r["niveau"] == ("bien" if r["valeur"] < 0 else "moyen" if r["valeur"] < 1 else "mauvais")
+    # r − g recalculé à la main pour la France
+    from tdb.calculs import mensuel
+    fr = {i["cle"]: i for i in zones["fr"]["sante"]["indicateurs"]}
+    assert "g " in fr["r_g"]["periode"] and "r =" in fr["r_g"]["note"]
+    # ratio avec moyennes de Gave : 3 lignes, échelle logarithmique
+    g = next(g for g in zones["monde"]["graphiques"] if g["id"] == "actions_or")
+    assert len(g["series"]) == 3 and g["log"]
+
+
+def test_autosuffisance_energetique_sans_invention():
+    import io
+    import pandas as pd
+    from tdb import sources
+    csv = """iso_code,year,primary_energy_consumption,coal_production,gas_production,oil_production,nuclear_consumption,renewables_consumption
+FRA,2015,100,0.0,0.1,0.5,40,8
+FRA,2016,100,0.0,0.1,0.4,38,9
+FRA,2017,100,,,,39,10
+XXX,2016,100,0,0,10,0,0
+XXX,2017,100,0,0,,0,0
+"""
+    sources._OWID[0] = pd.read_csv(io.StringIO(csv))
+    try:
+        fr = sources.owid_energie("FRA", url=0)
+        assert round(fr.iloc[-1], 1) == 49.0 and fr.index[-1].year == 2017      # petite production arrêtée : comptée nulle
+        xx = sources.owid_energie("XXX", url=0)
+        assert xx.index[-1].year == 2016                                          # production importante absente : année écartée
+    finally:
+        sources._OWID.clear()

@@ -38,8 +38,9 @@ def proche(a, b, tol=1e-6, rel=True) -> bool:
 BORNES = {"bourses": (1e-3, 1e7), "changes": (1e-4, 1e6), "taux10": (-1.5, 30), "inflation": (-10, 60),
           "taux3m": (-1.5, 40), "avance": (50, 130), "bigmac": (-90, 150),
           "fmi_croissance": (-25, 25), "fmi_chomage": (0, 40), "fmi_dette": (0, 300), "fmi_solde": (-30, 20),
-          "fmi_courant": (-30, 40), "fmi_inflation": (-10, 100), "fmi_primaire": (-30, 20), "bm_stabilite": (-3, 3), "crypto": (1e-3, 1e7), "themes": (0.01, 1e5)}
-PAR_CLE = {("cycle_us", "m2"): (3000, 60000), ("matieres", "or_usd"): (250, 10000), ("matieres", "brent_usd"): (10, 250),
+          "fmi_courant": (-30, 40), "fmi_inflation": (-10, 100), "fmi_primaire": (-30, 20), "bm_stabilite": (-3, 3), "bm_dependance": (10, 150), "bm_pib_nominal": (1e3, 1e18), "energie": (0, 1000), "styles": (0.1, 1e5), "crypto": (1e-3, 1e7), "themes": (0.01, 1e5)}
+PAR_CLE = {("cycle_us", "m2"): (3000, 60000), ("cycle_us", "pib_nominal"): (5000, 1e5), ("cycle_us", "capi_actions"): (1e6, 5e8),
+           ("cycle_us", "bilan_fed"): (1e5, 3e7), ("zone_euro", "m3"): (-15, 30), ("zone_euro", "bilan_bce"): (1e5, 3e7), ("matieres", "or_usd"): (250, 10000), ("matieres", "brent_usd"): (10, 250),
            ("matieres", "cuivre_usd"): (0.5, 20), ("cycle_us", "vix"): (5, 90),
            ("cycle_us", "courbe_10_2"): (-4, 5), ("cycle_us", "fed"): (-1, 25), ("cycle_us", "inflation_anticipee"): (-2, 6),
            ("cycle_us", "taux_reel"): (-3, 6), ("cycle_us", "recession"): (0, 1), ("cycle_us", "chomage"): (2, 20)}
@@ -122,6 +123,21 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
             m = (tx.resample("ME").last() - inf.resample("ME").last()).dropna()
             ok(proche(sante["taux_reel"]["valeur"], m.iloc[-1], 1e-3, rel=False), f"{cle} taux réel",
                f"affiché {sante['taux_reel']['valeur']} / recalculé {m.iloc[-1]:.3f} ({m.index[-1]:%m/%Y})")
+        # 2d bis. trappe à dette r − g = taux à 10 ans du dernier mois − croissance du PIB nominal de la dernière année
+        if "r_g" in sante and tx is not None:
+            r = tx.resample("ME").last().dropna().iloc[-1]
+            pn, cr, fi = d.get(("bm_pib_nominal", cle)), d.get(("fmi_croissance", cle)), d.get(("fmi_inflation", cle))
+            cands = []
+            if pn is not None and len(pn) > 1:
+                cands.append((pn.index[-1], (pn.iloc[-1] / pn.iloc[-2] - 1) * 100))
+            if cr is not None and fi is not None:
+                j = pd.concat([cr, fi], axis=1).dropna()
+                if len(j):
+                    cands.append((j.index[-1] - pd.Timedelta(seconds=1), ((1 + j.iloc[-1, 0] / 100) * (1 + j.iloc[-1, 1] / 100) - 1) * 100))
+            if cands:
+                g = max(cands, key=lambda x: x[0])[1]
+                ok(proche(sante["r_g"]["valeur"], r - g, 1e-3, rel=False), f"{cle} r − g",
+                   f"affiché {sante['r_g']['valeur']} / recalculé {r - g:.3f}")
         # 2e. niveaux du bilan de santé = seuils de config/sante.yaml ; note = moyenne des points
         cat = z.get("categorie", "emergent")
         pts = {"bien": 2, "moyen": 1, "mauvais": 0}

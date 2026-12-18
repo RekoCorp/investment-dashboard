@@ -29,6 +29,8 @@ fmi:
 # Banque mondiale, indicateurs de gouvernance (API gratuite) : de -2,5 (très instable) à +2,5 (très stable).
 banque_mondiale:
   stabilite: PV.EST
+  dependance: SP.POP.DPND      # dépendants (moins de 15 ans et 65 ans ou plus) pour 100 personnes de 15 à 64 ans
+  pib_nominal: NY.GDP.MKTP.CN  # PIB en monnaie locale courante : sert à la croissance nominale g du test r − g
 
 indicateurs:
   croissance:
@@ -109,6 +111,27 @@ indicateurs:
     pourquoi: "Taux à 3 mois moins inflation, comme le rendement réel du Livret A. Négatif : l'épargne sans risque perd du pouvoir d'achat."
     avance:   {echelle: [-6, 6], bandes: [[-99, -0.5, mauvais], [-0.5, 0, moyen], [0, 3, bien], [3, 99, moyen]]}
     emergent: {echelle: [-6, 10], bandes: [[-99, -0.5, mauvais], [-0.5, 1, moyen], [1, 6, bien], [6, 99, moyen]]}
+  r_g:
+    nom: Trappe à dette (r − g)
+    unite: "pt"
+    dec: 1
+    pourquoi: "Taux d'État à 10 ans (r) moins croissance nominale du PIB (g). Positif : la dette coûte plus qu'elle ne rapporte de croissance, elle grossit d'elle-même sauf excédent primaire ; c'est la trappe à dette."
+    avance:   {echelle: [-6, 6], bandes: [[-99, 0, bien], [0, 1, moyen], [1, 99, mauvais]]}
+    emergent: {echelle: [-6, 6], bandes: [[-99, 0, bien], [0, 1, moyen], [1, 99, mauvais]]}
+  dependance:
+    nom: Dépendants pour 100 actifs
+    unite: ""
+    dec: 0
+    pourquoi: "Jeunes et retraités pour 100 personnes en âge de travailler. Plus il y a de dépendants par actif, plus les dépenses publiques montent et plus la croissance potentielle ralentit."
+    avance:   {echelle: [30, 80], bandes: [[-99, 50, bien], [50, 60, moyen], [60, 999, mauvais]]}
+    emergent: {echelle: [30, 80], bandes: [[-99, 50, bien], [50, 60, moyen], [60, 999, mauvais]]}
+  energie:
+    nom: Autosuffisance énergétique
+    unite: "%"
+    dec: 0
+    pourquoi: "Énergie produite sur place pour 100 consommées. L'économie, c'est de l'énergie transformée : un pays qui importe la sienne subit les chocs de prix et finance l'étranger."
+    avance:   {echelle: [0, 150], bandes: [[-99, 50, mauvais], [50, 90, moyen], [90, 9999, bien]]}
+    emergent: {echelle: [0, 150], bandes: [[-99, 50, mauvais], [50, 90, moyen], [90, 9999, bien]]}
   stabilite:
     nom: Stabilité politique
     unite: ""
