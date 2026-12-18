@@ -111,9 +111,6 @@ def generer(cfg: dict, fin: pd.Timestamp | None = None, graine: int = 7) -> tupl
                 b = {"jp": 71, "fr": 62, "it": 57, "de": 56, "gb": 57, "us": 54, "ca": 52, "au": 53, "kr": 41, "cn": 44,
                      "in": 47, "br": 44, "mx": 48}.get(cle, 50)
                 s = pd.Series(np.linspace(b - 7, b, len(idx)), index=idx)
-            elif groupe == "bm_pib_nominal":
-                idx = pd.date_range(debut, f"{fin.year - 1}-01-01", freq="YS")
-                s = pd.Series(1e6 * np.exp(np.cumsum(rng.normal(0.035, 0.02, len(idx)))), index=idx)
             elif groupe == "energie":
                 idx = pd.date_range(debut, f"{fin.year - 2}-01-01", freq="YS")
                 b = {"jp": 15, "fr": 52, "it": 24, "de": 32, "gb": 60, "us": 105, "ca": 175, "au": 310, "kr": 17, "cn": 82,

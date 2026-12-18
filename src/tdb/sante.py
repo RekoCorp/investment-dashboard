@@ -93,27 +93,21 @@ def _mesures(ctx: Contexte, z: dict, sg: dict) -> dict:
     if v is not None:
         m["stabilite"] = {"valeur": v, "avant": p, "periode": f"{d.year} (Banque mondiale)", "cles": [("bm_stabilite", cle)]}
     # trappe à dette : taux à 10 ans (moyenne du dernier mois) moins croissance nominale du PIB de la dernière année connue.
-    # g : PIB nominal de la Banque mondiale ; à défaut, ou s'il est plus ancien, FMI (croissance réelle ⊕ inflation).
+    # g = (1 + croissance réelle) × (1 + inflation) − 1, dernière année connue du FMI (années passées seulement).
     tx10 = ctx.s("taux10", cle)
     if tx10 is not None and len(tx10.dropna()):
         tm = mensuel(tx10).dropna()
-        g = gsrc = None
-        pn = ctx.s("bm_pib_nominal", cle)
-        if pn is not None and len(pn.dropna()) > 1:
-            gn = (pn.dropna().pct_change() * 100).dropna()
-            if len(gn):
-                g, gd, gsrc = float(gn.iloc[-1]), gn.index[-1], ("bm_pib_nominal", cle)
+        g = None
         cr, fi = ctx.s("fmi_croissance", cle), ctx.s("fmi_inflation", cle)
         if cr is not None and fi is not None:
             ga = (((1 + cr / 100) * (1 + fi / 100) - 1) * 100).dropna()
-            if len(ga) and (g is None or ga.index[-1] > gd):
-                g, gd, gsrc = float(ga.iloc[-1]), ga.index[-1], None
+            if len(ga):
+                g, gd = float(ga.iloc[-1]), ga.index[-1]
         if g is not None and len(tm):
             v = float(tm.iloc[-1]) - g
             m["r_g"] = {"valeur": v, "avant": None, "periode": f"r {tm.index[-1]:%m/%Y} · g {gd.year}",
-                        "cles": [("taux10", cle)] + ([gsrc] if gsrc else [("fmi_croissance", cle), ("fmi_inflation", cle)]),
-                        "note": f"r = {tm.iloc[-1]:.1f} % ; g = {g:.1f} %".replace(".", ",")
-                                + ("" if gsrc else " (croissance réelle et inflation du FMI)")}
+                        "cles": [("taux10", cle), ("fmi_croissance", cle), ("fmi_inflation", cle)],
+                        "note": f"r = {tm.iloc[-1]:.1f} % ; g = {g:.1f} %".replace(".", ",") + " (croissance réelle et inflation, FMI)"}
     v, p, d = _dernier(ctx.s("bm_dependance", cle))
     if v is not None:
         s10 = ctx.s("bm_dependance", cle).dropna()

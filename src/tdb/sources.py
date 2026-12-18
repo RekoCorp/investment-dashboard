@@ -931,6 +931,44 @@ def owid_energie(iso3: str, url: int = 0, debut: str = "2000-01-01", **_) -> pd.
     return r[r.index >= pd.Timestamp(debut)]
 
 
+_FED_DDP: dict = {}
+
+
+def fed_ddp(rel: str, description: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    """Réserve fédérale, portail de téléchargement (officiel, sans clé) : publication `rel` (ex. H41, bilan hebdomadaire),
+    série choisie par sa description officielle (expression régulière), pas par un code deviné.
+    Si plusieurs séries conviennent, la plus courte description l'emporte ; si aucune, l'erreur liste les plus proches."""
+    if rel not in _FED_DDP:
+        import zipfile
+        r = _get("https://www.federalreserve.gov/datadownload/Output.aspx", params={"rel": rel, "filetype": "zip"}, lent=True)
+        try:
+            z = zipfile.ZipFile(io.BytesIO(r.content))
+            nom = next(n for n in z.namelist() if n.lower().endswith("_data.xml"))
+            _FED_DDP[rel] = z.read(nom).decode("utf-8", "replace")
+        except Exception as e:
+            raise SourceError(f"Fed {rel} : archive illisible ({str(e)[:80]})")
+    x = _FED_DDP[rel]
+    motif = re.compile(description, re.I)
+    blocs = []
+    for m in re.finditer(r"<[\w:]*Series\b([^>]*)>(.*?)</[\w:]*Series>", x, re.S):
+        tete = m.group(2).split("<frb:Obs", 1)[0].split("<Obs", 1)[0]
+        textes = " ".join(re.findall(r"<[\w:]*AnnotationText[^>]*>(.*?)</[\w:]*AnnotationText>", tete, re.S)) or m.group(1)
+        blocs.append((textes, m.group(2)))
+    bons = sorted([b for b in blocs if motif.search(b[0])], key=lambda b: len(b[0]))
+    if not bons:
+        proches = [b[0][:90] for b in blocs if "total" in b[0].lower()][:4]
+        raise SourceError(f"Fed {rel} : aucune série « {description} » (exemples : {' | '.join(proches)})")
+    obs = {}
+    for o in re.finditer(r"<[\w:]*Obs\b([^>]*)/?>", bons[0][1]):
+        a = dict(re.findall(r'(\w+)="([^"]*)"', o.group(1)))
+        if "TIME_PERIOD" in a and a.get("OBS_VALUE") not in (None, "", "ND"):
+            obs[_period_to_date(a["TIME_PERIOD"])] = a["OBS_VALUE"]
+    s = _clean(pd.Series(obs))
+    if not len(s):
+        raise SourceError(f"Fed {rel} : série vide")
+    return s[s.index >= pd.Timestamp(debut)]
+
+
 # --- NBER : dates officielles des récessions américaines (liste courte, mise à jour à la main) ---------------
 def nber(recessions: list, debut: str = "2000-01-01", **_) -> pd.Series:
     """1 pendant une récession (du mois suivant le pic jusqu'au creux inclus, convention du NBER), 0 sinon."""
@@ -949,7 +987,7 @@ def bis_eer(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
         return _bis_csv("WS_EER", f"M.N.B.{pays}", debut)
 
 
-SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc, "fed_h6": fed_h6, "owid_energie": owid_energie}
+SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc, "fed_h6": fed_h6, "owid_energie": owid_energie, "fed_ddp": fed_ddp}
 
 
 def libelle(src: dict) -> str:
@@ -991,5 +1029,6 @@ def libelle(src: dict) -> str:
         "banque_mondiale": "Banque mondiale (officiel)",
         "cnbc": "CNBC (secours)",
         "fed_h6": "Réserve fédérale, H.6 (officiel)",
+        "fed_ddp": f"Réserve fédérale, {src.get('rel')} (officiel)",
         "owid_energie": "Energy Institute via Our World in Data" + (" (miroir)" if src.get("url") else ""),
     }.get(t, t)

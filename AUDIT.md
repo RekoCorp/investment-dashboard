@@ -132,7 +132,7 @@ Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 20
 ## 12. Indicateurs structurels du 18/12/2026 (soir)
 
 - **Bilan de santé (comptent dans la note)** :
-  - trappe à dette r − g : taux à 10 ans moins croissance nominale du PIB (Banque mondiale ; FMI en secours) ;
+  - trappe à dette r − g : taux à 10 ans moins croissance nominale du PIB (croissance réelle et inflation du FMI) ;
   - dépendants pour 100 actifs (Banque mondiale, démographie de l'ONU), avec l'évolution sur 10 ans ;
   - autosuffisance énergétique (Energy Institute via Our World in Data, deux adresses).
 - **Monde** : actions mondiales en onces d'or, et valeurs d'efficacité ÷ valeurs de rareté (XLK ÷ XLE). Chacune avec ses moyennes sur 1 an et sur 7 ans, le même filtre que la règle de Gave.

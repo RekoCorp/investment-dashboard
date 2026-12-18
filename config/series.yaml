@@ -215,7 +215,7 @@ cycle_us:
     publication: "chaque trimestre, environ 10 semaines après sa fin (Réserve fédérale, Z.1, repris par FRED)"
     approximation: "sociétés non financières seulement (actions cotées et non cotées) : version de l'indicateur de Buffett tirée des comptes officiels"
     sources: [{type: fred, id: NCBEILQ027S}]
-  bilan_fed: {nom: Bilan de la Réserve fédérale (total de l'actif), unite: "M$", frequence: D, fraicheur_jours: 14, masquer_jours: 30, publication: "chaque jeudi (H.4.1, repris par FRED)", sources: [{type: fred, id: WALCL}]}
+  bilan_fed: {nom: Bilan de la Réserve fédérale (total de l'actif), unite: "M$", frequence: D, fraicheur_jours: 14, masquer_jours: 30, publication: "chaque jeudi (H.4.1)", sources: [{type: fed_ddp, rel: H41, description: "total assets.*wednesday level"}, {type: fred, id: WALCL}]}
 
 # Liquidité de la zone euro (BCE, officiel).
 zone_euro:

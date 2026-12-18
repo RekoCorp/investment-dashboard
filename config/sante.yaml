@@ -30,7 +30,6 @@ fmi:
 banque_mondiale:
   stabilite: PV.EST
   dependance: SP.POP.DPND      # dépendants (moins de 15 ans et 65 ans ou plus) pour 100 personnes de 15 à 64 ans
-  pib_nominal: NY.GDP.MKTP.CN  # PIB en monnaie locale courante : sert à la croissance nominale g du test r − g
 
 indicateurs:
   croissance:

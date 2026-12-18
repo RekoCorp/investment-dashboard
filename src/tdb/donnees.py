@@ -35,10 +35,9 @@ def charger_config() -> dict:
             for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3")}
     # indicateurs annuels de la Banque mondiale (groupes bm_*), même principe
     tous = ";".join(z["iso3"] for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3"))
-    libelles = {"pib_nominal": "PIB nominal en monnaie locale"}
+    libelles: dict = {}
     publications = {"stabilite": "chaque année (indicateurs de gouvernance publiés vers septembre)",
-                    "dependance": "chaque année (démographie de l'ONU reprise par la Banque mondiale, vers juillet)",
-                    "pib_nominal": "chaque année (comptes nationaux repris par la Banque mondiale, vers juillet)"}
+                    "dependance": "chaque année (démographie de l'ONU reprise par la Banque mondiale, vers juillet)"}
     for nom, code in (cfg["sante"].get("banque_mondiale") or {}).items():
         lib = libelles.get(nom) or cfg["sante"]["indicateurs"][nom]["nom"]
         cfg["series"][f"bm_{nom}"] = {
