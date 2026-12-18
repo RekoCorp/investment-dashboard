@@ -256,6 +256,30 @@ def pertinence(cfg, d, p) -> None:
             print(f"  {lib:28} {s.iloc[-1]:>12.4g}  au {s.index[-1]:%Y-%m-%d}   (il y a 1 an : {s[s.index <= s.index[-1] - pd.Timedelta(days=365)].iloc[-1]:.4g})")
 
 
+def releve_complet(affich: dict, p: dict) -> None:
+    """Toutes les valeurs affichées, pour comparaison humaine avec des sources indépendantes (journal seulement)."""
+    print("\n## RELEVÉ COMPLET (groupe/clé | dernière valeur | date | variation sur 1 an)")
+    for (g, k), s in sorted(affich.items()):
+        s = s.dropna()
+        if not len(s):
+            continue
+        a = s[s.index <= s.index[-1] - pd.Timedelta(days=365)]
+        v1 = f"{(s.iloc[-1] / a.iloc[-1] - 1) * 100:+.1f} %" if len(a) and a.iloc[-1] else "–"
+        print(f"VAL | {g}/{k} | {s.iloc[-1]:.6g} | {s.index[-1]:%Y-%m-%d} | {v1}")
+    for t in p.get("tuiles", []):
+        print(f"TUILE | {t['titre']} | {t.get('valeur')} {t.get('unite', '')} | {t.get('date')} | 1 an {t.get('d1a')}")
+    for r in p["regions"]:
+        for z in r["zones"]:
+            q = (z.get("quadrant") or {}).get("trace") or [[None, None, None]]
+            print(f"CADRAN | {z['cle']} | {z.get('regime')} | croissance {q[-1][0]} · inflation {q[-1][1]} · {q[-1][2]}")
+    P = p.get("portefeuille") or {}
+    for l in P.get("tableau", []):
+        print(f"PORTEFEUILLE | {l.get('nom')} | perf {l.get('perf'):.2f} % | par an {l.get('par_an'):.2f} % | perte max {l.get('perte_max'):.2f} %")
+    for x in P.get("derive") or []:
+        print(f"POCHE | {x['nom']} | objectif {x['objectif']} % | actuel {x['actuel']} %")
+    print(f"PORTEFEUILLE | début {P.get('debut')} · fin {P.get('fin')} · régime {P.get('regime_actuel')}")
+
+
 def main() -> int:
     cfg = donnees.charger_config()
     d, etats = donnees.charger_depuis_cache(cfg)
@@ -280,6 +304,7 @@ def main() -> int:
                 i = {x["cle"]: x for x in z["sante"]["indicateurs"]}
                 txt = " · ".join(f"{c} {i[c]['valeur']:.1f} ({i[c]['niveau']}, {i[c]['periode']})" for c in ("r_g", "dependance", "energie", "croissance_actif", "depenses", "credit", "antifragilite", "dette_recettes", "multiplicateur") if c in i)
                 print(f"  santé {z['cle']} : note {z['sante']['note']} · {txt}")
+    releve_complet(affich, p)
     print(f"\nBILAN : {NB_OK} contrôles conformes, {len(PROBLEMES)} écarts")
     for x in PROBLEMES:
         print(f"  - {x}")
