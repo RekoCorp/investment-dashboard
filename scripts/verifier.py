@@ -269,6 +269,17 @@ def main() -> int:
     integrite(affich, evals, raccords)
     recalculs(cfg, affich, evals, p)
     pertinence(cfg, affich, p)
+    print("\n## Relevé des indicateurs structurels (pour relecture humaine)")
+    for (g, k) in [("cycle_us", "bilan_fed"), ("cycle_us", "pib_nominal"), ("cycle_us", "capi_actions"), ("cycle_us", "m2"),
+                   ("zone_euro", "m3"), ("zone_euro", "bilan_bce"), ("styles", "efficacite"), ("styles", "rarete")]:
+        s = affich.get((g, k))
+        print(f"  {g}/{k} : " + ("absent" if s is None or not len(s) else f"{s.iloc[-1]:,.4g} au {s.index[-1]:%d/%m/%Y}"))
+    for r in p["regions"]:
+        for z in r["zones"]:
+            if z.get("sante"):
+                i = {x["cle"]: x for x in z["sante"]["indicateurs"]}
+                txt = " · ".join(f"{c} {i[c]['valeur']:.1f} ({i[c]['niveau']}, {i[c]['periode']})" for c in ("r_g", "dependance", "energie") if c in i)
+                print(f"  santé {z['cle']} : note {z['sante']['note']} · {txt}")
     print(f"\nBILAN : {NB_OK} contrôles conformes, {len(PROBLEMES)} écarts")
     for x in PROBLEMES:
         print(f"  - {x}")
