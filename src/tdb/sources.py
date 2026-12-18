@@ -962,7 +962,7 @@ def libelle(src: dict) -> str:
         "ecb_serie": f"BCE {src.get('flux')}",
         "oecd": "OCDE",
         "bigmac": "The Economist (Big Mac)",
-        "dbnomics": "DBnomics (OCDE)",
+        "dbnomics": f"DBnomics ({src.get('fournisseur', 'OCDE')})",
         "coinbase": f"Coinbase {src.get('produit')}",
         "yahoo": f"Yahoo {src.get('ticker')}",
         "imf": f"FMI {src.get('flux')}",

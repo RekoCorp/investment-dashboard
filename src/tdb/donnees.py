@@ -46,7 +46,10 @@ def charger_config() -> dict:
                        "publication": publications.get(nom, "chaque année"),
                        # donnée annuelle publiée 6 à 18 mois après la fin de l'année : jugée sur ce calendrier
                        "fraicheur_jours": 1000, "masquer_jours": 1200,
-                       "sources": [{"type": "banque_mondiale", "indicateur": code, "pays": z["iso3"], "groupe": tous}]}
+                       "sources": [{"type": "banque_mondiale", "indicateur": code, "pays": z["iso3"], "groupe": tous}]
+                                  # secours : la même base de la Banque mondiale, recopiée chaque jour par DBnomics
+                                  + ([] if code.endswith(".EST") else [{"type": "dbnomics", "fournisseur": "WB", "jeu": "WDI",
+                                                                        "serie": f"A-{code}-{z['iso3']}"}])}
             for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3")}
     # autosuffisance énergétique (Energy Institute via Our World in Data), deux adresses de la même publication
     cfg["series"]["energie"] = {

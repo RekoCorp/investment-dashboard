@@ -207,7 +207,7 @@ cycle_us:
         recessions: [{pic: 2001-03-01, creux: 2001-11-01}, {pic: 2007-12-01, creux: 2009-06-01}, {pic: 2020-02-01, creux: 2020-04-01}]
   chomage: {nom: Chômage États-Unis, unite: "%", frequence: M, sources: [{type: bls, serie: LNS14000000}, {type: fred, id: UNRATE}]}
   # vélocité de la monnaie = PIB nominal ÷ M2 (calculée ici avec la M2 officielle de la Fed) ; indicateur de Buffett = actions ÷ PIB
-  pib_nominal: {nom: PIB nominal États-Unis (rythme annuel), unite: "Md$", frequence: Q, publication: "chaque trimestre, environ 1 mois après sa fin (BEA, repris par FRED)", sources: [{type: fred, id: GDP}, {type: dbnomics, fournisseur: BEA, jeu: NIPA-T10105, serie: A191RC-Q}]}
+  pib_nominal: {nom: PIB nominal États-Unis (rythme annuel), unite: "Md$", frequence: Q, publication: "chaque trimestre, environ 1 mois après sa fin (BEA, repris par FRED)", sources: [{type: fred, id: GDP}, {type: dbnomics, fournisseur: BEA, jeu: NIPA-T10105, serie: A191RC-Q, echelle: 0.001}]}   # BEA : millions de $
   capi_actions:
     nom: Valeur boursière des entreprises américaines (comptes financiers de la Fed, Z.1)
     unite: "M$"
