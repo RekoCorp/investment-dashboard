@@ -1,14 +1,16 @@
-"""Sonde temporaire : masse monétaire M2 américaine depuis la Fed (sans clé)."""
+"""Sonde temporaire, 2e passage : fichiers tout prêts de la Fed (H.6)."""
+import html, re
 import requests
 H = {"User-Agent": "tableau-de-bord-personnel/1.0 (usage personnel, non commercial)"}
-def essai(nom, url, params=None, n=900):
-    try:
-        r = requests.get(url, params=params, headers=H, timeout=(10, 60))
-        t = r.content.decode("utf-8", "replace")
-        print(f"\n== {nom} : {r.status_code} · {r.headers.get('content-type')} · {len(t)}\n{t[:n]}\n… fin : {t[-400:]}")
-    except Exception as e:
-        print(f"\n== {nom} : ÉCHEC {type(e).__name__} {str(e)[:150]}")
-essai("Fed DDP H6 (tout)", "https://www.federalreserve.gov/datadownload/Output.aspx",
-      {"rel": "H6", "filetype": "csv", "label": "include", "layout": "seriescolumn", "from": "01/01/2024", "to": "12/31/2026"}, 1500)
-essai("Fed H6 courant", "https://www.federalreserve.gov/releases/h6/current/default.htm", None, 300)
-essai("FRED graph M2SL", "https://fred.stlouisfed.org/graph/fredgraph.csv", {"id": "M2SL"}, 200)
+p = requests.get("https://www.federalreserve.gov/datadownload/Choose.aspx", params={"rel": "H6"}, headers=H, timeout=(10, 60)).text
+liens = [html.unescape(l) for l in re.findall(r'href="([^"]*Output\.aspx[^"]*)"', p)]
+for l in liens[:12]:
+    print("LIEN", l)
+t1 = next((l for l in liens if "csv" in l.lower()), None)
+blocs = re.findall(r'(H\.6 [^<\[]{0,60})', p)
+print("TITRES", blocs[:14])
+for l in liens[:4]:
+    u = l if l.startswith("http") else "https://www.federalreserve.gov/datadownload/" + l.lstrip("/")
+    r = requests.get(u, headers=H, timeout=(10, 60))
+    t = r.content[:900].decode("utf-8", "replace")
+    print(f"\n== {u}\n{r.status_code} {r.headers.get('content-type')} {len(r.content)}\n{t}\n…{r.content[-300:].decode('utf-8','replace')}")
