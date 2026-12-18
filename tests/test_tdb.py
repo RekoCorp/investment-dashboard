@@ -1042,3 +1042,19 @@ def test_grille_gave_pays_du_18_decembre_nuit():
     assert all(-1 <= v["v"] <= 1 for per in s["periodes"] for v in per["valeurs"])
     import json
     json.dumps(p, allow_nan=False)                     # aucune valeur non numérique dans la page
+
+
+def test_solvabilite_et_bourse_en_or():
+    cfg, ev, p = _payload_demo()
+    zones = {z["cle"]: z for r in p["regions"] for z in r["zones"] if z["cle"] != "monde"}
+    for k, z in zones.items():
+        ind = {i["cle"]: i for i in z["sante"]["indicateurs"]}
+        assert {"dette_recettes", "multiplicateur"} <= set(ind), k
+        assert 0 < ind["dette_recettes"]["valeur"] < 2000 and ind["multiplicateur"]["valeur"] <= 5
+        assert f"{k}_bourse_or" in {g["id"] for g in z["graphiques"]}
+
+
+def test_multiplicateur_a_la_main():
+    # dette 100 % -> 120 % du PIB, PIB nominal +30 % : PIB ajouté 0,3 ; dette ajoutée 1,2 x 1,3 - 1 = 0,56 -> 0,536
+    k, d0, d1 = 1.3, 1.0, 1.2
+    assert round((k - 1) / (d1 * k - d0), 3) == 0.536

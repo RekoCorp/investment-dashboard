@@ -161,3 +161,16 @@ Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 20
   - réserves de change chinoises (fichiers annuels de la SAFE, à adresse changeante) ;
   - structure de la dette par monnaie ;
   - prix à la production pays par pays (le cadran se calcule déjà sur les marchés, selon Gave).
+
+## 14. Solvabilité de l'État et bourse en or (18/12/2026, fin de soirée)
+
+- **Bilan de santé (comptent dans la note)** :
+  - dette ÷ recettes publiques (FMI), en années de recettes ;
+  - multiplicateur de la dette sur 10 ans : PIB nominal créé ÷ dette publique ajoutée, en monnaie locale (FMI).
+- **Fiches pays** : la bourse en onces d'or, en monnaie locale, avec les moyennes de Gave.
+- **Déjà présents** : r − g, solde primaire, charge d'intérêts, écart avec le Bund, actions mondiales en or, cadrans de marché.
+- **Écartés faute de source gratuite, fiable et à jour pour tous les pays** :
+  - besoin brut de financement et maturité moyenne de la dette (publications nationales ou rapports annuels, formats variables) ;
+  - part de la dette détenue par les non-résidents, et par les banques et assureurs nationaux ;
+  - réserves de change asiatiques par emploi ;
+  - poids de l'énergie dans le S&P 500.

@@ -9,7 +9,7 @@ POINTS = {"bien": 2, "moyen": 1, "mauvais": 0}
 COURT = {"croissance": "Croissance", "inflation": "Inflation", "chomage": "Chômage", "dette": "Dette",
          "solde": "Solde public", "primaire": "Solde primaire", "interets": "Intérêts", "spread": "Écart / Bund",
          "courant": "Bal. courante", "taux_reel": "Taux réel", "taux_court_reel": "Taux court réel",
-         "stabilite": "Stabilité pol.", "r_g": "r − g", "croissance_actif": "Croiss./hab.", "depenses": "Poids État", "credit": "Excès crédit",
+         "stabilite": "Stabilité pol.", "r_g": "r − g", "croissance_actif": "Croiss./hab.", "dette_recettes": "Dette/recettes", "multiplicateur": "Multiplicateur", "depenses": "Poids État", "credit": "Excès crédit",
            "antifragilite": "Antifragilité oblig.", "dependance": "Dépendants", "energie": "Énergie", "bigmac": "Big Mac", "monnaie": "Monnaie", "avance": "Avancé", "regime": "Cadran"}
 
 
@@ -120,6 +120,28 @@ def _mesures(ctx: Contexte, z: dict, sg: dict) -> dict:
                                      "periode": f"{j.index[0].year}–{j.index[-1].year}",
                                      "cles": [("fmi_croissance", cle), ("fmi_population", cle)],
                                      "note": f"PIB réel {j.iloc[:, 0].mean():+.1f} %/an ; population {j.iloc[:, 1].mean():+.2f} %/an".replace(".", ",")}
+    dt, rec = ctx.s("fmi_dette", cle), ctx.s("fmi_recettes", cle)
+    if dt is not None and rec is not None:
+        j = pd.concat([dt, rec], axis=1, sort=True).dropna()
+        if len(j) and j.iloc[-1, 1] > 0:
+            m["dette_recettes"] = {"valeur": float(j.iloc[-1, 0] / j.iloc[-1, 1] * 100), "avant": None,
+                                   "periode": f"{j.index[-1].year} (FMI)", "cles": [("fmi_dette", cle), ("fmi_recettes", cle)],
+                                   "note": f"{j.iloc[-1, 0] / j.iloc[-1, 1]:.1f} années de recettes".replace(".", ",")}
+    # multiplicateur : PIB nominal créé ÷ dette ajoutée sur 10 ans, en monnaie locale (sans effet de change).
+    # Avec k = PIB(t) ÷ PIB(t−10) (croissance réelle × inflation, FMI) et d = dette en % du PIB : (k − 1) ÷ (d(t)·k − d(t−10)).
+    cr, fi = ctx.s("fmi_croissance", cle), ctx.s("fmi_inflation", cle)
+    if dt is not None and cr is not None and fi is not None:
+        j = pd.concat([dt, cr, fi], axis=1, sort=True).dropna()
+        if len(j) >= 11:
+            j = j.tail(11)
+            k = float(((1 + j.iloc[1:, 1] / 100) * (1 + j.iloc[1:, 2] / 100)).prod())
+            d0, d1 = j.iloc[0, 0] / 100, j.iloc[-1, 0] / 100
+            ajout = d1 * k - d0
+            v = 5.0 if ajout <= 0 else min(5.0, (k - 1) / ajout)
+            m["multiplicateur"] = {"valeur": float(v), "avant": None, "periode": f"{j.index[0].year}–{j.index[-1].year} (FMI)",
+                                   "cles": [("fmi_dette", cle), ("fmi_croissance", cle), ("fmi_inflation", cle)],
+                                   "note": "dette réduite pendant que l'économie croissait" if ajout <= 0 else
+                                           f"PIB nominal {(k - 1) * 100:+.0f} % ; dette publique {ajout / d0 * 100:+.0f} %".replace(".", ",")}
     v, p, d = _dernier(ctx.s("fmi_depenses", cle))
     if v is not None:
         m["depenses"] = {"valeur": v, "avant": p, "periode": f"{d.year} (FMI)", "cles": [("fmi_depenses", cle)]}

@@ -736,7 +736,17 @@ def page_zone(ctx: Contexte, z: dict, sg: dict) -> dict:
     if lignes:
         gs.append(graphique(f"{cle}_taux", "Inflation et taux à 10 ans", lignes, ctx, cles, unite="%",
                             refs=[{"valeur": 2, "nom": "cible 2 %"}] if ctx.s("inflation", cle) is not None else []))
-    eq, ob = ctx.s("bourses", cle), obligations(ctx, cle)
+    eq, oor, lpu = ctx.s("bourses", cle), ctx.s("matieres", "or_usd"), ctx.local_par_usd(z["devise"])
+    if eq is not None and oor is not None and lpu is not None:
+        or_loc = (mensuel(oor) * mensuel(lpu).reindex(mensuel(oor).index, method="ffill")).dropna()
+        r = (mensuel(eq) / or_loc.reindex(mensuel(eq).index, method="ffill")).dropna()
+        if len(r) > bb["moyenne_longue_mois"]:
+            gs.append(ratio_moyennes(f"{cle}_bourse_or", "La bourse en onces d'or", r, bb["moyenne_courte_mois"],
+                                     bb["moyenne_longue_mois"], ctx, [("bourses", cle), ("matieres", "or_usd")],
+                                     lecture="la création de richesse réelle, mesurée avec un étalon que la dette ne peut pas déprécier : "
+                                             "sous sa moyenne sur 7 ans, la hausse en monnaie n'est qu'une illusion monétaire",
+                                     note_calcul="indice boursier ÷ prix de l'once d'or, tous deux en monnaie locale"))
+    ob = obligations(ctx, cle)
     if eq is not None and ob is not None:
         r = (mensuel(eq) / mensuel(ob)).dropna()
         if len(r) > bb["moyenne_longue_mois"]:

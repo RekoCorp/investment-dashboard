@@ -30,7 +30,7 @@ def charger_config() -> dict:
     # séries annuelles du FMI pour le bilan de santé : une par indicateur et par pays (groupes fmi_*)
     for nom, code in cfg["sante"]["fmi"].items():
         cfg["series"][f"fmi_{nom}"] = {
-            z["cle"]: {"nom": f"{({'population': 'Population'}.get(nom) or cfg['sante']['indicateurs'][nom]['nom'])} {z['nom']} (FMI)", "frequence": "A", "publication": "chaque année (chiffres du FMI révisés en avril et en octobre)",
+            z["cle"]: {"nom": f"{({'population': 'Population', 'recettes': 'Recettes publiques'}.get(nom) or cfg['sante']['indicateurs'][nom]['nom'])} {z['nom']} (FMI)", "frequence": "A", "publication": "chaque année (chiffres du FMI révisés en avril et en octobre)",
                        "sources": [{"type": "imf_weo", "indicateur": code, "pays": z["iso3"]}]}
             for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3")}
     # indicateurs annuels de la Banque mondiale (groupes bm_*), même principe

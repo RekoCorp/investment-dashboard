@@ -27,6 +27,7 @@ fmi:
   inflation: PCPIPCH      # secours si l'inflation mensuelle manque
   depenses: GGX_NGDP      # dépenses publiques totales, % du PIB : le poids de l'État
   population: LP          # population totale (millions) : pour la croissance réelle par habitant
+  recettes: GGR_NGDP      # recettes publiques, % du PIB : pour la dette rapportée aux recettes de l'État
 
 # Banque mondiale, indicateurs de gouvernance (API gratuite) : de -2,5 (très instable) à +2,5 (très stable).
 banque_mondiale:
@@ -161,6 +162,20 @@ indicateurs:
     pourquoi: "Corrélation sur 5 ans entre les rendements mensuels des actions et des obligations d'État du pays. Négative : les obligations montent quand les actions chutent, elles protègent. Positive : elles chutent ensemble, la dette souveraine ne protège plus ; l'or et l'énergie prennent le relais."
     avance:   {echelle: [-1, 1], bandes: [[-9, -0.2, bien], [-0.2, 0.2, moyen], [0.2, 9, mauvais]]}
     emergent: {echelle: [-1, 1], bandes: [[-9, -0.2, bien], [-0.2, 0.2, moyen], [0.2, 9, mauvais]]}
+  dette_recettes:
+    nom: Dette ÷ recettes de l'État
+    unite: "%"
+    dec: 0
+    pourquoi: "La dette rapportée à ce que l'État encaisse vraiment chaque année, et non au PIB, qui inclut la richesse privée qui ne lui appartient pas. 300 % : trois ans de recettes pour tout rembourser."
+    avance:   {echelle: [0, 700], bandes: [[-99, 200, bien], [200, 300, moyen], [300, 9999, mauvais]]}
+    emergent: {echelle: [0, 700], bandes: [[-99, 200, bien], [200, 300, moyen], [300, 9999, mauvais]]}
+  multiplicateur:
+    nom: Multiplicateur de la dette (10 ans)
+    unite: ""
+    dec: 2
+    pourquoi: "PIB nominal créé pour chaque unité de dette publique ajoutée sur 10 ans. Sous 1, chaque euro emprunté rapporte moins d'un euro d'activité : la dette appauvrit le pays au lieu de le stimuler."
+    avance:   {echelle: [0, 5], bandes: [[-99, 1, mauvais], [1, 2, moyen], [2, 99, bien]]}
+    emergent: {echelle: [0, 5], bandes: [[-99, 1, mauvais], [1, 2, moyen], [2, 99, bien]]}
   stabilite:
     nom: Stabilité politique
     unite: ""
