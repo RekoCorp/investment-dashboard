@@ -54,7 +54,10 @@ async def main() -> int:
                     print(f"  santé : {s}")
         await nav.close()
         print("Erreurs JavaScript :", "\n  ".join(erreurs) if erreurs else "aucune")
-        return 1 if erreurs else 0
+        vide = [n for n, (g, _) in bilan.items() if g == 0]
+        if vide:   # une page sans aucun graphique est cassée, même sans erreur JavaScript visible
+            print("PAGE VIDE : aucun graphique dessiné sur", ", ".join(vide))
+        return 1 if erreurs or vide or not sections else 0
 
 
 if __name__ == "__main__":

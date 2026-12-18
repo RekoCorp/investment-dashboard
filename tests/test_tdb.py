@@ -966,3 +966,15 @@ def test_allegement_long_terme_du_18_decembre_apres_midi():
     assert all(not v["nom"].startswith("VIX") for v in p["changements"]["variations"])
     fr = [z for r in p["regions"] for z in r["zones"] if z["cle"] == "fr"][0]
     assert [c[0] for c in fr["evolutions"]["colonnes"]] == ["a1", "a5", "a10"]
+
+
+def test_page_demarre_et_fonctions_definies():
+    import re
+    from pathlib import Path
+    h = (Path(__file__).parent.parent / "templates" / "index.html").read_text()
+    assert "fetchMonde().then(" in h
+    definies = set(re.findall(r"function (\w+)\(", h)) | set(re.findall(r"const (\w+) =", h))
+    for f in ("vue", "region", "crypto", "themesSection", "portefeuille", "legendeNiveaux", "carteGraph", "carteDerive", "carteRegles"):
+        assert f in definies, f
+    for f in ("carteCorr", "carteLien", "carteEpisodes", "carteSanteTableau"):
+        assert f + "(" not in h, f

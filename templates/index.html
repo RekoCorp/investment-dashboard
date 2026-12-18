@@ -553,6 +553,8 @@ function carteSante(S, nom) {
   if (S.absents.length) c.appendChild(el('p', {class: 'msg', style: 'margin:8px 2px 0'}, `Non comptés (pas de donnée sûre et à jour) : ${S.absents.map(esc).join(', ')}`));
   return c;
 }
+const legendeNiveaux = () => `<div class="legende-r">${Object.keys(NIV).map(n => `<span><span class="point" style="background:${NIV_COUL[n]}"></span>${NIV[n]}</span>`).join('')}</div>`;
+const ouvrePays = {};
 function ouvrirPays(cle) { if (ouvrePays[cle]) ouvrePays[cle](); }
 
 /* ---- cryptomonnaies ---- */
@@ -633,6 +635,8 @@ function carteDerive(P) {
       markLine: {silent: true, symbol: 'none', lineStyle: {color: C.texte2, type: [6, 4]}, label: {show: false}, data: [{xAxis: -5}, {xAxis: 5}, {xAxis: 0, lineStyle: {type: 'solid', color: C.axe}}]}}]}));
   return c;
 }
+/* ---- fiabilité ---- */
+fetchMonde().then(() => { vue(); D.regions.forEach(region); crypto(); themesSection(); portefeuille(); });
 function fetchMonde() { try { echarts.registerMap('monde', MONDE); } catch (e) { console.warn(e); } return Promise.resolve(); }
 </script>
 </body>
