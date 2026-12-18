@@ -109,13 +109,14 @@ def _mesures(ctx: Contexte, z: dict, sg: dict) -> dict:
             m["r_g"] = {"valeur": v, "avant": None, "periode": f"r {tm.index[-1]:%m/%Y} · g {gd.year}",
                         "cles": [("taux10", cle), ("fmi_croissance", cle), ("fmi_inflation", cle)],
                         "note": f"r = {tm.iloc[-1]:.1f} % ; g = {g:.1f} %".replace(".", ",") + " (croissance réelle et inflation, FMI)"}
-    # croissance réelle par habitant : (1 + croissance réelle) ÷ (1 + croissance de la population) − 1, moyenne sur 5 ans (FMI)
+    # croissance réelle par habitant : (1 + croissance réelle) ÷ (1 + croissance de la population) − 1, rythme annuel moyen sur 10 ans (FMI)
     cr, act = ctx.s("fmi_croissance", cle), ctx.s("fmi_population", cle)
     if cr is not None and act is not None:
-        j = pd.concat([cr, act.pct_change() * 100], axis=1, sort=True).dropna().tail(5)
-        if len(j) >= 3:
-            par = ((1 + j.iloc[:, 0] / 100) / (1 + j.iloc[:, 1] / 100) - 1) * 100
-            m["croissance_actif"] = {"valeur": float(par.mean()), "avant": None,
+        # 10 ans : la chute de 2020 et le rebond de 2021 s'annulent ; moyenne géométrique (rythme annuel réellement composé)
+        j = pd.concat([cr, act.pct_change() * 100], axis=1, sort=True).dropna().tail(10)
+        if len(j) >= 7:
+            par = (1 + j.iloc[:, 0] / 100) / (1 + j.iloc[:, 1] / 100)
+            m["croissance_actif"] = {"valeur": float((par.prod() ** (1 / len(par)) - 1) * 100), "avant": None,
                                      "periode": f"{j.index[0].year}–{j.index[-1].year}",
                                      "cles": [("fmi_croissance", cle), ("fmi_population", cle)],
                                      "note": f"PIB réel {j.iloc[:, 0].mean():+.1f} %/an ; population {j.iloc[:, 1].mean():+.2f} %/an".replace(".", ",")}

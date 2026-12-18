@@ -134,10 +134,10 @@ indicateurs:
     avance:   {echelle: [0, 150], bandes: [[-99, 50, mauvais], [50, 90, moyen], [90, 9999, bien]]}
     emergent: {echelle: [0, 150], bandes: [[-99, 50, mauvais], [50, 90, moyen], [90, 9999, bien]]}
   croissance_actif:
-    nom: Croissance réelle par habitant (5 ans)
+    nom: Croissance réelle par habitant (10 ans)
     unite: "%"
     dec: 1
-    pourquoi: "Croissance du PIB réel divisée par l'évolution de la population, moyenne des 5 dernières années (FMI). C'est la hausse du niveau de vie et de la productivité, débarrassée de la démographie et de l'inflation."
+    pourquoi: "Croissance du PIB réel divisée par l'évolution de la population, rythme annuel moyen des 10 dernières années (FMI), ce qui neutralise la chute de 2020 et le rebond de 2021. C'est la hausse du niveau de vie et de la productivité, débarrassée de la démographie et de l'inflation."
     avance:   {echelle: [-2, 5], bandes: [[-99, 0.5, mauvais], [0.5, 1.5, moyen], [1.5, 99, bien]]}
     emergent: {echelle: [-2, 9], bandes: [[-99, 2, mauvais], [2, 4, moyen], [4, 99, bien]]}
   depenses:
