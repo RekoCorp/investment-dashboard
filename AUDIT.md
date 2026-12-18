@@ -187,4 +187,8 @@ Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 20
   - taux de la Fed au milieu de la fourchette de 4,00 à 4,25 % ;
   - inflation des États-Unis 3,7 %, de la zone euro 3,7 %, de la France 3,1 %, de l'Allemagne 2,7 % et de l'Italie 5,6 %.
 - **Corrigé** : les taux à 10 ans de la France, de l'Italie, de la Corée, de l'Inde, de la Chine, du Brésil et du Mexique étaient des moyennes mensuelles (France : 4,81 % en novembre, contre 4,52 % le 18/12). Ils deviennent quotidiens, avec les moyennes mensuelles officielles en historique et en secours. L'Allemagne passe au Bund de référence (Bundesbank en secours). L'écart avec le Bund se calcule sur le dernier jour commun.
-- **Garde-fou** : un flux de taux CNBC qui renverrait un prix d'obligation au lieu d'un rendement est rejeté.
+- **Brésil, erreur antérieure corrigée** : la série de l'OCDE (environ 9 %) n'est pas le rendement de l'obligation à 10 ans (14 à 15 % sur le marché). Le Brésil passe au cours de marché seul. Son historique s'allonge de mise à jour en mise à jour, sans jamais reprendre l'ancienne série. Ses règles longues (règle d'inflation de Gave, antifragilité) restent vides tant que l'historique est trop court.
+- **Inde** : aucun flux quotidien gratuit trouvé, la moyenne mensuelle officielle est conservée.
+- **Garde-fous** :
+  - un flux de taux qui renverrait un prix d'obligation au lieu d'un rendement est rejeté ;
+  - le vérificateur signale toute rupture de niveau dans une série de taux.

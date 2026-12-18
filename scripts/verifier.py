@@ -57,6 +57,14 @@ def integrite(d: dict, evals: list, raccords: set = frozenset()) -> None:
         ok(np.isfinite(s.values).all(), nom, "valeurs non finies")
         ok(s.index.max() <= aujourd_hui + pd.Timedelta(days=1) or (g, k) == ("cycle_us", "recession"), nom,
            f"date future {s.index.max():%Y-%m-%d}")
+        if g in ("taux10", "taux3m") and len(s) > 60:
+            # rupture de niveau (ex. raccord de deux séries de nature différente) : saut mensuel hors de toute proportion
+            m = s.resample("ME").last().dropna()
+            sauts = m.diff().abs().dropna()
+            if len(sauts) > 24:
+                seuil = max(1.5, 8 * float(sauts.median()))
+                gros = sauts[sauts > seuil]
+                ok(gros.empty, nom, f"rupture de niveau de {gros.iloc[0]:.2f} pt en {gros.index[0]:%m/%Y} (seuil {seuil:.2f})" if len(gros) else "")
         lo, hi = PAR_CLE.get((g, k), BORNES.get(g, (-1e12, 1e12)))
         hors = s[(s < lo) | (s > hi)]
         ok(hors.empty, nom, f"{len(hors)} valeurs hors [{lo}, {hi}], ex. {hors.index[0]:%Y-%m-%d} = {hors.iloc[0]:.4g}" if len(hors) else "")

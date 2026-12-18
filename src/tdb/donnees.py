@@ -157,6 +157,16 @@ def recuperer_serie(groupe: str, cle: str, defn: dict, debut: str, tolerance: fl
                     etat["infos"].append(f"avant le {s.index[len(ancien)]:%d/%m/%Y} : historique {S.libelle(h)}")
             except Exception as e:
                 etat["infos"].append(f"historique {S.libelle(h)} : échec ({str(e)[:120]})")
+        depuis = defn.get("prolonger_memoire_depuis")
+        if depuis and not etat["secours"] and len(s):
+            # source principale à historique court (environ 1 an) : l'historique s'allonge de mise à jour en mise à jour,
+            # sans jamais reprendre ce qui est antérieur à `depuis` (ex. ancienne série d'une autre nature)
+            ancien = lire(groupe, cle)
+            if ancien is not None and len(ancien):
+                avant = ancien[(ancien.index >= pd.Timestamp(str(depuis))) & (ancien.index < s.index[0])]
+                if len(avant):
+                    s = pd.concat([avant, s])
+                    etat["infos"].append(f"historique avant le {s.index[len(avant)]:%d/%m/%Y} : mises à jour précédentes")
         if len(resultats) >= 2 and _oui(defn.get("recoupement")):
             e = _ecart_median(resultats[0][2], resultats[1][2])
             etat["recoupement"] = {"avec": S.libelle(resultats[1][1]), "ecart": e}
