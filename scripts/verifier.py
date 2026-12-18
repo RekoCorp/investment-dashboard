@@ -57,7 +57,7 @@ def integrite(d: dict, evals: list, raccords: set = frozenset()) -> None:
         ok(np.isfinite(s.values).all(), nom, "valeurs non finies")
         ok(s.index.max() <= aujourd_hui + pd.Timedelta(days=1) or (g, k) == ("cycle_us", "recession"), nom,
            f"date future {s.index.max():%Y-%m-%d}")
-        if g in ("taux10", "taux3m") and len(s) > 60:
+        if g == "taux10" and len(s) > 60:   # les taux courts bougent par décisions de banque centrale : sauts réels
             # rupture de niveau (ex. raccord de deux séries de nature différente) : saut mensuel hors de toute proportion
             m = s.resample("ME").last().dropna()
             sauts = m.diff().abs().dropna()
