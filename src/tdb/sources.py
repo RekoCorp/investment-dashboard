@@ -82,11 +82,13 @@ def _clean(s: pd.Series) -> pd.Series:
 
 def _period_to_date(p: str) -> pd.Timestamp:
     p = str(p).strip()
+    if re.fullmatch(r"\d{4}-W\d{2}", p):          # semaine ISO (BCE, données hebdomadaires) : datée du vendredi
+        return pd.Timestamp.fromisocalendar(int(p[:4]), int(p[6:]), 5)
     if "-Q" in p or "Q" in p and len(p) <= 7:
         y, q = p.replace("-", "").split("Q")
         return pd.Timestamp(int(y), 3 * int(q) - 2, 1)
-    if "M" in p and len(p) == 7:
-        p = p.replace("M", "-")
+    if re.fullmatch(r"\d{4}-?M\d{2}", p):          # 2025M04 ou 2025-M04
+        return pd.Timestamp(int(p[:4]), int(p[-2:]), 1)
     return pd.Timestamp(p)
 
 
@@ -816,15 +818,16 @@ def banque_mondiale(indicateur: str, pays: str, groupe: str = "", debut: str = "
         liste = groupe or pays                     # nos pays seulement (« all » est trop lourd pour l'API)
         gouvernance = indicateur.endswith(".EST") or indicateur.startswith("GOV_WGI_")
         codes = ([f"GOV_WGI_{indicateur}"] if gouvernance and not indicateur.startswith("GOV_WGI_") else []) + [indicateur]
-        params = {"format": "json", "per_page": 2000, "date": "2000:2035"}
-        if gouvernance:
-            params["source"] = 3        # indicateurs de gouvernance ; les autres (démographie, PIB) : base par défaut (WDI)
+        if gouvernance:                 # indicateurs de gouvernance (base 3)
+            params = {"format": "json", "per_page": 2000, "date": "2000:2035", "source": 3}
+        else:                           # démographie, PIB : base par défaut (WDI), les 30 dernières années de chaque pays
+            params = {"format": "json", "per_page": 2000, "mrv": 30}
         vus = []
         for code in codes:
             try:
                 js = _get(f"https://api.worldbank.org/v2/country/{liste}/indicator/{code}", lent=True, params=params).json()
             except (SourceError, ValueError) as e:
-                vus.append(f"{code} : {str(e)[:80]}")
+                vus.append(f"{code} : {str(e)[-160:]}")
                 continue
             if not (isinstance(js, list) and len(js) > 1 and js[1]):
                 vus.append(f"{code} : {str(js)[:80]}")
@@ -838,7 +841,7 @@ def banque_mondiale(indicateur: str, pays: str, groupe: str = "", debut: str = "
             break
         else:
             _BM[indicateur] = None
-            raise SourceError(f"Banque mondiale {indicateur} : aucune donnée ({' ; '.join(vus)[:200]})")
+            raise SourceError(f"Banque mondiale {indicateur} : aucune donnée ({' ; '.join(vus)[-400:]})")
     d = _BM[indicateur].get(pays)
     if not d:
         raise SourceError(f"Banque mondiale {indicateur} : pas de valeur pour {pays}")
