@@ -146,7 +146,7 @@ Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 20
 ## 13. Grille Gave « pays » du 18/12/2026 (nuit)
 
 - **Bilan de santé (comptent dans la note)** :
-  - croissance réelle par actif sur 5 ans (FMI ÷ population des 15-64 ans de la Banque mondiale) ;
+  - croissance réelle par habitant sur 5 ans (FMI : PIB réel ÷ population ; la population des 15-64 ans de la Banque mondiale s'est révélée trop instable) ;
   - poids de l'État (dépenses publiques, FMI) ;
   - excès de crédit privé (écart à la tendance de la BRI, seuil d'alerte de Bâle III : la trace du cycle de Juglar) ;
   - antifragilité des obligations d'État (corrélation actions/obligations sur 5 ans).

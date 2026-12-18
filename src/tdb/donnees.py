@@ -30,14 +30,13 @@ def charger_config() -> dict:
     # séries annuelles du FMI pour le bilan de santé : une par indicateur et par pays (groupes fmi_*)
     for nom, code in cfg["sante"]["fmi"].items():
         cfg["series"][f"fmi_{nom}"] = {
-            z["cle"]: {"nom": f"{cfg['sante']['indicateurs'][nom]['nom']} {z['nom']} (FMI)", "frequence": "A", "publication": "chaque année (chiffres du FMI révisés en avril et en octobre)",
+            z["cle"]: {"nom": f"{({'population': 'Population'}.get(nom) or cfg['sante']['indicateurs'][nom]['nom'])} {z['nom']} (FMI)", "frequence": "A", "publication": "chaque année (chiffres du FMI révisés en avril et en octobre)",
                        "sources": [{"type": "imf_weo", "indicateur": code, "pays": z["iso3"]}]}
             for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3")}
     # indicateurs annuels de la Banque mondiale (groupes bm_*), même principe
     tous = ";".join(z["iso3"] for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3"))
-    libelles = {"actifs": "Population de 15 à 64 ans"}
+    libelles: dict = {}
     publications = {"stabilite": "chaque année (indicateurs de gouvernance publiés vers septembre)",
-                    "actifs": "chaque année (démographie de l'ONU reprise par la Banque mondiale, vers juillet)",
                     "dependance": "chaque année (démographie de l'ONU reprise par la Banque mondiale, vers juillet)"}
     for nom, code in (cfg["sante"].get("banque_mondiale") or {}).items():
         lib = libelles.get(nom) or cfg["sante"]["indicateurs"][nom]["nom"]

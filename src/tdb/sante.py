@@ -9,7 +9,7 @@ POINTS = {"bien": 2, "moyen": 1, "mauvais": 0}
 COURT = {"croissance": "Croissance", "inflation": "Inflation", "chomage": "Chômage", "dette": "Dette",
          "solde": "Solde public", "primaire": "Solde primaire", "interets": "Intérêts", "spread": "Écart / Bund",
          "courant": "Bal. courante", "taux_reel": "Taux réel", "taux_court_reel": "Taux court réel",
-         "stabilite": "Stabilité pol.", "r_g": "r − g", "croissance_actif": "Croiss./actif", "depenses": "Poids État", "credit": "Excès crédit",
+         "stabilite": "Stabilité pol.", "r_g": "r − g", "croissance_actif": "Croiss./hab.", "depenses": "Poids État", "credit": "Excès crédit",
            "antifragilite": "Antifragilité oblig.", "dependance": "Dépendants", "energie": "Énergie", "bigmac": "Big Mac", "monnaie": "Monnaie", "avance": "Avancé", "regime": "Cadran"}
 
 
@@ -109,16 +109,16 @@ def _mesures(ctx: Contexte, z: dict, sg: dict) -> dict:
             m["r_g"] = {"valeur": v, "avant": None, "periode": f"r {tm.index[-1]:%m/%Y} · g {gd.year}",
                         "cles": [("taux10", cle), ("fmi_croissance", cle), ("fmi_inflation", cle)],
                         "note": f"r = {tm.iloc[-1]:.1f} % ; g = {g:.1f} %".replace(".", ",") + " (croissance réelle et inflation, FMI)"}
-    # croissance réelle par actif : (1 + croissance réelle) ÷ (1 + croissance des 15-64 ans) − 1, moyenne des 5 dernières années
-    cr, act = ctx.s("fmi_croissance", cle), ctx.s("bm_actifs", cle)
+    # croissance réelle par habitant : (1 + croissance réelle) ÷ (1 + croissance de la population) − 1, moyenne sur 5 ans (FMI)
+    cr, act = ctx.s("fmi_croissance", cle), ctx.s("fmi_population", cle)
     if cr is not None and act is not None:
         j = pd.concat([cr, act.pct_change() * 100], axis=1, sort=True).dropna().tail(5)
         if len(j) >= 3:
             par = ((1 + j.iloc[:, 0] / 100) / (1 + j.iloc[:, 1] / 100) - 1) * 100
             m["croissance_actif"] = {"valeur": float(par.mean()), "avant": None,
                                      "periode": f"{j.index[0].year}–{j.index[-1].year}",
-                                     "cles": [("fmi_croissance", cle), ("bm_actifs", cle)],
-                                     "note": f"PIB réel {j.iloc[:, 0].mean():+.1f} %/an ; actifs {j.iloc[:, 1].mean():+.1f} %/an".replace(".", ",")}
+                                     "cles": [("fmi_croissance", cle), ("fmi_population", cle)],
+                                     "note": f"PIB réel {j.iloc[:, 0].mean():+.1f} %/an ; population {j.iloc[:, 1].mean():+.2f} %/an".replace(".", ",")}
     v, p, d = _dernier(ctx.s("fmi_depenses", cle))
     if v is not None:
         m["depenses"] = {"valeur": v, "avant": p, "periode": f"{d.year} (FMI)", "cles": [("fmi_depenses", cle)]}

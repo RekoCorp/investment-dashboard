@@ -113,9 +113,9 @@ def generer(cfg: dict, fin: pd.Timestamp | None = None, graine: int = 7) -> tupl
                 b = {"jp": 71, "fr": 62, "it": 57, "de": 56, "gb": 57, "us": 54, "ca": 52, "au": 53, "kr": 41, "cn": 44,
                      "in": 47, "br": 44, "mx": 48}.get(cle, 50)
                 s = pd.Series(np.linspace(b - 7, b, len(idx)), index=idx)
-            elif groupe == "bm_actifs":
+            elif groupe == "fmi_population":
                 idx = pd.date_range(debut, f"{fin.year - 1}-01-01", freq="YS")
-                s = pd.Series(5e7 * np.exp(np.cumsum(rng.normal(0.002, 0.002, len(idx)))), index=idx)
+                s = pd.Series(60 * np.exp(np.cumsum(rng.normal(0.002, 0.002, len(idx)))), index=idx)
             elif groupe == "credit":
                 s = _ou(rng, trim[:-2], {"cn": 8, "fr": 2, "jp": -5}.get(cle, 0), 8, 0.1, 1.5)
             elif groupe == "hongkong":

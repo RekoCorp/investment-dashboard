@@ -26,11 +26,11 @@ fmi:
   courant: BCA_NGDPD
   inflation: PCPIPCH      # secours si l'inflation mensuelle manque
   depenses: GGX_NGDP      # dépenses publiques totales, % du PIB : le poids de l'État
+  population: LP          # population totale (millions) : pour la croissance réelle par habitant
 
 # Banque mondiale, indicateurs de gouvernance (API gratuite) : de -2,5 (très instable) à +2,5 (très stable).
 banque_mondiale:
   stabilite: PV.EST
-  actifs: SP.POP.1564.TO       # population de 15 à 64 ans : pour la croissance réelle par actif
   dependance: SP.POP.DPND      # dépendants (moins de 15 ans et 65 ans ou plus) pour 100 personnes de 15 à 64 ans
 
 indicateurs:
@@ -134,10 +134,10 @@ indicateurs:
     avance:   {echelle: [0, 150], bandes: [[-99, 50, mauvais], [50, 90, moyen], [90, 9999, bien]]}
     emergent: {echelle: [0, 150], bandes: [[-99, 50, mauvais], [50, 90, moyen], [90, 9999, bien]]}
   croissance_actif:
-    nom: Croissance réelle par actif (5 ans)
+    nom: Croissance réelle par habitant (5 ans)
     unite: "%"
     dec: 1
-    pourquoi: "Croissance du PIB réel divisée par l'évolution de la population de 15 à 64 ans, moyenne des 5 dernières années. C'est la hausse du niveau de vie et de la productivité, débarrassée de la démographie et de l'inflation."
+    pourquoi: "Croissance du PIB réel divisée par l'évolution de la population, moyenne des 5 dernières années (FMI). C'est la hausse du niveau de vie et de la productivité, débarrassée de la démographie et de l'inflation."
     avance:   {echelle: [-2, 5], bandes: [[-99, 0.5, mauvais], [0.5, 1.5, moyen], [1.5, 99, bien]]}
     emergent: {echelle: [-2, 9], bandes: [[-99, 2, mauvais], [2, 4, moyen], [4, 99, bien]]}
   depenses:

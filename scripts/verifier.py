@@ -38,7 +38,7 @@ def proche(a, b, tol=1e-6, rel=True) -> bool:
 BORNES = {"bourses": (1e-3, 1e7), "changes": (1e-4, 1e6), "taux10": (-1.5, 30), "inflation": (-10, 60),
           "taux3m": (-1.5, 40), "avance": (50, 130), "bigmac": (-90, 150),
           "fmi_croissance": (-25, 25), "fmi_chomage": (0, 40), "fmi_dette": (0, 300), "fmi_solde": (-30, 20),
-          "fmi_courant": (-30, 40), "fmi_inflation": (-10, 100), "fmi_primaire": (-30, 20), "bm_stabilite": (-3, 3), "bm_dependance": (10, 150), "energie": (0, 1000), "fmi_depenses": (5, 80), "bm_actifs": (1e5, 2e9), "credit": (-80, 80), "hongkong": (1e4, 1e8), "styles": (0.1, 1e5), "crypto": (1e-3, 1e7), "themes": (0.01, 1e5)}
+          "fmi_courant": (-30, 40), "fmi_inflation": (-10, 100), "fmi_primaire": (-30, 20), "bm_stabilite": (-3, 3), "bm_dependance": (10, 150), "energie": (0, 1000), "fmi_depenses": (5, 80), "fmi_population": (1, 2000), "credit": (-80, 80), "hongkong": (1e4, 1e8), "styles": (0.1, 1e5), "crypto": (1e-3, 1e7), "themes": (0.01, 1e5)}
 PAR_CLE = {("cycle_us", "m2"): (3000, 60000), ("cycle_us", "pib_nominal"): (5000, 1e5), ("cycle_us", "capi_actions"): (1e6, 5e8),
            ("cycle_us", "bilan_fed"): (1e5, 3e7), ("zone_euro", "m3"): (-15, 30), ("zone_euro", "bilan_bce"): (1e5, 3e7), ("matieres", "or_usd"): (250, 10000), ("matieres", "brent_usd"): (10, 250),
            ("matieres", "cuivre_usd"): (0.5, 20), ("cycle_us", "vix"): (5, 90),
