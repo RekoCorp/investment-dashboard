@@ -10,7 +10,7 @@ on:
   workflow_dispatch:         # bouton « Run workflow » pour lancer à la main
   push:
     branches: [main]
-    paths: ["config/**", "src/**", "templates/**", "scripts/**", "requirements.txt", "tests/**", "!scripts/sonde.py"]
+    paths: ["config/**", "src/**", "templates/**", "scripts/**", "requirements.txt", "tests/**"]
 
 permissions:
   contents: write
@@ -78,6 +78,11 @@ jobs:
 
       - name: Audit approfondi (recalcul indépendant des résultats)
         run: python scripts/verifier.py
+
+      - name: Contrôler les sources de secours
+        if: always()
+        continue-on-error: true
+        run: python scripts/secours.py
 
       - name: Contrôler la page dans un vrai navigateur
         run: |

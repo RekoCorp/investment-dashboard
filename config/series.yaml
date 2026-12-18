@@ -27,6 +27,7 @@ matieres:
     # pas de recoupement : le secours (EIA, prix au comptant) n'est pas le même instrument que le contrat à terme
     sources:
       - {type: yahoo, ticker: BZ=F}
+      - {type: cnbc, symbole: "@LCO.1"}     # secours : même contrat à terme, environ 2 ans d'historique
       - {type: eia, serie: RBRTEd}        # secours officiel : Brent au comptant, 1 à 2 jours de décalage
       - {type: fred, id: DCOILBRENTEU}
   or_usd:
@@ -36,6 +37,7 @@ matieres:
     approximation: "contrat à terme COMEX, pas le fixing LBMA (payant)"
     sources:
       - {type: yahoo, ticker: GC=F}
+      - {type: cnbc, symbole: "@GC.1"}     # secours : même contrat à terme, environ 2 ans d'historique
       - {type: gold_api, symbole: XAU}    # secours : cours du moment, ajouté à l'historique déjà en mémoire
   cuivre_usd:
     nom: Cuivre
@@ -44,6 +46,7 @@ matieres:
     recoupement: non
     sources:
       - {type: yahoo, ticker: HG=F}
+      - {type: cnbc, symbole: "@HG.1"}     # secours : même contrat à terme, environ 2 ans d'historique
       # (le secours FRED PCOPPUSDM a été retiré : FRED a cessé de recopier les prix du FMI en juillet 2025)
 
 # Monnaie locale pour 1 euro (BCE). Le secours FRED est recalculé en passant par le dollar.
@@ -62,20 +65,20 @@ changes:
 
 # Indices boursiers en monnaie locale (cours, hors dividendes : les indices avec dividendes sont sous licence).
 bourses:
-  jp: {nom: Nikkei 225, frequence: D, recoupement: oui, sources: [{type: yahoo, ticker: ^N225}, {type: fred, id: NIKKEI225}, {type: stooq, symbole: "^nkx"}]}
-  cn: {nom: Shanghai Composite, frequence: D, sources: [{type: yahoo, ticker: 000001.SS}]}   # Yahoo ne fournit plus l'historique du CSI 300
-  kr: {nom: KOSPI, frequence: D, sources: [{type: yahoo, ticker: ^KS11}, {type: stooq, symbole: "^kospi"}]}
-  au: {nom: ASX 200, frequence: D, sources: [{type: yahoo, ticker: ^AXJO}]}
-  in: {nom: Nifty 50, frequence: D, sources: [{type: yahoo, ticker: ^NSEI}]}
-  us: {nom: S&P 500, frequence: D, recoupement: oui, sources: [{type: yahoo, ticker: ^GSPC}, {type: fred, id: SP500}, {type: stooq, symbole: "^spx"}]}
-  ez: {nom: Euro Stoxx 50, frequence: D, sources: [{type: yahoo, ticker: ^STOXX50E}]}
-  fr: {nom: CAC 40, frequence: D, sources: [{type: yahoo, ticker: ^FCHI}, {type: stooq, symbole: "^cac"}]}
-  de: {nom: DAX, frequence: D, approximation: "le DAX inclut les dividendes, contrairement aux autres indices", sources: [{type: yahoo, ticker: ^GDAXI}, {type: stooq, symbole: "^dax"}]}
-  gb: {nom: FTSE 100, frequence: D, sources: [{type: yahoo, ticker: ^FTSE}, {type: stooq, symbole: "^ukx"}]}
-  ca: {nom: S&P/TSX, frequence: D, sources: [{type: yahoo, ticker: ^GSPTSE}]}
-  br: {nom: Ibovespa, frequence: D, sources: [{type: yahoo, ticker: ^BVSP}]}
-  it: {nom: FTSE MIB, frequence: D, sources: [{type: yahoo, ticker: FTSEMIB.MI}]}
-  mx: {nom: S&P/BMV IPC, frequence: D, sources: [{type: yahoo, ticker: ^MXX}]}
+  jp: {nom: Nikkei 225, frequence: D, recoupement: oui, sources: [{type: yahoo, ticker: ^N225}, {type: cnbc, symbole: ".N225"}, {type: fred, id: NIKKEI225}, {type: stooq, symbole: "^nkx"}]}
+  cn: {nom: Shanghai Composite, frequence: D, sources: [{type: yahoo, ticker: 000001.SS}, {type: cnbc, symbole: ".SSEC"}]}   # Yahoo ne fournit plus l'historique du CSI 300
+  kr: {nom: KOSPI, frequence: D, sources: [{type: yahoo, ticker: ^KS11}, {type: cnbc, symbole: ".KS11"}, {type: stooq, symbole: "^kospi"}]}
+  au: {nom: ASX 200, frequence: D, sources: [{type: yahoo, ticker: ^AXJO}, {type: cnbc, symbole: ".AXJO"}]}
+  in: {nom: Nifty 50, frequence: D, sources: [{type: yahoo, ticker: ^NSEI}, {type: cnbc, symbole: ".NSEI"}]}
+  us: {nom: S&P 500, frequence: D, recoupement: oui, sources: [{type: yahoo, ticker: ^GSPC}, {type: cnbc, symbole: ".SPX"}, {type: fred, id: SP500}, {type: stooq, symbole: "^spx"}]}
+  ez: {nom: Euro Stoxx 50, frequence: D, sources: [{type: yahoo, ticker: ^STOXX50E}, {type: cnbc, symbole: ".STOXX50E"}]}
+  fr: {nom: CAC 40, frequence: D, sources: [{type: yahoo, ticker: ^FCHI}, {type: cnbc, symbole: ".FCHI"}, {type: stooq, symbole: "^cac"}]}
+  de: {nom: DAX, frequence: D, approximation: "le DAX inclut les dividendes, contrairement aux autres indices", sources: [{type: yahoo, ticker: ^GDAXI}, {type: cnbc, symbole: ".GDAXI"}, {type: stooq, symbole: "^dax"}]}
+  gb: {nom: FTSE 100, frequence: D, sources: [{type: yahoo, ticker: ^FTSE}, {type: cnbc, symbole: ".FTSE"}, {type: stooq, symbole: "^ukx"}]}
+  ca: {nom: S&P/TSX, frequence: D, sources: [{type: yahoo, ticker: ^GSPTSE}, {type: cnbc, symbole: ".GSPTSE"}]}
+  br: {nom: Ibovespa, frequence: D, sources: [{type: yahoo, ticker: ^BVSP}, {type: cnbc, symbole: ".BVSP"}]}
+  it: {nom: FTSE MIB, frequence: D, sources: [{type: yahoo, ticker: FTSEMIB.MI}, {type: cnbc, symbole: ".FTMIB"}]}
+  mx: {nom: S&P/BMV IPC, frequence: D, sources: [{type: yahoo, ticker: ^MXX}, {type: cnbc, symbole: ".MXX"}]}
 
 # Taux d'État à 10 ans, en %. Mensuels (OCDE via FRED), sauf les États-Unis (quotidien).
 taux10:
@@ -174,14 +177,14 @@ crypto:
 # Les 8 secteurs d'hypercroissance : un ETF américain représentatif par secteur, utilisé comme thermomètre
 # (cours en dollars convertis en euros). Ces ETF ne sont pas forcément achetables en Europe : ils servent à suivre le secteur.
 themes:
-  ia: {nom: "IA et semi-conducteurs (SMH)", frequence: D, sources: [{type: yahoo, ticker: SMH}]}
-  robots: {nom: "Robots et automatisation (BOTZ)", frequence: D, sources: [{type: yahoo, ticker: BOTZ}]}
-  metaux: {nom: "Métaux stratégiques : cuivre (COPX)", frequence: D, sources: [{type: yahoo, ticker: COPX}]}
-  spatial: {nom: "Spatial (UFO)", frequence: D, sources: [{type: yahoo, ticker: UFO}]}
-  reseau: {nom: "Réseau électrique (GRID)", frequence: D, sources: [{type: yahoo, ticker: GRID}]}
-  nucleaire: {nom: "Nucléaire et uranium (URA)", frequence: D, sources: [{type: yahoo, ticker: URA}]}
-  quantique: {nom: "Quantique (QTUM)", frequence: D, sources: [{type: yahoo, ticker: QTUM}]}
-  sante: {nom: "Génomique et santé (ARKG)", frequence: D, sources: [{type: yahoo, ticker: ARKG}]}
+  ia: {nom: "IA et semi-conducteurs (SMH)", frequence: D, sources: [{type: yahoo, ticker: SMH}, {type: cnbc, symbole: "SMH"}]}
+  robots: {nom: "Robots et automatisation (BOTZ)", frequence: D, sources: [{type: yahoo, ticker: BOTZ}, {type: cnbc, symbole: "BOTZ"}]}
+  metaux: {nom: "Métaux stratégiques : cuivre (COPX)", frequence: D, sources: [{type: yahoo, ticker: COPX}, {type: cnbc, symbole: "COPX"}]}
+  spatial: {nom: "Spatial (UFO)", frequence: D, sources: [{type: yahoo, ticker: UFO}, {type: cnbc, symbole: "UFO"}]}
+  reseau: {nom: "Réseau électrique (GRID)", frequence: D, sources: [{type: yahoo, ticker: GRID}, {type: cnbc, symbole: "GRID"}]}
+  nucleaire: {nom: "Nucléaire et uranium (URA)", frequence: D, sources: [{type: yahoo, ticker: URA}, {type: cnbc, symbole: "URA"}]}
+  quantique: {nom: "Quantique (QTUM)", frequence: D, sources: [{type: yahoo, ticker: QTUM}, {type: cnbc, symbole: "QTUM"}]}
+  sante: {nom: "Génomique et santé (ARKG)", frequence: D, sources: [{type: yahoo, ticker: ARKG}, {type: cnbc, symbole: "ARKG"}]}
 
 # Indicateurs américains de cycle, utiles au monde entier.
 cycle_us:

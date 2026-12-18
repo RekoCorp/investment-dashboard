@@ -928,3 +928,26 @@ def test_yahoo_cas_reels_du_17_decembre(monkeypatch):
     s = S.yahoo("BZ=F"); assert s.index[-1] == pd.Timestamp("2026-12-17") and s.iloc[-1] == 87.46
     cas("America/New_York", [6893.46, 6974.08, 7196.60], ("2026-12-17 09:30", "2026-12-17 16:00"), 7196.6, "2026-12-17 17:04:54")
     s = S.yahoo("^GSPC"); assert list(s.round(2))[-2:] == [6974.08, 7196.60]
+
+
+def test_cnbc_secours_de_yahoo(monkeypatch):
+    from tdb import sources as S, donnees
+    aujourd_hui = pd.Timestamp.now(tz="UTC").tz_localize(None).normalize()
+    jours = [aujourd_hui - pd.Timedelta(days=k) for k in (3, 2, 1, 0)]
+    js = {"barData": {"priceBars": [{"tradeTime": j.strftime("%Y%m%d") + "000000", "close": str(100 + i)} for i, j in enumerate(jours)]}}
+    monkeypatch.setattr(S, "_get", lambda *a, **k: _Rep(js=js))
+    s = S.cnbc(".FCHI")
+    assert s.index[-1] == jours[2] and s.iloc[-1] == 102.0              # la séance du jour est écartée
+    # ETF : Yahoo en panne, CNBC prend le relais et prolonge la mémoire
+    def panne(*a, **k):
+        raise S.SourceError("Yahoo coupé")
+    monkeypatch.setattr(S, "yahoo_etf", panne)
+    memoire = pd.Series([90.0, 99.0], index=[jours[0] - pd.Timedelta(days=30), jours[0] - pd.Timedelta(days=1)])
+    monkeypatch.setattr(donnees, "lire", lambda g, c: memoire)
+    monkeypatch.setattr(donnees, "sauver", lambda *a: None)
+    class Faux:
+        def write_text(self, *_): pass
+        def exists(self): return False
+    monkeypatch.setattr(donnees, "CACHE", type("C", (), {"__truediv__": lambda self, x: Faux()})())
+    r, e = donnees.recuperer_etf({"isin": "X", "nom": "test", "cnbc": "XJSE-DE"}, "2000-01-01")
+    assert e["secours"] and r.iloc[0] == 90.0 and r.iloc[-1] == 102.0

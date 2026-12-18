@@ -189,8 +189,23 @@ def recuperer_etf(poche: dict, debut: str) -> tuple[pd.Series | None, dict]:
     except Exception as e:
         etat["messages"].append(f"Yahoo : échec ({str(e)[:160]})")
     ancien = lire("etf", cle)
+    d = CACHE / f"etf__{cle}.devise"
+    if poche.get("cnbc"):
+        # secours : même ETF, cotation en euros, environ 2 ans ; raccordé à l'historique en mémoire
+        try:
+            r = S.cnbc(poche["cnbc"], debut=debut)
+            if ancien is not None and len(ancien) and ancien.index[-1] >= r.index[-1]:
+                raise S.SourceError("pas plus récent que la mémoire")
+            if ancien is not None and len(ancien):
+                r = pd.concat([ancien[ancien.index < r.index[0]], r])
+            etat.update(secours=True, source=f"CNBC {poche['cnbc']} (secours)", devise="EUR")
+            etat["messages"].append("Yahoo indisponible : cours de secours CNBC")
+            sauver("etf", cle, r)
+            d.write_text("EUR")
+            return r, etat
+        except Exception as e:
+            etat["messages"].append(f"CNBC : échec ({str(e)[:120]})")
     if ancien is not None:
-        d = CACHE / f"etf__{cle}.devise"
         etat.update(cache=True, source="dernière donnée valide conservée", devise=d.read_text() if d.exists() else "EUR")
         etat["messages"].append("Yahoo indisponible : données de la dernière mise à jour réussie")
         return ancien, etat
