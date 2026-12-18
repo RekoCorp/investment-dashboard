@@ -438,6 +438,34 @@ def bis_immo(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
     return _bis_csv("WS_SPP", f"Q.{pays}.N.628", debut)
 
 
+def bis_credit(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    """Écart du crédit au secteur privé non financier à sa tendance, en points de PIB (BRI, trimestriel) :
+    l'indicateur d'alerte de Bâle III, la trace du surinvestissement à crédit d'un cycle de Juglar."""
+    return _bis_csv("WS_CREDIT_GAP", f"Q.{pays}.P.A.C", debut)
+
+
+def hkma(chemin: str, champ: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    """Autorité monétaire de Hong Kong, API publique (sans clé), bulletin statistique mensuel."""
+    obs, offset = {}, 0
+    for _ in range(20):
+        r = _get(f"https://api.hkma.gov.hk/public/market-data-and-statistics/{chemin}", params={"offset": offset, "pagesize": 500})
+        try:
+            js = r.json()
+            recs = js["result"]["records"]
+        except (KeyError, ValueError) as e:
+            raise SourceError(f"HKMA {chemin} : format inattendu ({e})")
+        for x in recs:
+            if x.get(champ) is not None and x.get("end_of_month"):
+                obs[_period_to_date(x["end_of_month"])] = x[champ]
+        if len(recs) < 500:
+            break
+        offset += len(recs)
+    s = _clean(pd.Series(obs))
+    if not len(s):
+        raise SourceError(f"HKMA {chemin} : aucun « {champ} »")
+    return s[s.index >= pd.Timestamp(debut)]
+
+
 def bis_taux(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
     """Taux directeur de la banque centrale (moyenne mensuelle)."""
     return _bis_csv("WS_CBPOL", f"M.{pays}", debut)
@@ -987,7 +1015,7 @@ def bis_eer(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
         return _bis_csv("WS_EER", f"M.N.B.{pays}", debut)
 
 
-SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc, "fed_h6": fed_h6, "owid_energie": owid_energie, "fed_ddp": fed_ddp}
+SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc, "fed_h6": fed_h6, "owid_energie": owid_energie, "fed_ddp": fed_ddp, "bis_credit": bis_credit, "hkma": hkma}
 
 
 def libelle(src: dict) -> str:
@@ -1029,6 +1057,8 @@ def libelle(src: dict) -> str:
         "banque_mondiale": "Banque mondiale (officiel)",
         "cnbc": "CNBC (secours)",
         "fed_h6": "Réserve fédérale, H.6 (officiel)",
+        "bis_credit": "BRI (officiel)",
+        "hkma": "Autorité monétaire de Hong Kong (officiel)",
         "fed_ddp": f"Réserve fédérale, {src.get('rel')} (officiel)",
         "owid_energie": "Energy Institute via Our World in Data" + (" (miroir)" if src.get("url") else ""),
     }.get(t, t)

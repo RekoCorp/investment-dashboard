@@ -25,10 +25,12 @@ fmi:
   primaire: GGXONLB_NGDP   # solde hors charge d'intérêts
   courant: BCA_NGDPD
   inflation: PCPIPCH      # secours si l'inflation mensuelle manque
+  depenses: GGX_NGDP      # dépenses publiques totales, % du PIB : le poids de l'État
 
 # Banque mondiale, indicateurs de gouvernance (API gratuite) : de -2,5 (très instable) à +2,5 (très stable).
 banque_mondiale:
   stabilite: PV.EST
+  actifs: SP.POP.1564.TO       # population de 15 à 64 ans : pour la croissance réelle par actif
   dependance: SP.POP.DPND      # dépendants (moins de 15 ans et 65 ans ou plus) pour 100 personnes de 15 à 64 ans
 
 indicateurs:
@@ -131,6 +133,34 @@ indicateurs:
     pourquoi: "Énergie produite sur place pour 100 consommées. L'économie, c'est de l'énergie transformée : un pays qui importe la sienne subit les chocs de prix et finance l'étranger."
     avance:   {echelle: [0, 150], bandes: [[-99, 50, mauvais], [50, 90, moyen], [90, 9999, bien]]}
     emergent: {echelle: [0, 150], bandes: [[-99, 50, mauvais], [50, 90, moyen], [90, 9999, bien]]}
+  croissance_actif:
+    nom: Croissance réelle par actif (5 ans)
+    unite: "%"
+    dec: 1
+    pourquoi: "Croissance du PIB réel divisée par l'évolution de la population de 15 à 64 ans, moyenne des 5 dernières années. C'est la hausse du niveau de vie et de la productivité, débarrassée de la démographie et de l'inflation."
+    avance:   {echelle: [-2, 5], bandes: [[-99, 0.5, mauvais], [0.5, 1.5, moyen], [1.5, 99, bien]]}
+    emergent: {echelle: [-2, 9], bandes: [[-99, 2, mauvais], [2, 4, moyen], [4, 99, bien]]}
+  depenses:
+    nom: Poids de l'État (dépenses publiques)
+    unite: "% PIB"
+    dec: 0
+    pourquoi: "Dépenses publiques totales en % du PIB. Un État qui absorbe une part croissante de la richesse pèse sur la rentabilité du capital privé."
+    avance:   {echelle: [20, 65], bandes: [[-99, 40, bien], [40, 50, moyen], [50, 999, mauvais]]}
+    emergent: {echelle: [10, 55], bandes: [[-99, 25, bien], [25, 35, moyen], [35, 999, mauvais]]}
+  credit:
+    nom: Excès de crédit privé (cycle de Juglar)
+    unite: "pt PIB"
+    dec: 1
+    pourquoi: "Écart entre le crédit aux entreprises et ménages et sa tendance longue (BRI). Au-dessus de 10 points, c'est le seuil d'alerte de Bâle III : surinvestissement à crédit, purge à venir. Très négatif : purge en cours ou faite."
+    avance:   {echelle: [-30, 30], bandes: [[-999, 2, bien], [2, 10, moyen], [10, 999, mauvais]]}
+    emergent: {echelle: [-30, 30], bandes: [[-999, 2, bien], [2, 10, moyen], [10, 999, mauvais]]}
+  antifragilite:
+    nom: Antifragilité des obligations d'État
+    unite: ""
+    dec: 2
+    pourquoi: "Corrélation sur 5 ans entre les rendements mensuels des actions et des obligations d'État du pays. Négative : les obligations montent quand les actions chutent, elles protègent. Positive : elles chutent ensemble, la dette souveraine ne protège plus ; l'or et l'énergie prennent le relais."
+    avance:   {echelle: [-1, 1], bandes: [[-9, -0.2, bien], [-0.2, 0.2, moyen], [0.2, 9, mauvais]]}
+    emergent: {echelle: [-1, 1], bandes: [[-9, -0.2, bien], [-0.2, 0.2, moyen], [0.2, 9, mauvais]]}
   stabilite:
     nom: Stabilité politique
     unite: ""

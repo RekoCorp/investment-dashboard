@@ -308,6 +308,23 @@ def page_monde(ctx: Contexte, sg: dict) -> dict:
                                  lecture="au-dessus de sa moyenne sur 7 ans : la technologie bat l'énergie, privilégier les entreprises qui "
                                          "transforment la ressource (croissance, désinflation) ; en dessous : celles qui la possèdent (inflation)",
                                  note_calcul="ETF technologie (XLK) divisé par ETF énergie (XLE), américains, en dollars"))
+    # « suzerain financier » : sur 3 ans, les taux à 10 ans de chaque pays suivent-ils ceux des États-Unis ou ceux de la Chine ?
+    tus, tcn = ctx.s("taux10", "us"), ctx.s("taux10", "cn")
+    if tus is not None and tcn is not None:
+        vals = []
+        for r_ in ctx.cfg["zones"]["regions"]:
+            for z in r_["zones"]:
+                tz = ctx.s("taux10", z["cle"]) if z["cle"] not in ("us", "cn") else None
+                if tz is None:
+                    continue
+                j = pd.concat([mensuel(tz).diff(), mensuel(tus).diff(), mensuel(tcn).diff()], axis=1, sort=True).dropna().tail(36)
+                if len(j) >= 30 and j.std().min() > 0:
+                    vals.append({"nom": z["nom"], "us": j.iloc[:, 0].corr(j.iloc[:, 1]), "cn": j.iloc[:, 0].corr(j.iloc[:, 2])})
+        if vals:
+            gs.append(barres("suzerain", "Suzerain financier : à quels taux chaque pays s'accroche", vals, ctx,
+                             [("taux10", "us"), ("taux10", "cn")], unite="", periodes=("us", "cn"),
+                             lecture="corrélation sur 3 ans des variations mensuelles du taux à 10 ans : un pays qui suit davantage "
+                                     "la Chine que les États-Unis a changé de suzerain financier, sa zone devient plus stable"))
     j = pd.concat([sg["croissance"], sg["inflation"]], axis=1, sort=True).dropna().tail(int(bb["trace_mois"]))
     return {"cle": "monde", "nom": "Monde", "couleur": "#2c2c2c", "regime": REGIMES[int(sg["regimes"].iloc[-1])],
             "quadrant": {"trace": [[round(float(x), 2), round(float(y), 2), d.strftime("%m/%Y")] for d, (x, y) in j.iterrows()], **ctx.meta(cles)},
@@ -459,7 +476,8 @@ def perf_periodes(s: pd.Series, annees=(1, 5, 10)) -> dict:
 
 
 def barres(id, titre, valeurs: list, ctx, cles, unite="%", periodes=("a1", "a5", "a10"), **kw):
-    noms = {"a1": "1 an", "a5": "5 ans, par an", "a10": "10 ans, par an", "v": "Dernière valeur"}
+    noms = {"a1": "1 an", "a5": "5 ans, par an", "a10": "10 ans, par an", "v": "Dernière valeur",
+            "us": "Avec le 10 ans américain", "cn": "Avec le 10 ans chinois"}
     pers = []
     for p in periodes:
         vs = [{"nom": v["nom"], "v": round(float(v[p]), 2)} for v in valeurs if v.get(p) is not None]
@@ -657,6 +675,8 @@ def construire(cfg: dict, donnees: dict, evals: list, demo: bool, genere: str) -
                 pz["graphiques"] += cycle_us
             elif z["devise"] == "eur":
                 pz["graphiques"] += ze
+            elif z["cle"] == "cn":
+                pz["graphiques"] += hongkong(ctx)
             rz.append(pz)
         regions.append({"nom": r["nom"], "zones": rz})
 
@@ -716,6 +736,15 @@ def page_zone(ctx: Contexte, z: dict, sg: dict) -> dict:
     if lignes:
         gs.append(graphique(f"{cle}_taux", "Inflation et taux à 10 ans", lignes, ctx, cles, unite="%",
                             refs=[{"valeur": 2, "nom": "cible 2 %"}] if ctx.s("inflation", cle) is not None else []))
+    eq, ob = ctx.s("bourses", cle), obligations(ctx, cle)
+    if eq is not None and ob is not None:
+        r = (mensuel(eq) / mensuel(ob)).dropna()
+        if len(r) > bb["moyenne_longue_mois"]:
+            gs.append(ratio_moyennes(f"{cle}_actions_oblig", "Actions ÷ obligations d'État", r, bb["moyenne_courte_mois"],
+                                     bb["moyenne_longue_mois"], ctx, [("bourses", cle), ctx.cle_oblig(cle)],
+                                     lecture="au plus haut : les investisseurs fuient la dette de l'État ; au plus bas, loin sous sa moyenne "
+                                             "sur 7 ans : actions historiquement bon marché face aux obligations, opportunité de long terme",
+                                     note_calcul="indice boursier (hors dividendes) ÷ indice obligataire d'État coupons réinvestis, en monnaie locale"))
     regime = REGIMES[int(sg["regimes"].iloc[-1])] if "regimes" in sg else None
     quadrant = None
     if "regimes" in sg:
@@ -876,6 +905,25 @@ def marches(ctx: Contexte) -> list:
     if ch is not None:
         gs.append(graphique("chomage", "Chômage aux États-Unis", [{"nom": "Taux", "data": pts(ch, 3)}], ctx,
                             [("cycle_us", "chomage")], unite="%"))
+    return gs
+
+
+def hongkong(ctx: Contexte) -> list:
+    """Le « barrage de Hong Kong » : l'excédent commercial chinois stocké en dollars dans les banques de Hong Kong."""
+    du, dt = ctx.s("hongkong", "depots_usd"), ctx.s("hongkong", "depots_tous")
+    if du is None:
+        return []
+    series = [{"nom": "Dépôts en dollars", "data": pts(du / 7.8 / 1000, 1), "aire": True}]
+    gs = [graphique("hk_depots", "Dépôts en dollars dans les banques de Hong Kong", series, ctx, [("hongkong", "depots_usd")],
+                    unite="Md$",
+                    lecture="l'argent de l'excédent chinois tenu hors du continent : tant qu'il gonfle, la liquidité chinoise reste comprimée ; "
+                            "quand il reflue vers le continent (achat de yuans), il peut nourrir un fort rebond des actions asiatiques",
+                    note_calcul="millions de dollars de Hong Kong convertis au cours fixe d'environ 7,8 HK$ pour 1 $")]
+    if dt is not None:
+        part = (du / dt * 100).dropna()
+        gs.append(graphique("hk_part", "Part du dollar dans les dépôts à Hong Kong", [{"nom": "Part en dollars", "data": pts(part, 1)}],
+                            ctx, [("hongkong", "depots_usd"), ("hongkong", "depots_tous")], unite="%",
+                            lecture="une part qui baisse signale des dollars qui se convertissent en monnaie locale ou en yuans"))
     return gs
 
 

@@ -1023,3 +1023,22 @@ XXX,2017,100,0,0,,0,0
         assert xx.index[-1].year == 2016                                          # production importante absente : année écartée
     finally:
         sources._OWID.clear()
+
+
+def test_grille_gave_pays_du_18_decembre_nuit():
+    cfg, ev, p = _payload_demo()
+    zones = {z["cle"]: z for r in p["regions"] for z in r["zones"]}
+    for k, z in zones.items():
+        if k == "monde":
+            continue
+        ind = {i["cle"]: i for i in z["sante"]["indicateurs"]}
+        assert {"croissance_actif", "depenses", "credit", "antifragilite"} <= set(ind), (k, set(ind))
+        assert -1 <= ind["antifragilite"]["valeur"] <= 1
+        assert f"{k}_actions_oblig" in {g["id"] for g in z["graphiques"]}
+    assert {"hk_depots", "hk_part"} <= {g["id"] for g in zones["cn"]["graphiques"]}
+    assert "hk_depots" not in {g["id"] for g in zones["jp"]["graphiques"]}
+    s = next(g for g in zones["monde"]["graphiques"] if g["id"] == "suzerain")
+    assert [x["nom"] for x in s["periodes"]] == ["Avec le 10 ans américain", "Avec le 10 ans chinois"]
+    assert all(-1 <= v["v"] <= 1 for per in s["periodes"] for v in per["valeurs"])
+    import json
+    json.dumps(p, allow_nan=False)                     # aucune valeur non numérique dans la page

@@ -59,6 +59,8 @@ FIN = {"brent_usd": 72, "or_usd": 3900, "cuivre_usd": 4.6, "usd": 1.08,
        "thb": 37, "myr": 4.8, "php": 64, "vnd": 28500, "bdt": 132, "rub": 92}
 # bilan de santé (démonstration) : (niveau, amplitude) par pays ; "_" = valeur par défaut
 FMI_DEMO = {
+    "depenses": {"_": (35, 1.0), "fr": (57, 1.0), "it": (54, 1.0), "de": (49, 1.0), "gb": (45, 1.0), "jp": (42, 1.0), "us": (38, 1.0),
+                 "cn": (33, 1.0), "in": (28, 1.0), "br": (46, 1.0), "mx": (27, 1.0), "kr": (25, 1.0)},
     "primaire": {"_": (-1.0, 1.0), "us": (-3.8, 1.0), "fr": (-3.0, 0.8), "it": (0.5, 1.0), "jp": (-2.5, 1.2), "de": (-1.0, 0.8),
                  "gb": (-1.8, 1.0), "br": (-1.0, 1.0), "in": (-2.5, 1.0), "cn": (-6.0, 1.0)},
     "croissance": {"_": (3.5, 1.5), "us": (2.2, 1.5), "jp": (0.8, 1.2), "de": (0.6, 1.5), "fr": (1.0, 1.2), "it": (0.7, 1.3), "gb": (1.2, 1.4),
@@ -111,6 +113,13 @@ def generer(cfg: dict, fin: pd.Timestamp | None = None, graine: int = 7) -> tupl
                 b = {"jp": 71, "fr": 62, "it": 57, "de": 56, "gb": 57, "us": 54, "ca": 52, "au": 53, "kr": 41, "cn": 44,
                      "in": 47, "br": 44, "mx": 48}.get(cle, 50)
                 s = pd.Series(np.linspace(b - 7, b, len(idx)), index=idx)
+            elif groupe == "bm_actifs":
+                idx = pd.date_range(debut, f"{fin.year - 1}-01-01", freq="YS")
+                s = pd.Series(5e7 * np.exp(np.cumsum(rng.normal(0.002, 0.002, len(idx)))), index=idx)
+            elif groupe == "credit":
+                s = _ou(rng, trim[:-2], {"cn": 8, "fr": 2, "jp": -5}.get(cle, 0), 8, 0.1, 1.5)
+            elif groupe == "hongkong":
+                s = pd.Series((2.5e6 if cle == "depots_usd" else 1.6e7) * np.exp(np.cumsum(rng.normal(0.004, 0.01, len(mois)))), index=mois)
             elif groupe == "energie":
                 idx = pd.date_range(debut, f"{fin.year - 2}-01-01", freq="YS")
                 b = {"jp": 15, "fr": 52, "it": 24, "de": 32, "gb": 60, "us": 105, "ca": 175, "au": 310, "kr": 17, "cn": 82,

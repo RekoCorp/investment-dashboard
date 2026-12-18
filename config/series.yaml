@@ -222,6 +222,11 @@ zone_euro:
   m3: {nom: Masse monétaire M3 de la zone euro, sur un an, unite: "%", frequence: M, publication: "chaque mois, environ 4 semaines après sa fin (BCE)", sources: [{type: ecb_serie, flux: BSI, cle: M.U2.Y.V.M30.X.I.U2.2300.Z01.A}]}
   bilan_bce: {nom: Bilan de l'Eurosystème (total de l'actif), unite: "M€", frequence: D, fraicheur_jours: 14, masquer_jours: 30, publication: "chaque mardi (situation financière hebdomadaire de l'Eurosystème)", sources: [{type: ecb_serie, flux: ILM, cle: W.U2.C.T000000.Z5.Z01}]}
 
+# Le « barrage de Hong Kong » : l'excédent chinois stocké en dollars hors du continent.
+hongkong:
+  depots_usd: {nom: Dépôts en dollars américains à Hong Kong, unite: "M HK$", frequence: M, publication: "chaque mois, environ 4 semaines après sa fin (HKMA)", sources: [{type: hkma, chemin: monthly-statistical-bulletin/banking/customer-deposits-by-currency, champ: deposits_usd}]}
+  depots_tous: {nom: Dépôts toutes monnaies à Hong Kong, unite: "M HK$", frequence: M, publication: "chaque mois, environ 4 semaines après sa fin (HKMA)", sources: [{type: hkma, chemin: monthly-statistical-bulletin/banking/customer-deposits-by-currency, champ: deposits_all}]}
+
 # Valeurs d'efficacité (transforment la ressource) contre valeurs de rareté (la possèdent) : ETF sectoriels américains, en dollars.
 styles:
   efficacite: {nom: "Technologie américaine (XLK)", unite: "$", frequence: D, sources: [{type: yahoo, ticker: XLK}, {type: cnbc, symbole: "XLK"}]}

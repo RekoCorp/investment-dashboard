@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-GROUPES_NIVEAU = {"taux10", "inflation", "avance", "cycle_us", "taux3m", "bigmac", "fmi_croissance", "fmi_chomage", "fmi_dette", "fmi_solde", "fmi_courant", "fmi_inflation", "fmi_primaire", "bm_stabilite", "bm_dependance", "energie", "zone_euro"}  # variations en points, pas en %
+GROUPES_NIVEAU = {"taux10", "inflation", "avance", "cycle_us", "taux3m", "bigmac", "fmi_croissance", "fmi_chomage", "fmi_dette", "fmi_solde", "fmi_courant", "fmi_inflation", "fmi_primaire", "bm_stabilite", "bm_dependance", "energie", "zone_euro", "fmi_depenses", "credit"}  # variations en points, pas en %
 
 
 def sauts(s: pd.Series, groupe: str, sigma: float, fenetre_jours: int = 400, relative: bool = False) -> list[str]:

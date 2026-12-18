@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import pandas as pd
 
-from .calculs import REGIMES, Contexte, mensuel
+from .calculs import REGIMES, Contexte, mensuel, obligations
 
 POINTS = {"bien": 2, "moyen": 1, "mauvais": 0}
 COURT = {"croissance": "Croissance", "inflation": "Inflation", "chomage": "Chômage", "dette": "Dette",
          "solde": "Solde public", "primaire": "Solde primaire", "interets": "Intérêts", "spread": "Écart / Bund",
          "courant": "Bal. courante", "taux_reel": "Taux réel", "taux_court_reel": "Taux court réel",
-         "stabilite": "Stabilité pol.", "r_g": "r − g", "dependance": "Dépendants", "energie": "Énergie", "bigmac": "Big Mac", "monnaie": "Monnaie", "avance": "Avancé", "regime": "Cadran"}
+         "stabilite": "Stabilité pol.", "r_g": "r − g", "croissance_actif": "Croiss./actif", "depenses": "Poids État", "credit": "Excès crédit",
+           "antifragilite": "Antifragilité oblig.", "dependance": "Dépendants", "energie": "Énergie", "bigmac": "Big Mac", "monnaie": "Monnaie", "avance": "Avancé", "regime": "Cadran"}
 
 
 def niveau_bandes(v: float, bandes: list) -> str | None:
@@ -108,6 +109,34 @@ def _mesures(ctx: Contexte, z: dict, sg: dict) -> dict:
             m["r_g"] = {"valeur": v, "avant": None, "periode": f"r {tm.index[-1]:%m/%Y} · g {gd.year}",
                         "cles": [("taux10", cle), ("fmi_croissance", cle), ("fmi_inflation", cle)],
                         "note": f"r = {tm.iloc[-1]:.1f} % ; g = {g:.1f} %".replace(".", ",") + " (croissance réelle et inflation, FMI)"}
+    # croissance réelle par actif : (1 + croissance réelle) ÷ (1 + croissance des 15-64 ans) − 1, moyenne des 5 dernières années
+    cr, act = ctx.s("fmi_croissance", cle), ctx.s("bm_actifs", cle)
+    if cr is not None and act is not None:
+        j = pd.concat([cr, act.pct_change() * 100], axis=1, sort=True).dropna().tail(5)
+        if len(j) >= 3:
+            par = ((1 + j.iloc[:, 0] / 100) / (1 + j.iloc[:, 1] / 100) - 1) * 100
+            m["croissance_actif"] = {"valeur": float(par.mean()), "avant": None,
+                                     "periode": f"{j.index[0].year}–{j.index[-1].year}",
+                                     "cles": [("fmi_croissance", cle), ("bm_actifs", cle)],
+                                     "note": f"PIB réel {j.iloc[:, 0].mean():+.1f} %/an ; actifs {j.iloc[:, 1].mean():+.1f} %/an".replace(".", ",")}
+    v, p, d = _dernier(ctx.s("fmi_depenses", cle))
+    if v is not None:
+        m["depenses"] = {"valeur": v, "avant": p, "periode": f"{d.year} (FMI)", "cles": [("fmi_depenses", cle)]}
+    v, p, d = _dernier(ctx.s("credit", cle))
+    if v is not None:
+        m["credit"] = {"valeur": v, "avant": p, "periode": f"T{(d.month - 1) // 3 + 1} {d.year} (BRI)", "cles": [("credit", cle)],
+                       "note": "purge du crédit en cours ou faite" if v < -10 else None}
+    eq, ob = ctx.s("bourses", cle), obligations(ctx, cle)
+    if eq is not None and ob is not None:
+        j = pd.concat([mensuel(eq).pct_change(), mensuel(ob).pct_change()], axis=1, sort=True).dropna().tail(60)
+        if len(j) >= 36 and j.std().min() > 0:
+            v = float(j.iloc[:, 0].corr(j.iloc[:, 1]))
+            m["antifragilite"] = {"valeur": v, "avant": None, "periode": f"{j.index[0]:%m/%Y}–{j.index[-1]:%m/%Y}",
+                                  "cles": [("bourses", cle), ctx.cle_oblig(cle)],
+                                  "note": ("les obligations protègent quand la bourse chute" if v < -0.2 else
+                                           "elles chutent avec les actions : protection à chercher dans l'or" if v > 0.2 else
+                                           "protection faible")
+                                          + ("" if ctx.cle_oblig(cle)[0] == "oblig_indice" else " · obligations reconstituées depuis le taux")}
     v, p, d = _dernier(ctx.s("bm_dependance", cle))
     if v is not None:
         s10 = ctx.s("bm_dependance", cle).dropna()

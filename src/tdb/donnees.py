@@ -35,8 +35,9 @@ def charger_config() -> dict:
             for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3")}
     # indicateurs annuels de la Banque mondiale (groupes bm_*), même principe
     tous = ";".join(z["iso3"] for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3"))
-    libelles: dict = {}
+    libelles = {"actifs": "Population de 15 à 64 ans"}
     publications = {"stabilite": "chaque année (indicateurs de gouvernance publiés vers septembre)",
+                    "actifs": "chaque année (démographie de l'ONU reprise par la Banque mondiale, vers juillet)",
                     "dependance": "chaque année (démographie de l'ONU reprise par la Banque mondiale, vers juillet)"}
     for nom, code in (cfg["sante"].get("banque_mondiale") or {}).items():
         lib = libelles.get(nom) or cfg["sante"]["indicateurs"][nom]["nom"]
@@ -50,6 +51,12 @@ def charger_config() -> dict:
                                   + ([] if code.endswith(".EST") else [{"type": "dbnomics", "fournisseur": "WB", "jeu": "WDI",
                                                                         "serie": f"A-{code}-{z['iso3']}"}])}
             for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3")}
+    # excès de crédit privé (BRI), même jeu de pays
+    cfg["series"]["credit"] = {
+        z["cle"]: {"nom": f"Écart du crédit privé à sa tendance {z['nom']}", "unite": "pt PIB", "frequence": "Q",
+                   "publication": "chaque trimestre, environ 6 mois après sa fin (BRI)",
+                   "sources": [{"type": "bis_credit", "pays": z["cle"].upper()}]}
+        for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3")}
     # autosuffisance énergétique (Energy Institute via Our World in Data), deux adresses de la même publication
     cfg["series"]["energie"] = {
         z["cle"]: {"nom": f"Autosuffisance énergétique {z['nom']}", "unite": "%", "frequence": "A",

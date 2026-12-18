@@ -142,3 +142,22 @@ Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 20
   - part du chiffre d'affaires réalisée à l'étranger, par pays (seulement dans des rapports payants ou ponctuels) ;
   - écart de taux État / entreprises ;
   - indicateur de Buffett hors États-Unis (la série de la Banque mondiale n'est plus tenue à jour).
+
+## 13. Grille Gave « pays » du 18/12/2026 (nuit)
+
+- **Bilan de santé (comptent dans la note)** :
+  - croissance réelle par actif sur 5 ans (FMI ÷ population des 15-64 ans de la Banque mondiale) ;
+  - poids de l'État (dépenses publiques, FMI) ;
+  - excès de crédit privé (écart à la tendance de la BRI, seuil d'alerte de Bâle III : la trace du cycle de Juglar) ;
+  - antifragilité des obligations d'État (corrélation actions/obligations sur 5 ans).
+- **Fiches pays** : actions ÷ obligations d'État, avec les moyennes de Gave (1 an face à 7 ans).
+- **Chine** : dépôts en dollars à Hong Kong et leur part dans les dépôts (HKMA, officiel).
+- **Monde** : « suzerain financier », la corrélation des taux à 10 ans de chaque pays avec ceux des États-Unis et ceux de la Chine.
+- **Écartés faute de source gratuite et fiable** :
+  - rentabilité du capital (ROE ou ROIC) par pays ;
+  - part du commerce d'énergie réglée en monnaie locale ;
+  - balance commerciale hors pétrole ;
+  - part de l'or dans les réserves des BRICS ;
+  - réserves de change chinoises (fichiers annuels de la SAFE, à adresse changeante) ;
+  - structure de la dette par monnaie ;
+  - prix à la production pays par pays (le cadran se calcule déjà sur les marchés, selon Gave).
