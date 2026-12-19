@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from tdb import donnees, sources as S  # noqa: E402
 
 TESTES = {"cnbc", "eia", "gold_api", "coinbase", "cboe", "yahoo", "oecd", "eurostat", "imf", "bis_taux", "bis_change",
-          "dbnomics", "imf_weo_dbnomics", "bis_credit_dbnomics", "banque_mondiale", "blockchain_info", "owid_energie", "ecb_serie"}
+          "dbnomics", "imf_weo_dbnomics", "bis_credit_dbnomics", "banque_mondiale", "blockchain_info", "owid_energie", "ecb_serie", "fred", "fred_cross"}
 # groupes de 15 pays construits sur le même modèle : on teste un échantillon de 2 pays (même source, même format)
 ECHANTILLON = ("fmi_", "bm_", "credit", "energie")
 
@@ -25,7 +25,7 @@ def main() -> int:
         nonlocal ok, ko
         params = {k: v for k, v in src.items() if k not in ("type", "echelle", "glissement_annuel")}
         try:
-            s = S.SOURCES[src["type"]](debut="2024-01-01", **params)
+            s = donnees._appliquer(src, S.SOURCES[src["type"]](debut="2023-01-01", **params)).dropna()   # même unité que la page
             v, d = float(s.iloc[-1]), s.index[-1]
             ecart = ""
             if affiche is not None and len(affiche):
