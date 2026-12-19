@@ -119,7 +119,6 @@ def generer(cfg: dict, fin: pd.Timestamp | None = None, graine: int = 7) -> tupl
             elif groupe == "bitcoin":
                 idx = pd.date_range("2014-01-01", fin, freq="D")
                 s = {"mvrv": pd.Series(1.6 + 0.8 * np.sin(np.linspace(0, 8, len(idx))), index=idx),
-                     "prix_realise": pd.Series(np.linspace(300, 42000, len(idx)), index=idx),
                      "hashrate": pd.Series(np.geomspace(2e5, 9e8, len(idx)), index=idx)}[cle]
             elif groupe == "fmi_population":
                 idx = pd.date_range(debut, f"{fin.year - 1}-01-01", freq="YS")

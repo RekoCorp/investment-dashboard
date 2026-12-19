@@ -32,7 +32,7 @@ def charger_config() -> dict:
         cfg["series"][f"fmi_{nom}"] = {
             z["cle"]: {"nom": f"{({'population': 'Population', 'recettes': 'Recettes publiques'}.get(nom) or cfg['sante']['indicateurs'][nom]['nom'])} {z['nom']} (FMI)", "frequence": "A", "publication": "chaque année (chiffres du FMI révisés en avril et en octobre)",
                        "sources": [{"type": "imf_weo", "indicateur": code, "pays": z["iso3"]}]}
-            for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3")}
+            for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3") and nom not in (z.get("fmi_sans") or [])}
     # indicateurs annuels de la Banque mondiale (groupes bm_*), même principe
     # la Banque mondiale ne publie pas tous les territoires (ex. Taïwan) : une zone peut s'en exclure (banque_mondiale: non)
     bm = lambda z: z.get("iso3") and z.get("banque_mondiale", True) not in (False, "non")
@@ -159,6 +159,13 @@ def recuperer_serie(groupe: str, cle: str, defn: dict, debut: str, tolerance: fl
                     etat["infos"].append(f"avant le {s.index[len(ancien)]:%d/%m/%Y} : historique {S.libelle(h)}")
             except Exception as e:
                 etat["infos"].append(f"historique {S.libelle(h)} : échec ({str(e)[:120]})")
+                # la source d'historique est en panne : on reprend l'historique de la dernière mise à jour réussie,
+                # sinon la série raccourcirait à un an et les règles de long terme du pays disparaîtraient
+                memo = lire(groupe, cle)
+                if memo is not None and len(memo) and len(s) and memo.index[0] < s.index[0]:
+                    avant = memo[memo.index < s.index[0]]
+                    s = pd.concat([avant, s])
+                    etat["infos"].append(f"historique avant le {s.index[len(avant)]:%d/%m/%Y} : dernière mise à jour réussie")
         depuis = defn.get("prolonger_memoire_depuis")
         if depuis and not etat["secours"] and len(s):
             # source principale à historique court (environ 1 an) : l'historique s'allonge de mise à jour en mise à jour,

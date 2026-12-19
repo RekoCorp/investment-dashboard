@@ -490,7 +490,11 @@ def crypto(ctx: Contexte) -> dict:
                                 lecture="bitcoin à gauche (échelle logarithmique), M2 à droite : quand la quantité de dollars "
                                         "en circulation accélère, les actifs rares comme le bitcoin ont tendance à suivre"))
     # ce que suivent les investisseurs de long terme : coût moyen du marché, plancher des cycles, sécurité du réseau
-    pr = ctx.s("bitcoin", "prix_realise")
+    mv = ctx.s("bitcoin", "mvrv")
+    # prix réalisé = cours ÷ MVRV (MVRV = capitalisation ÷ capitalisation réalisée, même nombre de bitcoins)
+    pr = None
+    if btc_usd is not None and mv is not None:
+        pr = (btc_usd / mv.reindex(btc_usd.index, method="ffill", limit=3)).dropna()
     if btc_usd is not None:
         h = hebdo(btc_usd)
         mm200 = h.rolling(200, min_periods=200).mean()
@@ -499,12 +503,11 @@ def crypto(ctx: Contexte) -> dict:
         cl = [("crypto", "btc")]
         if pr is not None:
             lignes.append({"nom": "Prix réalisé (coût moyen)", "data": pts(hebdo(pr)), "couleur": "texte"})
-            cl.append(("bitcoin", "prix_realise"))
+            cl.append(("bitcoin", "mvrv"))
         if mm200.notna().any():
             gs.append(graphique("cr_planchers", "Bitcoin face à ses deux planchers de long terme", lignes, ctx, cl, log=True, unite="$",
                                 lecture="la moyenne sur 200 semaines a servi de plancher à chaque cycle ; le prix réalisé est le prix "
                                         "d'achat moyen de tous les bitcoins : en dessous, le marché entier est en perte, zone historique d'accumulation"))
-    mv = ctx.s("bitcoin", "mvrv")
     if mv is not None:
         gs.append(graphique("cr_mvrv", "MVRV : le marché en gain ou en perte", [{"nom": "MVRV", "data": pts(hebdo(mv), 3)}], ctx,
                             [("bitcoin", "mvrv")], log=True,

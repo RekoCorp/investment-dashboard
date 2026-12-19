@@ -267,6 +267,11 @@ def releve_complet(affich: dict, p: dict) -> None:
         for z in r["zones"]:
             q = (z.get("quadrant") or {}).get("trace") or [[None, None, None]]
             print(f"CADRAN | {z['cle']} | {z.get('regime')} | croissance {q[-1][0]} · inflation {q[-1][1]} · {q[-1][2]}")
+    for f in p.get("frise", []):      # historique des régimes : premier mois, trous éventuels
+        mois = pd.PeriodIndex([m for m, _ in f["data"]], freq="M")
+        trous = [str(m) for m in pd.period_range(mois.min(), mois.max(), freq="M") if m not in set(mois)] if len(mois) else []
+        print(f"FRISE | {f['nom']} | du {mois.min() if len(mois) else '–'} au {mois.max() if len(mois) else '–'} | "
+              f"{len(mois)} mois | trous : {len(trous)} {trous[:6]}")
     P = p.get("portefeuille") or {}
     for l in P.get("tableau", []):
         print(f"PORTEFEUILLE | {l.get('nom')} | perf {l.get('perf'):.2f} % | par an {l.get('par_an'):.2f} % | perte max {l.get('perte_max'):.2f} %")
@@ -289,7 +294,7 @@ def main() -> int:
     recalculs(cfg, affich, evals, p)
     pertinence(cfg, affich, p)
     print("\n## Relevé des indicateurs structurels (pour relecture humaine)")
-    for (g, k) in [("bitcoin", "mvrv"), ("bitcoin", "prix_realise"), ("bitcoin", "hashrate"), ("hongkong", "depots_usd"), ("hongkong", "depots_tous"), ("cycle_us", "pib_nominal"), ("cycle_us", "m2"),
+    for (g, k) in [("bitcoin", "mvrv"), ("bitcoin", "hashrate"), ("hongkong", "depots_usd"), ("hongkong", "depots_tous"), ("cycle_us", "pib_nominal"), ("cycle_us", "m2"),
                    ("zone_euro", "m3"), ("styles", "efficacite"), ("styles", "rarete")]:
         s = affich.get((g, k))
         print(f"  {g}/{k} : " + ("absent" if s is None or not len(s) else f"{s.iloc[-1]:,.4g} au {s.index[-1]:%d/%m/%Y}"))

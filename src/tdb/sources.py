@@ -1029,8 +1029,12 @@ def coinmetrics(metrique: str, actif: str = "btc", diviser_par: str = "", debut:
 
 def blockchain_info(graphique: str, debut: str = "2010-01-01", **_) -> pd.Series:
     """Blockchain.com, graphiques publics (gratuits, sans clé) : ex. hash-rate, mvrv."""
-    js = _get(f"https://api.blockchain.info/charts/{graphique}", params={"timespan": "all", "format": "json", "sampled": "false"}, lent=True).json()
-    s = _clean(pd.Series({pd.Timestamp(int(p["x"]), unit="s").normalize(): p["y"] for p in js.get("values", [])}))
+    # « all » donne l'historique (points espacés) ; « 1year » donne l'année récente, jour par jour, jusqu'à la veille
+    obs = {}
+    for duree in ("all", "1year"):
+        js = _get(f"https://api.blockchain.info/charts/{graphique}", params={"timespan": duree, "format": "json", "sampled": "false"}, lent=True).json()
+        obs.update({pd.Timestamp(int(p["x"]), unit="s").normalize(): p["y"] for p in js.get("values", [])})
+    s = _clean(pd.Series(obs))
     if not len(s):
         raise SourceError(f"Blockchain.com {graphique} : aucune donnée")
     return s[s.index >= pd.Timestamp(debut)]

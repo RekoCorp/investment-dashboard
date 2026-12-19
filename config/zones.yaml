@@ -24,8 +24,9 @@ regions:
       - {cle: in, iso3: IND, categorie: emergent, pays: [India], nom: Inde, devise: inr, boussole: oui, taux_court: in}
       - {cle: kr, iso3: KOR, categorie: avance, pays: [South Korea], nom: Corée du Sud, devise: krw, boussole: oui, taux_court: kr}
       - {cle: au, iso3: AUS, categorie: avance, pays: [Australia], nom: Australie, devise: aud, boussole: oui, taux_court: au}
-      # Taïwan : ni Banque mondiale (elle n'y publie pas), ni indicateur avancé de l'OCDE, ni historique long du taux à 10 ans
-      - {cle: tw, iso3: TWN, categorie: avance, pays: [Taiwan], nom: Taïwan, devise: twd, boussole: oui, taux_court: tw, banque_mondiale: non, bri_credit: non}
+      # Taïwan : aucune source gratuite et fiable pour le taux à 10 ans, l'inflation mensuelle et le taux court ;
+      # ni Banque mondiale (elle n'y publie pas), ni indicateur avancé de l'OCDE, ni solde primaire du FMI.
+      - {cle: tw, iso3: TWN, categorie: avance, pays: [Taiwan], nom: Taïwan, devise: twd, boussole: non, banque_mondiale: non, bri_credit: non, fmi_sans: [primaire], pourquoi: "aucun taux d'État à 10 ans gratuit et fiable pour Taïwan"}
   - nom: Amériques
     zones:
       - {cle: us, iso3: USA, categorie: avance, pays: [United States of America], nom: États-Unis, devise: usd, boussole: oui, taux_court: us}

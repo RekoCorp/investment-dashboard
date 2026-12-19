@@ -192,13 +192,13 @@ def test_serie_en_escalier_jamais_masquee():
     assert not ev[0]["masquee"] and d[("france", "depot_bce")].iloc[-1] == 2.0
 
 
-def test_echec_du_recoupement_n_est_pas_une_alerte():
+def test_echec_du_recoupement_n_est_pas_une_alerte(monkeypatch):
     from tdb import donnees
     sources.SOURCES["ok"] = lambda debut, **k: pd.Series([1.0, 2.0], index=pd.DatetimeIndex(["2026-12-10", "2026-12-11"]))
     def ko(debut, **k):
         raise sources.SourceError("panne")
     sources.SOURCES["ko"] = ko
-    donnees.sauver = lambda *a: None
+    monkeypatch.setattr(donnees, "sauver", lambda *a: None)
     s, e = donnees.recuperer_serie("x", "y", {"recoupement": "oui", "sources": [{"type": "ok"}, {"type": "ko"}]}, "2000-01-01", 0.02)
     assert s is not None and e["messages"] == [] and e["infos"]
     s, e = donnees.recuperer_serie("x", "y", {"sources": [{"type": "ko"}, {"type": "ok"}]}, "2000-01-01", 0.02)
@@ -270,9 +270,9 @@ def test_toutes_les_zones_et_le_monde_ont_une_boussole():
     zones = [z for r in cfg["zones"]["regions"] for z in r["zones"]]
     assert len(zones) == 16                                                 # + Espagne, Suisse, Taïwan (19/12)
     attendus = {z["nom"] for z in zones if z["boussole"] == "oui"} | {"Monde"}
-    assert len(attendus) == 17
+    assert len(attendus) == 16                                              # Taïwan : sans boussole
     assert attendus <= noms
-    assert not p["boussole"]["absentes"]                                                # chaque pays gardé a sa boussole
+    assert [a["nom"] for a in p["boussole"]["absentes"]] == ["Taïwan"]                  # seul Taïwan, faute de taux à 10 ans
 
 
 class _Rep:
@@ -379,7 +379,9 @@ def test_disposition_identique_pour_tous_les_pays():
     assert bm["informatif"] and "dollar" in bm["note"]                              # zone euro : l'euro face au dollar
     assert not {"bourse", "change", "bigmac", "permanent", "avance"} & {g["id"].split("_", 1)[-1] for g in fr["graphiques"]}
     retires = set()
-    assert not [g for z in pays for g in z["graphiques"] if g.get("absent") and z["cle"] != "cn" and g["id"] not in retires]   # fiches complètes
+    assert not [g for z in pays for g in z["graphiques"] if g.get("absent") and z["cle"] not in ("cn", "tw") and g["id"] not in retires]   # fiches complètes
+    tw = next(z for z in pays if z["cle"] == "tw")
+    assert [g["id"] for g in tw["graphiques"] if g.get("absent")] == ["tw_rinfl"]          # Taïwan : pas de taux à 10 ans gratuit
 
 
 def test_source_en_retard_cede_la_place(monkeypatch):
@@ -806,7 +808,7 @@ def test_note_de_sante_avec_les_indicateurs_de_la_dette():
     nouveaux = {"primaire", "interets", "stabilite"}
     for c in zs:
         if c != "monde":
-            attendus = nouveaux - ({"stabilite"} if c == "tw" else set())      # Taïwan : pas de Banque mondiale
+            attendus = nouveaux - ({"stabilite", "primaire", "interets"} if c == "tw" else set())   # Taïwan : ni Banque mondiale ni solde primaire
             assert attendus <= cles(c), (c, attendus - cles(c))
     assert sum("taux_court_reel" in cles(c) for c in zs if c != "monde") >= 10
     assert "spread" in cles("fr") and "spread" in cles("it")
@@ -986,7 +988,9 @@ def test_indicateurs_long_terme_du_18_decembre_soir():
         if k == "monde":
             continue
         ind = {i["cle"]: i for i in z["sante"]["indicateurs"]}
-        assert {"r_g", "energie"} | ({"dependance"} if k != "tw" else set()) <= set(ind), k
+        assert {"energie"} | ({"dependance", "r_g"} if k != "tw" else set()) <= set(ind), k
+        if k == "tw":
+            continue
         r = ind["r_g"]
         assert r["niveau"] == ("bien" if r["valeur"] < 0 else "moyen" if r["valeur"] < 1 else "mauvais")
     # r − g recalculé à la main pour la France
@@ -1026,7 +1030,9 @@ def test_grille_pays_du_18_decembre_nuit():
         if k == "monde":
             continue
         ind = {i["cle"]: i for i in z["sante"]["indicateurs"]}
-        assert {"croissance_actif", "depenses", "antifragilite"} | ({"credit"} if k != "tw" else set()) <= set(ind), (k, set(ind))
+        assert {"croissance_actif", "depenses"} | ({"credit", "antifragilite"} if k != "tw" else set()) <= set(ind), (k, set(ind))
+        if k == "tw":
+            continue
         assert -1 <= ind["antifragilite"]["valeur"] <= 1
         assert f"{k}_actions_oblig" in {g["id"] for g in z["graphiques"]}
     assert {"hk_depots", "hk_part"} <= {g["id"] for g in zones["cn"]["graphiques"]}
@@ -1108,3 +1114,19 @@ def test_crypto_long_terme():
     assert {"cr_planchers", "cr_mvrv", "cr_hashrate"} <= set(ids) and "cr_onces" not in ids
     pl = next(g for g in p["crypto"]["graphiques"] if g["id"] == "cr_planchers")
     assert [s["nom"] for s in pl["series"]] == ["Bitcoin", "Moyenne sur 200 semaines", "Prix réalisé (coût moyen)"]
+
+
+def test_historique_repris_de_la_memoire_si_sa_source_tombe(monkeypatch, tmp_path):
+    import pandas as pd
+    from tdb import donnees, sources as S
+    monkeypatch.setattr(donnees, "CACHE", tmp_path)
+    vieux = pd.Series(range(200), index=pd.date_range("2000-01-31", periods=200, freq="ME"), dtype=float)
+    donnees.sauver("taux10", "zz", vieux)
+    recent = pd.Series([4.0, 4.1], index=pd.to_datetime(["2026-12-17", "2026-12-18"]))
+    monkeypatch.setitem(S.SOURCES, "essai_recent", lambda **k: recent)
+    def panne(**k):
+        raise S.SourceError("panne")
+    monkeypatch.setitem(S.SOURCES, "essai_panne", panne)
+    defn = {"nom": "essai", "frequence": "D", "sources": [{"type": "essai_recent"}], "historique": {"type": "essai_panne"}}
+    s, etat = donnees.recuperer_serie("taux10", "zz", defn, "2000-01-01", 0.02)
+    assert s.index[0] == vieux.index[0] and s.iloc[-1] == 4.1                # l'historique n'est pas perdu
