@@ -190,7 +190,7 @@ bitcoin:
   # MVRV = cours ÷ prix réalisé : le prix réalisé (coût moyen de tous les bitcoins) s'en déduit exactement
   mvrv: {nom: "Bitcoin : MVRV (valeur de marché ÷ valeur réalisée)", unite: "", frequence: D, publication: "chaque jour (données de la chaîne)", prolonger_memoire_depuis: "2009-01-01", sources: [{type: bgeometrics, metrique: mvrv}]}
   hauteur: {nom: "Bitcoin : nombre de blocs (pour dater le prochain halving)", unite: "blocs", frequence: D, publication: "en continu (un bloc toutes les 10 minutes environ)", sources: [{type: hauteur_bitcoin}]}
-  hashrate: {nom: "Bitcoin : puissance de calcul du réseau", unite: "TH/s", frequence: D, fraicheur_jours: 14, masquer_jours: 35, publication: "irrégulière, souvent avec 1 à 2 semaines de retard (Blockchain.com)", sources: [{type: blockchain_info, graphique: hash-rate}]}
+  hashrate: {nom: "Bitcoin : puissance de calcul du réseau", unite: "TH/s", frequence: D, fraicheur_jours: 14, masquer_jours: 35, publication: "chaque jour (mempool.space ; en secours Blockchain.com, publiée avec 1 à 2 semaines de retard)", sources: [{type: mempool_hashrate}, {type: blockchain_info, graphique: hash-rate}]}
 
 # Les 8 secteurs d'hypercroissance : un ETF américain représentatif par secteur, utilisé comme thermomètre
 # (cours en dollars convertis en euros). Ces ETF ne sont pas forcément achetables en Europe : ils servent à suivre le secteur.

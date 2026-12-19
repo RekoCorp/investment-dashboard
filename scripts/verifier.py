@@ -38,7 +38,7 @@ def proche(a, b, tol=1e-6, rel=True) -> bool:
 BORNES = {"bourses": (1e-3, 1e7), "changes": (1e-4, 1e6), "taux10": (-1.5, 30), "inflation": (-10, 60),
           "taux3m": (-1.5, 40), "avance": (50, 130), "bigmac": (-90, 150),
           "fmi_croissance": (-25, 25), "fmi_chomage": (0, 40), "fmi_dette": (0, 300), "fmi_solde": (-30, 20),
-          "fmi_courant": (-30, 40), "fmi_inflation": (-10, 100), "fmi_primaire": (-30, 20), "bm_stabilite": (-3, 3), "bm_dependance": (10, 150), "energie": (0, 1000), "fmi_depenses": (5, 80), "fmi_recettes": (5, 80), "fmi_population": (1e5, 2e9), "credit": (-80, 80), "hongkong": (1e4, 1e8), "styles": (0.1, 1e5),  "crypto": (1e-3, 1e7), "themes": (0.01, 1e5)}
+          "fmi_courant": (-30, 40), "fmi_inflation": (-10, 100), "fmi_primaire": (-30, 20), "bm_stabilite": (-3, 3), "bm_dependance": (10, 150), "energie": (0, 1000), "fmi_depenses": (5, 80), "fmi_recettes": (5, 80), "fmi_population": (1e5, 2e9), "credit": (-80, 80), "bm_dette_etrangers": (0, 300), "bm_dette_totale": (0, 400), "hongkong": (1e4, 1e8), "styles": (0.1, 1e5),  "crypto": (1e-3, 1e7), "themes": (0.01, 1e5)}
 PAR_CLE = {("bitcoin", "mvrv"): (0.1, 20), ("bitcoin", "hashrate"): (0, 1e11), ("bitcoin", "hauteur"): (8e5, 3e6),
            ("cycle_us", "m2"): (3000, 60000), ("cycle_us", "pib_nominal"): (5000, 1e5),
            ("zone_euro", "m3"): (-15, 30), ("matieres", "or_usd"): (250, 10000), ("matieres", "brent_usd"): (10, 250),
@@ -314,7 +314,7 @@ def main() -> int:
         for z in r["zones"]:
             if z.get("sante"):
                 i = {x["cle"]: x for x in z["sante"]["indicateurs"]}
-                txt = " · ".join(f"{c} {i[c]['valeur']:.1f} ({i[c]['niveau']}, {i[c]['periode']})" for c in ("r_g", "dependance", "energie", "croissance_actif", "depenses", "credit", "antifragilite", "dette_recettes", "multiplicateur") if c in i)
+                txt = " · ".join(f"{c} {i[c]['valeur']:.1f} ({i[c]['niveau']}, {i[c]['periode']})" for c in ("r_g", "dependance", "energie", "croissance_actif", "depenses", "credit", "antifragilite", "dette_recettes", "dette", "dette_etrangers") if c in i)
                 print(f"  santé {z['cle']} : note {z['sante']['note']} · {txt}")
     releve_complet(affich, p)
     print(f"\nBILAN : {NB_OK} contrôles conformes, {len(PROBLEMES)} écarts")

@@ -12,7 +12,10 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from tdb import donnees, sources as S  # noqa: E402
 
-TESTES = {"cnbc", "eia", "gold_api", "coinbase", "cboe", "yahoo", "oecd", "eurostat", "imf", "bis_taux", "bis_change"}
+TESTES = {"cnbc", "eia", "gold_api", "coinbase", "cboe", "yahoo", "oecd", "eurostat", "imf", "bis_taux", "bis_change",
+          "dbnomics", "imf_weo_dbnomics", "bis_credit_dbnomics", "banque_mondiale", "blockchain_info", "owid_energie", "ecb_serie"}
+# groupes de 15 pays construits sur le même modèle : on teste un échantillon de 2 pays (même source, même format)
+ECHANTILLON = ("fmi_", "bm_", "credit", "energie")
 
 
 def main() -> int:
@@ -37,7 +40,10 @@ def main() -> int:
     for g, grp in cfg["series"].items():
         if not isinstance(grp, dict):
             continue
-        for k, defn in grp.items():
+        items = list(grp.items())
+        if g.startswith(ECHANTILLON):
+            items = items[:2]
+        for k, defn in items:
             srcs = defn.get("sources", []) if isinstance(defn, dict) else []
             for src in srcs[1:]:
                 if src.get("type") in TESTES and src.get("type") in S.SOURCES:

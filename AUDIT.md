@@ -223,3 +223,10 @@ Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 20
   - Aucun prix n'est projeté.
 - **Hypercroissance** : évolutions sur 1 semaine, 1 mois et 1 an, cuivre compris.
 - **Garde-fou** : un test refuse toute fonction ou constante utilisée par la page sans être définie.
+
+## 18. Bilan de santé réduit et redondance (19/12/2026)
+
+- Bilan de santé : seuls les indicateurs choisis sont affichés (`affiches` dans `config/sante.yaml`). Comptent dans la note : croissance réelle par habitant, chômage, inflation, taux réel, r − g, dette ÷ recettes, solde primaire, poids de l'État, balance courante, autosuffisance énergétique, excès de crédit, dépendants, stabilité politique, antifragilité, écart face au Bund (zone euro). Affichés sans compter : dette publique ÷ PIB, dette détenue par l'étranger (avec sa part dans la dette totale), cadran du pays.
+- Nouvelle donnée : dette publique des administrations détenue par des créanciers non résidents, % du PIB (Banque mondiale, statistiques trimestrielles de la dette publique, base 20, DP.DOD.DECX.CR.GG.Z1 ; total DECT). Secours : la même base recopiée par DBnomics (WB/PSD). Pays qui ne la publient pas : la ligne est simplement absente.
+- Redondance ajoutée : FMI (DataMapper → API SDMX → DBnomics), BRI crédit (BRI → DBnomics), puissance de calcul du bitcoin (mempool.space → Blockchain.com). `scripts/secours.py` contrôle désormais aussi ces secours (échantillon de 2 pays par groupe de 15).
+- Restent à source unique, faute d'alternative gratuite et fiable : MVRV (BGeometrics), indice Big Mac (The Economist), stabilité politique (Banque mondiale), Hong Kong (HKMA). Si la source tombe, la dernière valeur en mémoire est gardée puis masquée une fois périmée.

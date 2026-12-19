@@ -33,6 +33,18 @@ fmi:
 banque_mondiale:
   stabilite: PV.EST
   dependance: SP.POP.DPND      # dépendants (moins de 15 ans et 65 ans ou plus) pour 100 personnes de 15 à 64 ans
+  # dette publique trimestrielle (base 20 de la Banque mondiale, « Quarterly Public Sector Debt »), % du PIB
+  dette_etrangers: {code: DP.DOD.DECX.CR.GG.Z1, source: 20, frequence: Q, nom: "Dette publique détenue par l'étranger",
+                    publication: "chaque trimestre, environ 6 mois après sa fin (Banque mondiale, statistiques trimestrielles de la dette publique)",
+                    fraicheur_jours: 400, masquer_jours: 760}
+  dette_totale: {code: DP.DOD.DECT.CR.GG.Z1, source: 20, frequence: Q, nom: "Dette publique totale",
+                 publication: "chaque trimestre, environ 6 mois après sa fin (Banque mondiale, statistiques trimestrielles de la dette publique)",
+                 fraicheur_jours: 400, masquer_jours: 760}
+
+# Indicateurs affichés dans le bilan (choix de l'investisseur, décembre 2026). Les autres sont encore relevés, mais écartés.
+# Ceux marqués « informatif » sont affichés sans compter dans la note.
+affiches: [croissance_actif, chomage, inflation, taux_reel, r_g, dette_recettes, primaire, depenses, courant, energie,
+           credit, dependance, stabilite, antifragilite, spread, dette, dette_etrangers, regime]
 
 indicateurs:
   croissance:
@@ -60,9 +72,18 @@ indicateurs:
     nom: Dette publique
     unite: "% PIB"
     dec: 0
-    pourquoi: "Plus la dette est lourde, moins l'État a de marge en cas de crise, et plus les marchés exigent un taux élevé."
+    informatif: oui   # affichée ; la note juge déjà sa charge (dette ÷ recettes, r − g, solde primaire)
+    pourquoi: "Plus la dette est lourde, moins l'État a de marge en cas de crise. Mais toute dette n'est pas mauvaise : tout dépend de qui la détient (voir la ligne suivante) et de ce qu'elle finance."
     avance:   {echelle: [0, 250], bandes: [[0, 60, bien], [60, 90, moyen], [90, 999, mauvais]]}
     emergent: {echelle: [0, 150], bandes: [[0, 50, bien], [50, 70, moyen], [70, 999, mauvais]]}
+  dette_etrangers:
+    nom: Dette publique détenue par l'étranger
+    unite: "% PIB"
+    dec: 0
+    informatif: oui
+    pourquoi: "Une dette détenue par les épargnants du pays reste « en famille » : l'État peut la gérer (Japon). Détenue par des étrangers, elle dépend de leur confiance, et ils peuvent vendre d'un coup : c'est la dette qui déclenche les crises."
+    avance:   {echelle: [0, 100], bandes: [[0, 25, bien], [25, 50, moyen], [50, 999, mauvais]]}
+    emergent: {echelle: [0, 80], bandes: [[0, 15, bien], [15, 30, moyen], [30, 999, mauvais]]}
   solde:
     nom: Solde public
     unite: "% PIB"
@@ -207,4 +228,5 @@ indicateurs:
     nom: Cadran économique
     unite: ""
     pourquoi: "Croissance sans inflation : le meilleur cadran. Récession avec inflation : le pire."
+    informatif: oui   # rappel du cadran du pays ; ne compte pas dans la note de santé
     niveaux: {Boom déflationniste: bien, Boom inflationniste: moyen, Récession déflationniste: moyen, Récession inflationniste: mauvais}

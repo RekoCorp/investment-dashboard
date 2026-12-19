@@ -31,7 +31,8 @@ def charger_config() -> dict:
     for nom, code in cfg["sante"]["fmi"].items():
         cfg["series"][f"fmi_{nom}"] = {
             z["cle"]: {"nom": f"{({'population': 'Population', 'recettes': 'Recettes publiques'}.get(nom) or cfg['sante']['indicateurs'][nom]['nom'])} {z['nom']} (FMI)", "frequence": "A", "publication": "chaque année (chiffres du FMI révisés en avril et en octobre)",
-                       "sources": [{"type": "imf_weo", "indicateur": code, "pays": z["iso3"]}]}
+                       "sources": [{"type": "imf_weo", "indicateur": code, "pays": z["iso3"]},
+                                   {"type": "imf_weo_dbnomics", "indicateur": code, "pays": z["iso3"]}]}
             for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3") and nom not in (z.get("fmi_sans") or [])}
     # indicateurs annuels de la Banque mondiale (groupes bm_*), même principe
     # la Banque mondiale ne publie pas tous les territoires (ex. Taïwan) : une zone peut s'en exclure (banque_mondiale: non)
@@ -41,22 +42,25 @@ def charger_config() -> dict:
     publications = {"stabilite": "chaque année (indicateurs de gouvernance publiés vers septembre)",
                     "dependance": "chaque année (démographie de l'ONU reprise par la Banque mondiale, vers juillet)"}
     for nom, code in (cfg["sante"].get("banque_mondiale") or {}).items():
-        lib = libelles.get(nom) or cfg["sante"]["indicateurs"][nom]["nom"]
+        spec = code if isinstance(code, dict) else {"code": code}
+        code = spec["code"]
+        lib = libelles.get(nom) or spec.get("nom") or cfg["sante"]["indicateurs"][nom]["nom"]
         cfg["series"][f"bm_{nom}"] = {
-            z["cle"]: {"nom": f"{lib} {z['nom']} (Banque mondiale)", "frequence": "A",
-                       "publication": publications.get(nom, "chaque année"),
+            z["cle"]: {"nom": f"{lib} {z['nom']} (Banque mondiale)", "frequence": spec.get("frequence", "A"),
+                       "publication": spec.get("publication") or publications.get(nom, "chaque année"),
                        # donnée annuelle publiée 6 à 18 mois après la fin de l'année : jugée sur ce calendrier
-                       "fraicheur_jours": 1000, "masquer_jours": 1200,
-                       "sources": [{"type": "banque_mondiale", "indicateur": code, "pays": z["iso3"], "groupe": tous}]
+                       "fraicheur_jours": spec.get("fraicheur_jours", 1000), "masquer_jours": spec.get("masquer_jours", 1200),
+                       "sources": [{"type": "banque_mondiale", "indicateur": code, "pays": z["iso3"], "groupe": tous, **({"source_bm": spec["source"]} if spec.get("source") else {})}]
                                   # secours : la même base de la Banque mondiale, recopiée chaque jour par DBnomics
-                                  + ([] if code.endswith(".EST") else [{"type": "dbnomics", "fournisseur": "WB", "jeu": "WDI",
-                                                                        "serie": f"A-{code}-{z['iso3']}"}])}
+                                  + ([] if code.endswith(".EST") else [{"type": "dbnomics", "fournisseur": "WB",
+                                                                        "jeu": "PSD" if spec.get("source") == 20 else "WDI",
+                                                                        "serie": f"{spec.get('frequence', 'A')}-{code}-{z['iso3']}"}])}
             for r in cfg["zones"]["regions"] for z in r["zones"] if bm(z)}
     # excès de crédit privé (BRI), même jeu de pays
     cfg["series"]["credit"] = {
         z["cle"]: {"nom": f"Écart du crédit privé à sa tendance {z['nom']}", "unite": "pt PIB", "frequence": "Q",
                    "publication": "chaque trimestre, environ 6 mois après sa fin (BRI)",
-                   "sources": [{"type": "bis_credit", "pays": z["cle"].upper()}]}
+                   "sources": [{"type": "bis_credit", "pays": z["cle"].upper()}, {"type": "bis_credit_dbnomics", "pays": z["cle"].upper()}]}
         for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3") and z.get("bri_credit", True) not in (False, "non")}
     # autosuffisance énergétique (Energy Institute via Our World in Data), deux adresses de la même publication
     cfg["series"]["energie"] = {

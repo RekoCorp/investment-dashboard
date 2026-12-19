@@ -538,6 +538,28 @@ def imf_weo(indicateur: str, pays: str, debut: str = "2000-01-01", **_) -> pd.Se
 
 
 
+def imf_weo_dbnomics(indicateur: str, pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    """Secours du FMI : la même base (Perspectives de l'économie mondiale), recopiée par DBnomics à chaque édition.
+    Les projections sont écartées comme pour la source principale."""
+    import json as _json
+    r = _get("https://api.db.nomics.world/v22/series/IMF/WEO:latest",
+             params={"dimensions": _json.dumps({"weo-country": [pays], "weo-subject": [indicateur]}), "observations": "1", "format": "json"})
+    try:
+        docs = [d for d in r.json()["series"]["docs"] if any(v not in (None, "NA") for v in d["value"])]
+        doc = docs[0]
+    except (KeyError, IndexError, ValueError) as e:
+        raise SourceError(f"DBnomics FMI {indicateur} {pays} : aucune série ({str(e)[:80]})")
+    limite = _annee_limite()
+    s = pd.Series({pd.Timestamp(f"{int(str(p)[:4])}-01-01"): v for p, v in zip(doc["period"], doc["value"])
+                   if v not in (None, "NA") and int(str(p)[:4]) <= limite})
+    return _clean(s[s.index >= pd.Timestamp(debut)])
+
+
+def bis_credit_dbnomics(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
+    """Secours de la BRI : le même écart crédit/PIB, recopié par DBnomics."""
+    return dbnomics("BIS", "WS_CREDIT_GAP", f"Q.{pays}.P.A.C", debut)
+
+
 class SourceNonConfiguree(SourceError):
     """Source facultative sans clé : ignorée sans alerte."""
 
@@ -836,7 +858,7 @@ def gold_api(symbole: str = "XAU", **_) -> pd.Series:
 _BM: dict = {}
 
 
-def banque_mondiale(indicateur: str, pays: str, groupe: str = "", debut: str = "2000-01-01", **_) -> pd.Series:
+def banque_mondiale(indicateur: str, pays: str, groupe: str = "", debut: str = "2000-01-01", source_bm: int | None = None, **_) -> pd.Series:
     """Banque mondiale (API publique, sans clé), annuel : PV.EST (stabilité politique, gouvernance), SP.POP.DPND
     (dépendants pour 100 actifs), NY.GDP.MKTP.CN (PIB nominal en monnaie locale).
     Une seule requête par indicateur pour tous les pays (l'API est lente) ; depuis 2024 le code est GOV_WGI_… (source 3)."""
@@ -846,7 +868,9 @@ def banque_mondiale(indicateur: str, pays: str, groupe: str = "", debut: str = "
         liste = groupe or pays                     # nos pays seulement (« all » est trop lourd pour l'API)
         gouvernance = indicateur.endswith(".EST") or indicateur.startswith("GOV_WGI_")
         codes = ([f"GOV_WGI_{indicateur}"] if gouvernance and not indicateur.startswith("GOV_WGI_") else []) + [indicateur]
-        if gouvernance:                 # indicateurs de gouvernance (base 3)
+        if source_bm:                   # autre base de la Banque mondiale (ex. 20 : dette publique trimestrielle)
+            params = {"format": "json", "per_page": 5000, "mrv": 60, "source": source_bm}
+        elif gouvernance:               # indicateurs de gouvernance (base 3)
             params = {"format": "json", "per_page": 2000, "date": "2000:2035", "source": 3}
         else:                           # démographie, PIB : base par défaut (WDI), les 30 dernières années de chaque pays
             params = {"format": "json", "per_page": 2000, "mrv": 30}
@@ -863,8 +887,10 @@ def banque_mondiale(indicateur: str, pays: str, groupe: str = "", debut: str = "
             par_pays: dict = {}
             for o in js[1]:
                 iso = o.get("countryiso3code") or (o.get("country") or {}).get("id")
-                if iso and o.get("value") is not None and str(o.get("date", "")).isdigit():
-                    par_pays.setdefault(iso, {})[pd.Timestamp(int(o["date"]), 1, 1)] = o["value"]
+                d = str(o.get("date", ""))
+                if iso and o.get("value") is not None and (d.isdigit() or re.fullmatch(r"\d{4}Q[1-4]", d)):
+                    date = pd.Timestamp(int(d), 1, 1) if d.isdigit() else pd.Timestamp(int(d[:4]), 3 * int(d[-1]) - 2, 1)
+                    par_pays.setdefault(iso, {})[date] = o["value"]
             _BM[indicateur] = par_pays
             break
         else:
@@ -1065,6 +1091,21 @@ def hauteur_bitcoin(**_) -> pd.Series:
     raise SourceError("hauteur de la chaîne du bitcoin indisponible")
 
 
+def mempool_hashrate(debut: str = "2010-01-01", **_) -> pd.Series:
+    """mempool.space (gratuit, sans clé, logiciel libre) : puissance de calcul moyenne du réseau bitcoin, en TH/s
+    (l'API la donne en H/s). Plus fraîche que Blockchain.com, qui publie avec 1 à 2 semaines de retard."""
+    js = _get("https://mempool.space/api/v1/mining/hashrate/all").json()
+    try:
+        s = pd.Series({pd.Timestamp(int(x["timestamp"]), unit="s").normalize(): float(x["avgHashrate"]) / 1e12
+                       for x in js["hashrates"] if x.get("avgHashrate")})
+    except (KeyError, TypeError, ValueError) as e:
+        raise SourceError(f"mempool.space hashrate : format inattendu ({str(e)[:80]})")
+    s = _clean(s.groupby(level=0).last())
+    if not len(s):
+        raise SourceError("mempool.space hashrate : aucune valeur")
+    return s[s.index >= pd.Timestamp(debut)]
+
+
 def blockchain_info(graphique: str, debut: str = "2010-01-01", **_) -> pd.Series:
     """Blockchain.com, graphiques publics (gratuits, sans clé) : ex. hash-rate, mvrv."""
     # « all » donne l'historique (points espacés) ; « 1year » donne l'année récente, jour par jour, jusqu'à la veille
@@ -1096,7 +1137,7 @@ def bis_eer(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
         return _bis_csv("WS_EER", f"M.N.B.{pays}", debut)
 
 
-SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc, "fed_h6": fed_h6, "owid_energie": owid_energie, "fed_ddp": fed_ddp, "bis_credit": bis_credit, "hkma": hkma, "coinmetrics": coinmetrics, "blockchain_info": blockchain_info, "bgeometrics": bgeometrics, "hauteur_bitcoin": hauteur_bitcoin}
+SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc, "fed_h6": fed_h6, "owid_energie": owid_energie, "fed_ddp": fed_ddp, "bis_credit": bis_credit, "hkma": hkma, "coinmetrics": coinmetrics, "blockchain_info": blockchain_info, "bgeometrics": bgeometrics, "hauteur_bitcoin": hauteur_bitcoin, "mempool_hashrate": mempool_hashrate, "imf_weo_dbnomics": imf_weo_dbnomics, "bis_credit_dbnomics": bis_credit_dbnomics}
 
 
 def libelle(src: dict) -> str:
@@ -1116,6 +1157,9 @@ def libelle(src: dict) -> str:
         "bis_change": "BRI (changes)",
         "bis_taux": "BRI (taux directeurs)",
         "imf_weo": f"FMI (WEO) {src.get('indicateur')}",
+        "imf_weo_dbnomics": f"FMI (WEO) {src.get('indicateur')} via DBnomics",
+        "bis_credit_dbnomics": "BRI (crédit) via DBnomics",
+        "mempool_hashrate": "mempool.space",
         "stooq": f"Stooq {src.get('symbole')}",
         "bis_immo": "BRI (immobilier)",
         "tresor_us": "Trésor américain",

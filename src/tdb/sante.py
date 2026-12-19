@@ -10,7 +10,7 @@ COURT = {"croissance": "Croissance", "inflation": "Inflation", "chomage": "Chôm
          "solde": "Solde public", "primaire": "Solde primaire", "interets": "Intérêts", "spread": "Écart / Bund",
          "courant": "Bal. courante", "taux_reel": "Taux réel", "taux_court_reel": "Taux court réel",
          "stabilite": "Stabilité pol.", "r_g": "r − g", "croissance_actif": "Croiss./hab.", "dette_recettes": "Dette/recettes", "multiplicateur": "Multiplicateur", "depenses": "Poids État", "credit": "Excès crédit",
-           "antifragilite": "Antifragilité oblig.", "dependance": "Dépendants", "energie": "Énergie", "bigmac": "Big Mac", "monnaie": "Monnaie", "avance": "Avancé", "regime": "Cadran"}
+           "antifragilite": "Antifragilité oblig.", "dependance": "Dépendants", "energie": "Énergie", "dette_etrangers": "Dette à l'étranger", "bigmac": "Big Mac", "monnaie": "Monnaie", "avance": "Avancé", "regime": "Cadran"}
 
 
 def niveau_bandes(v: float, bandes: list) -> str | None:
@@ -168,6 +168,15 @@ def _mesures(ctx: Contexte, z: dict, sg: dict) -> dict:
                                            "elles chutent avec les actions : protection à chercher dans l'or" if v > 0.2 else
                                            "protection faible")
                                           + ("" if ctx.cle_oblig(cle)[0] == "oblig_indice" else " · obligations reconstituées depuis le taux")}
+    # dette publique détenue par des créanciers étrangers (non-résidents), % du PIB, et sa part dans la dette totale
+    v, p, d = _dernier(ctx.s("bm_dette_etrangers", cle))
+    if v is not None:
+        tot = ctx.s("bm_dette_totale", cle)
+        vt = None if tot is None or d not in tot.index or pd.isna(tot.loc[d]) else float(tot.loc[d])
+        trimestre = f"T{(d.month - 1) // 3 + 1} {d.year}"
+        m["dette_etrangers"] = {"valeur": v, "avant": p, "periode": f"{trimestre} (Banque mondiale)",
+                                "note": (f"{round(100 * v / vt)} % de la dette publique est détenue par l'étranger" if vt and vt > 0 else None),
+                                "cles": [("bm_dette_etrangers", cle)] + ([("bm_dette_totale", cle)] if vt else [])}
     v, p, d = _dernier(ctx.s("bm_dependance", cle))
     if v is not None:
         s10 = ctx.s("bm_dependance", cle).dropna()
@@ -225,7 +234,10 @@ def bilan_sante(ctx: Contexte, z: dict, sg: dict) -> dict:
     cs = ctx.cfg["sante"]
     cat = z.get("categorie", "emergent")
     mes, items, absents = _mesures(ctx, z, sg), [], []
+    gardes = cs.get("affiches")            # liste des indicateurs affichés (les autres sont calculés mais écartés)
     for k, d in cs["indicateurs"].items():
+        if gardes and k not in gardes:
+            continue
         if d.get("zone_euro_seulement") and (z.get("devise") != "eur" or z["cle"] == "de"):
             continue                       # sans objet pour ce pays : ni compté, ni signalé absent
         if k not in mes:
@@ -265,7 +277,8 @@ def bilan_sante(ctx: Contexte, z: dict, sg: dict) -> dict:
 
 def sante_tableau(zones: list, sante: dict) -> dict:
     """Vue d'ensemble : un pays par ligne, un indicateur par colonne, classés par note."""
-    cols = list(COURT.items())
+    presents = {i["cle"] for b in sante.values() if isinstance(b, dict) for i in b.get("indicateurs", [])}
+    cols = [(k, v) for k, v in COURT.items() if k in presents]     # seulement les indicateurs gardés
     lignes = []
     for z in zones:
         b = sante.get(z["cle"]) or {}

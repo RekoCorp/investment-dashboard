@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from tdb import calculs, controles, sources  # noqa: E402
+from tdb import calculs, controles, donnees, sources  # noqa: E402
 
 
 class FauxReponse:
@@ -375,8 +375,7 @@ def test_disposition_identique_pour_tous_les_pays():
         assert ids == attendu, z["nom"]                                    # même ordre partout
         assert "evolutions" not in z                                       # tableaux d'évolution supprimés (19/12)
     fr = next(z for z in pays if z["cle"] == "fr")
-    bm = next(i for i in fr["sante"]["indicateurs"] if i["cle"] == "bigmac")
-    assert bm["informatif"] and "dollar" in bm["note"]                              # zone euro : l'euro face au dollar
+    assert "bigmac" not in {i["cle"] for i in fr["sante"]["indicateurs"]}             # bilan réduit aux indicateurs choisis (19/12)
     assert not {"bourse", "change", "bigmac", "permanent", "avance"} & {g["id"].split("_", 1)[-1] for g in fr["graphiques"]}
     retires = set()
     assert not [g for z in pays for g in z["graphiques"] if g.get("absent") and z["cle"] not in ("cn", "tw") and g["id"] not in retires]   # fiches complètes
@@ -805,17 +804,17 @@ def test_note_de_sante_avec_les_indicateurs_de_la_dette():
     zs = {z["cle"]: z for r in p["regions"] for z in r["zones"]}
     def cles(c):
         return {i["cle"] for i in zs[c]["sante"]["indicateurs"]}
-    nouveaux = {"primaire", "interets", "stabilite"}
+    gardes = set(cfg["sante"]["affiches"])
     for c in zs:
         if c != "monde":
-            attendus = nouveaux - ({"stabilite", "primaire", "interets"} if c == "tw" else set())   # Taïwan : ni Banque mondiale ni solde primaire
-            assert attendus <= cles(c), (c, attendus - cles(c))
-    assert sum("taux_court_reel" in cles(c) for c in zs if c != "monde") >= 10
+            assert {"primaire", "stabilite", "dette"} <= cles(c), c
+            assert cles(c) <= gardes, (c, cles(c) - gardes)                         # rien d'autre que les indicateurs choisis
+            assert not {"interets", "taux_court_reel", "multiplicateur", "monnaie", "avance", "croissance", "solde", "bigmac"} & cles(c)
     assert "spread" in cles("fr") and "spread" in cles("it")
     assert "spread" not in cles("de") and "spread" not in cles("us")
     assert "Écart de taux face à l'Allemagne" not in zs["us"]["sante"]["absents"]       # sans objet, pas « absent »
     fr = {i["cle"]: i for i in zs["fr"]["sante"]["indicateurs"]}
-    assert fr["interets"]["valeur"] is not None and fr["interets"]["unite"] == "% PIB"
+    assert fr["dette"]["informatif"] and not fr["energie"]["informatif"]               # dette affichée, autosuffisance comptée
     assert fr["spread"]["unite"] == "pb" and fr["spread"]["niveau"] in ("bien", "moyen", "mauvais")
 
 
@@ -1047,8 +1046,8 @@ def test_solvabilite_et_bourse_en_or():
     zones = {z["cle"]: z for r in p["regions"] for z in r["zones"] if z["cle"] != "monde"}
     for k, z in zones.items():
         ind = {i["cle"]: i for i in z["sante"]["indicateurs"]}
-        assert {"dette_recettes", "multiplicateur"} <= set(ind), k
-        assert 0 < ind["dette_recettes"]["valeur"] < 2000 and ind["multiplicateur"]["valeur"] <= 5
+        assert "dette_recettes" in ind, k
+        assert 0 < ind["dette_recettes"]["valeur"] < 2000
         assert f"{k}_bourse_or" in {g["id"] for g in z["graphiques"]}
 
 
@@ -1223,3 +1222,25 @@ def test_cycles_crypto_sur_un_historique_connu():
     assert H["cycles_mesures"] == 2 and H["jours_halving_sommet"] == [526, 546] and H["jours_sommet_creux"] == [363, 378]
     assert H["prochain_halving"].startswith("2028")                       # 1 050 000e bloc
     assert H["fenetre_sommet"][0] > H["prochain_halving"]
+
+
+def test_dette_detenue_par_l_etranger(monkeypatch):
+    """Banque mondiale, base trimestrielle : dates « 2025Q2 » lues comme le 1er avril 2025 ; part de la dette totale calculée."""
+    from tdb import sources as S
+    js = [{"page": 1}, [{"countryiso3code": "FRA", "date": "2025Q2", "value": 55.0}, {"countryiso3code": "FRA", "date": "2025Q1", "value": 54.0}]]
+    monkeypatch.setattr(S, "_get", lambda url, **k: _Rep(js=js))
+    monkeypatch.setattr(S, "_BM", {})
+    s = S.banque_mondiale("DP.DOD.DECX.CR.GG.Z1", "FRA", groupe="FRA", source_bm=20)
+    assert s.index[-1] == pd.Timestamp("2025-04-01") and s.iloc[-1] == 55.0
+    cfg = donnees.charger_config()
+    src = cfg["series"]["bm_dette_etrangers"]["fr"]["sources"]
+    assert src[0]["source_bm"] == 20 and src[1] == {"type": "dbnomics", "fournisseur": "WB", "jeu": "PSD", "serie": "Q-DP.DOD.DECX.CR.GG.Z1-FRA"}
+    assert cfg["sante"]["indicateurs"]["dette_etrangers"]["informatif"]
+
+
+def test_secours_partout_ou_possible():
+    """Redondance : FMI, BRI et puissance de calcul ont chacun une seconde source."""
+    cfg = donnees.charger_config()
+    assert [s["type"] for s in cfg["series"]["fmi_dette"]["fr"]["sources"]] == ["imf_weo", "imf_weo_dbnomics"]
+    assert [s["type"] for s in cfg["series"]["credit"]["fr"]["sources"]] == ["bis_credit", "bis_credit_dbnomics"]
+    assert [s["type"] for s in cfg["series"]["bitcoin"]["hashrate"]["sources"]] == ["mempool_hashrate", "blockchain_info"]
