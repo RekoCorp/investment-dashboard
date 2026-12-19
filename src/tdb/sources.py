@@ -1053,6 +1053,18 @@ def bgeometrics(metrique: str, debut: str = "2010-01-01", **_) -> pd.Series:
     return s[s.index >= pd.Timestamp(debut)]
 
 
+def hauteur_bitcoin(**_) -> pd.Series:
+    """Nombre de blocs de la chaîne du bitcoin aujourd'hui (Blockchain.com, puis mempool.space en secours)."""
+    for url in ("https://blockchain.info/q/getblockcount", "https://mempool.space/api/blocks/tip/height"):
+        try:
+            h = int(_get(url).text.strip())
+            if h > 800_000:
+                return pd.Series([float(h)], index=[pd.Timestamp.now("UTC").tz_localize(None).normalize()])
+        except (SourceError, ValueError):
+            continue
+    raise SourceError("hauteur de la chaîne du bitcoin indisponible")
+
+
 def blockchain_info(graphique: str, debut: str = "2010-01-01", **_) -> pd.Series:
     """Blockchain.com, graphiques publics (gratuits, sans clé) : ex. hash-rate, mvrv."""
     # « all » donne l'historique (points espacés) ; « 1year » donne l'année récente, jour par jour, jusqu'à la veille
@@ -1084,7 +1096,7 @@ def bis_eer(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
         return _bis_csv("WS_EER", f"M.N.B.{pays}", debut)
 
 
-SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc, "fed_h6": fed_h6, "owid_energie": owid_energie, "fed_ddp": fed_ddp, "bis_credit": bis_credit, "hkma": hkma, "coinmetrics": coinmetrics, "blockchain_info": blockchain_info, "bgeometrics": bgeometrics}
+SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc, "fed_h6": fed_h6, "owid_energie": owid_energie, "fed_ddp": fed_ddp, "bis_credit": bis_credit, "hkma": hkma, "coinmetrics": coinmetrics, "blockchain_info": blockchain_info, "bgeometrics": bgeometrics, "hauteur_bitcoin": hauteur_bitcoin}
 
 
 def libelle(src: dict) -> str:
@@ -1130,6 +1142,7 @@ def libelle(src: dict) -> str:
         "coinmetrics": "Coin Metrics (communautaire)",
         "blockchain_info": "Blockchain.com",
         "bgeometrics": "BGeometrics (offre gratuite)",
+        "hauteur_bitcoin": "Blockchain.com / mempool.space",
         "hkma": "Autorité monétaire de Hong Kong (officiel)",
         "fed_ddp": f"Réserve fédérale, {src.get('rel')} (officiel)",
         "owid_energie": "Energy Institute via Our World in Data" + (" (miroir)" if src.get("url") else ""),

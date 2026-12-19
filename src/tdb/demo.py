@@ -116,6 +116,8 @@ def generer(cfg: dict, fin: pd.Timestamp | None = None, graine: int = 7) -> tupl
                 b = {"jp": 71, "fr": 62, "it": 57, "de": 56, "gb": 57, "us": 54, "ca": 52, "au": 53, "kr": 41, "cn": 44,
                      "in": 47, "br": 44, "mx": 48}.get(cle, 50)
                 s = pd.Series(np.linspace(b - 7, b, len(idx)), index=idx)
+            elif groupe == "bitcoin" and cle == "hauteur":
+                s = pd.Series([980_000.0], index=[fin])
             elif groupe == "bitcoin":
                 idx = pd.date_range("2014-01-01", fin, freq="D")
                 s = {"mvrv": pd.Series(1.6 + 0.8 * np.sin(np.linspace(0, 8, len(idx))), index=idx),

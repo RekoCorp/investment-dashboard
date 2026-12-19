@@ -102,6 +102,12 @@ table.sante td.note{font-weight:600;text-align:right}table.sante tr.lien{cursor:
 .barre-zone{position:relative}
 .jauge .leg{font-size:11px;color:var(--texte3)}
 .groupe-tuiles{margin:14px 4px 6px;font-size:12px;font-weight:500;color:var(--texte2,#666);text-transform:uppercase;letter-spacing:.04em}
+.decision{margin:12px 0}.dq-grille{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative}
+.dq{border-top:4px solid var(--c);background:color-mix(in srgb,var(--c) 9%,transparent);border-radius:6px;padding:10px 12px;font-size:13px}
+.dq.actuel{outline:2px solid var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
+.dq-t{font-weight:600;color:var(--c);margin-bottom:6px}.dq ul{margin:0 0 6px;padding-left:18px}.dq-p{font-size:12px;margin-top:4px}
+.dq-axe-y,.dq-axe-x{grid-column:1/-1;font-size:11px;opacity:.7}.dq-axe-x{text-align:right}
+@media (max-width:640px){.dq-grille{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -174,7 +180,23 @@ function optLigne(g) {
   o.legend.show = false;
   o.grid.top = 14;
   bandes(o, g);
+  reperes(o, g);
   return o;
+}
+function reperes(o, g) {   // repères datés : lignes verticales, fenêtres, sommets et creux
+  g.series.forEach((s, k) => { if (s.points && s.points.length && o.series[k]) o.series[k].markPoint = {symbolSize: 9, label: {show: false},
+    data: s.points.map(p => ({coord: [p.date, p.valeur], name: p.nom, symbol: 'triangle', symbolRotate: p.nom.startsWith('creux') ? 180 : 0,
+      itemStyle: {color: o.series[k].itemStyle.color}}))}; });
+  if (g.lignes_x && g.lignes_x.length) o.series.push({type: 'line', data: [], silent: true, markLine: {silent: true, symbol: 'none',
+    label: {color: C.texte3, fontSize: 9, position: 'insideEndTop', formatter: p => p.name},
+    data: g.lignes_x.map(l => ({xAxis: l.date, name: l.nom, lineStyle: {color: C.texte3, width: 1, type: l.pointille ? [4, 3] : 'solid'}}))}});
+  if (g.zones_x && g.zones_x.length) o.series.push({type: 'line', data: [], silent: true, markArea: {silent: true,
+    itemStyle: {color: 'rgba(128,128,128,.15)'}, label: {color: C.texte2, fontSize: 9, position: 'insideTop'},
+    data: g.zones_x.map(z => [{xAxis: z.debut, name: z.nom}, {xAxis: z.fin}])}});
+  if ((g.zones_x && g.zones_x.length) || (g.lignes_x && g.lignes_x.length)) {
+    const fin = [...(g.zones_x || []).map(z => z.fin), ...(g.lignes_x || []).map(l => l.date)].sort().pop();
+    o.xAxis.max = fin;
+  }
 }
 function bandes(o, g) {
   if (!g.bandes || !g.bandes.length) return;
@@ -277,10 +299,31 @@ function semaine() {
   return el('div', {class: 'semaine'}, bloc('Changements de cadran sur le dernier mois', reg) + bloc('Plus fortes variations sur 7 jours', vars) +
     bloc('Plus fortes variations sur 1 mois', mois));
 }
+function carteDecision() {
+  const X = D.decision, M = X.monde;
+  const ordre = ['Récession inflationniste', 'Boom inflationniste', 'Récession déflationniste', 'Boom déflationniste'];   // disposition des cadrans
+  const c = el('div', {class: 'carte decision'});
+  const tete = M ? `Le monde est en <b class="r${REGIME_IDX(M.regime)}t">${esc(M.regime)}</b> depuis ${M.mois} mois (${esc(M.depuis)})` : 'Cadran mondial indisponible';
+  const cases = ordre.map(nom => {
+    const q = X.cadrans.find(x => x.nom === nom) || {actifs: [], pays: []}, i = REGIME_IDX(nom), actuel = M && M.regime === nom;
+    const poches = X.poches.filter(p => (p.cadrans || []).includes(nom));
+    return `<div class="dq${actuel ? ' actuel' : ''}" style="--c:${C.regimes[i]}"><div class="dq-t">${esc(nom)}${actuel ? ' · le monde aujourd\'hui' : ''}</div>
+      <ul>${q.actifs.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
+      <div class="dq-p"><b>Pays aujourd'hui :</b> ${q.pays.length ? q.pays.map(esc).join(', ') : '—'}</div>
+      ${poches.length ? `<div class="dq-p"><b>Tes poches :</b> ${poches.map(p => esc(p.nom)).join(', ')}</div>` : ''}</div>`;
+  }).join('');
+  const lignes = X.poches.map(p => `<div class="ligne"><span>${esc(p.nom)}</span><span>${p.cadran_actuel ? `cadran ${p.reference === 'zone' ? 'de sa zone' : 'mondial'} : ${esc(p.cadran_actuel)} · ` : ''}<b class="${p.favorisee ? 'hausse' : p.favorisee === false ? 'baisse' : ''}">${p.favorisee ? 'favorisée' : p.favorisee === false ? 'hors de ses cadrans' : '–'}</b></span></div>`).join('');
+  c.innerHTML = `<div class="entete"><h3>Décision : le cadran d'aujourd'hui et ce qu'il favorise</h3></div><p class="msg" style="margin:0 0 10px">${tete}</p>
+    <div class="dq-grille"><div class="dq-axe-y">Prix ↑</div>${cases}<div class="dq-axe-x">Activité économique →</div></div>
+    <div class="bloc" style="margin-top:12px"><h4>Tes poches face au cadran actuel</h4>${lignes}</div>
+    <div class="pied"><span class="point p-vert"></span>Cadrans mesurés sur les prix de marché (moyennes sur 1 an et sur 7 ans) · ce que chaque cadran favorise : régularités de long terme, pas une prévision · modifiable dans config/reglages.yaml et config/portefeuille.yaml</div>`;
+  return c;
+}
 function vue() {
   const s = section('vue', 'Vue d\'ensemble');
   s.appendChild(el('h3', {style: 'margin:0 4px 8px'}, 'Ce qui a changé'));
   s.appendChild(semaine());
+  if (D.decision) s.appendChild(carteDecision());
   let t = null, grp = null;
   D.tuiles.forEach(x => {
     if (!t || x.groupe !== grp) {     // une rangée par économie
@@ -362,13 +405,13 @@ function carteMonde() {
   const c = el('div', {class: 'carte'});
   c.innerHTML = `<div class="entete"><h3>Le régime actuel, sur la carte</h3></div>${legendeRegimes()}`;
   const div = el('div', {class: 'zone-graph monde'}); c.appendChild(div);
-  c.appendChild(el('div', {class: 'pied'}, '<span class="point p-vert"></span>Couleur = cadran de la boussole · gris clair = zone suivie sans boussole · un point par mois, recalculé à chaque relevé'));
+  c.appendChild(el('div', {class: 'pied'}, '<span class="point p-vert"></span>Couleur = cadran de la boussole · gris foncé = pays suivi, cadran indisponible (raison au survol) · un point par mois, recalculé à chaque relevé'));
   planifier(div, () => {
     const data = [];
-    D.carte.forEach(z => z.pays.forEach(p => data.push({name: p, value: z.regime ? REGIME_IDX(z.regime) : 4, zone: z.nom, regime: z.regime})));
+    D.carte.forEach(z => z.pays.forEach(p => data.push({name: p, value: z.regime ? REGIME_IDX(z.regime) : 4, zone: z.nom, regime: z.regime, pourquoi: z.pourquoi})));
     return {animation: false, tooltip: {trigger: 'item', confine: true, backgroundColor: C.carte, borderColor: C.axe, textStyle: {color: C.texte, fontSize: 12},
-        formatter: p => p.data ? `${esc(p.data.zone)} : ${esc(p.data.regime || 'suivie sans boussole')}` : esc(p.name)},
-      visualMap: {show: false, type: 'piecewise', pieces: [0, 1, 2, 3, 4].map(i => ({value: i, color: i < 4 ? C.regimes[i] : C.axe}))},
+        formatter: p => p.data ? `${esc(p.data.zone)} : ${esc(p.data.regime || ('cadran indisponible' + (p.data.pourquoi ? ' (' + p.data.pourquoi + ')' : '')))}` : esc(p.name)},
+      visualMap: {show: false, type: 'piecewise', pieces: [0, 1, 2, 3, 4].map(i => ({value: i, color: i < 4 ? C.regimes[i] : '#8a8f98'}))},
       series: [{type: 'map', map: 'monde', roam: true, data, zoom: 1.15, center: [60, 20], itemStyle: {areaColor: C.grille, borderColor: C.carte, borderWidth: .5},
         emphasis: {label: {show: false}, itemStyle: {areaColor: null, borderColor: C.texte, borderWidth: 1}}, select: {disabled: true}}]};
   });
@@ -576,9 +619,10 @@ function themesSection() {
   if (!T || !T.tableau) return;
   const s = section('themes', 'Secteurs d\'hypercroissance');
   const pc = v => v == null ? '–' : (v > 0 ? '+' : '') + NF(v, 1) + ' %';
-  s.appendChild(el('div', {class: 'carte defile'}, `<table><tr><th></th><th style="text-align:right">1 an</th><th style="text-align:right">3 ans, par an</th><th style="text-align:right">Volatilité</th><th style="text-align:right">Sous le plus haut</th><th style="text-align:right">Corrélation avec ton portefeuille</th></tr>
-    ${T.tableau.map(l => `<tr><td>${esc(l.nom)}</td><td class="n ${l.a1 >= 0 ? 'hausse' : 'baisse'}">${pc(l.a1)}</td><td class="n">${pc(l.a3)}</td><td class="n">${NF(l.vol, 0)} %</td><td class="n">${NF(l.recul, 0)} %</td><td class="n">${l.correlation == null ? '–' : NF(l.correlation, 2)}</td></tr>`).join('')}</table>
-    <div class="pied">ETF américains utilisés comme thermomètres des secteurs · en euros · corrélation sur 52 semaines : proche de 0 = diversifie ton portefeuille · cours publiés chaque jour ouvré</div>`));
+  const cl = v => v == null ? '' : v >= 0 ? 'hausse' : 'baisse';
+  s.appendChild(el('div', {class: 'carte defile'}, `<table><tr><th></th><th style="text-align:right">1 semaine</th><th style="text-align:right">1 mois</th><th style="text-align:right">1 an</th><th style="text-align:right">3 ans, par an</th><th style="text-align:right">Volatilité</th><th style="text-align:right">Corrélation avec ton portefeuille</th></tr>
+    ${T.tableau.map(l => `<tr><td>${esc(l.nom)}</td><td class="n ${cl(l.s1)}">${pc(l.s1)}</td><td class="n ${cl(l.m1)}">${pc(l.m1)}</td><td class="n ${cl(l.a1)}">${pc(l.a1)}</td><td class="n">${pc(l.a3)}</td><td class="n">${NF(l.vol, 0)} %</td><td class="n">${l.correlation == null ? '–' : NF(l.correlation, 2)}</td></tr>`).join('')}</table>
+    <div class="pied">ETF américains utilisés comme thermomètres des secteurs, et le cuivre · en euros · corrélation sur 52 semaines : proche de 0 = diversifie ton portefeuille · cours publiés chaque jour ouvré</div>`));
   const g = el('div', {class: 'grille'}); g.style.marginTop = '12px';
   T.graphiques.forEach(x => g.appendChild(x.type === 'barres' ? carteBarres(x) : carteGraph(x))); s.appendChild(g);
 }

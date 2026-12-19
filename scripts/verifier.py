@@ -39,7 +39,7 @@ BORNES = {"bourses": (1e-3, 1e7), "changes": (1e-4, 1e6), "taux10": (-1.5, 30), 
           "taux3m": (-1.5, 40), "avance": (50, 130), "bigmac": (-90, 150),
           "fmi_croissance": (-25, 25), "fmi_chomage": (0, 40), "fmi_dette": (0, 300), "fmi_solde": (-30, 20),
           "fmi_courant": (-30, 40), "fmi_inflation": (-10, 100), "fmi_primaire": (-30, 20), "bm_stabilite": (-3, 3), "bm_dependance": (10, 150), "energie": (0, 1000), "fmi_depenses": (5, 80), "fmi_recettes": (5, 80), "fmi_population": (1e5, 2e9), "credit": (-80, 80), "hongkong": (1e4, 1e8), "styles": (0.1, 1e5),  "crypto": (1e-3, 1e7), "themes": (0.01, 1e5)}
-PAR_CLE = {("bitcoin", "mvrv"): (0.1, 20), ("bitcoin", "hashrate"): (0, 1e11),
+PAR_CLE = {("bitcoin", "mvrv"): (0.1, 20), ("bitcoin", "hashrate"): (0, 1e11), ("bitcoin", "hauteur"): (8e5, 3e6),
            ("cycle_us", "m2"): (3000, 60000), ("cycle_us", "pib_nominal"): (5000, 1e5),
            ("zone_euro", "m3"): (-15, 30), ("matieres", "or_usd"): (250, 10000), ("matieres", "brent_usd"): (10, 250),
            ("matieres", "cuivre_usd"): (0.5, 20)}
@@ -273,6 +273,17 @@ def releve_complet(affich: dict, p: dict) -> None:
         trous = [str(m) for m in pd.period_range(mois.min(), mois.max(), freq="M") if m not in set(mois)] if len(mois) else []
         print(f"FRISE | {f['nom']} | du {mois.min() if len(mois) else '–'} au {mois.max() if len(mois) else '–'} | "
               f"{len(mois)} mois | trous : {len(trous)} {trous[:6]}")
+    cyc = next((g.get("cycles") for g in (p.get("crypto") or {}).get("graphiques", []) if g["id"] == "cr_cycles"), None)
+    if cyc:
+        for k, evs in cyc["evenements"].items():
+            for e in evs:
+                print(f"CYCLE | {k} | halving {e['halving']} | sommet {e['sommet']} ({e['v_sommet']:.4g}) | "
+                      f"creux {e.get('creux', '–')} ({e.get('baisse', float('nan')):.0f} %)")
+        print(f"CYCLE | hypothèse | {cyc['hypothese']}")
+    for t in p.get("decision", {}).get("cadrans", []):
+        print(f"DÉCISION | {t['nom']} | pays : {', '.join(t['pays']) or '–'}")
+    for po in p.get("decision", {}).get("poches", []):
+        print(f"DÉCISION | poche {po['nom']} | cadran {po['reference']} : {po['cadran_actuel']} | favorisée : {po['favorisee']}")
     P = p.get("portefeuille") or {}
     for l in P.get("tableau", []):
         print(f"PORTEFEUILLE | {l.get('nom')} | perf {l.get('perf'):.2f} % | par an {l.get('par_an'):.2f} % | perte max {l.get('perte_max'):.2f} %")

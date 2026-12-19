@@ -209,3 +209,17 @@ Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 20
   - bitcoin : planchers de long terme (moyenne sur 200 semaines, prix réalisé), MVRV, puissance de calcul.
 - **Carte** : la Russie et les Fidji ne tracent plus de trait à travers le monde (contours raccordés au-delà de 180°).
 - **Documentation** : README réécrit, avec deux façons d'utiliser le projet (GitHub et cron-job.org, ou serveur systemd et Caddy, dans `deploiement/serveur`).
+
+## 17. Décision, cycles et nettoyage (19/12/2026, après-midi)
+
+- **Vue d'ensemble** :
+  - carte « Décision » : les quatre cadrans, ce que chacun favorise historiquement, les pays qui s'y trouvent aujourd'hui, et chaque poche face au cadran de sa zone ;
+  - tuile « Euro en roupies ».
+- **Carte du monde** : un pays suivi sans cadran (le Brésil) apparaît en gris foncé, avec la raison au survol.
+- **Taïwan retiré** : aucune source gratuite et fiable pour son taux à 10 ans, son inflation mensuelle ou son taux court.
+- **Crypto** : graphique des cycles de 4 ans.
+  - Faits : halvings, sommets et creux détectés dans les cours du bitcoin, de l'ethereum et de solana.
+  - Hypothèse (si le cycle se répète) : fenêtres du prochain creux et du prochain sommet, bornées par les durées des cycles complets du bitcoin. Prochain halving estimé à partir de la hauteur de la chaîne.
+  - Aucun prix n'est projeté.
+- **Hypercroissance** : évolutions sur 1 semaine, 1 mois et 1 an, cuivre compris.
+- **Garde-fou** : un test refuse toute fonction ou constante utilisée par la page sans être définie.

@@ -268,11 +268,11 @@ def test_toutes_les_zones_et_le_monde_ont_une_boussole():
     p = calculs.construire(cfg, controles.affichables(d, ev), ev, True, "test")
     noms = {z["nom"] for z in p["boussole"]["zones"]}
     zones = [z for r in cfg["zones"]["regions"] for z in r["zones"]]
-    assert len(zones) == 16                                                 # + Espagne, Suisse, Taïwan (19/12)
+    assert len(zones) == 15                                                 # + Espagne, Suisse (19/12)
     attendus = {z["nom"] for z in zones if z["boussole"] == "oui"} | {"Monde"}
-    assert len(attendus) == 16                                              # Taïwan : sans boussole
+    assert len(attendus) == 16
     assert attendus <= noms
-    assert [a["nom"] for a in p["boussole"]["absentes"]] == ["Taïwan"]                  # seul Taïwan, faute de taux à 10 ans
+    assert not p["boussole"]["absentes"]
 
 
 class _Rep:
@@ -337,7 +337,7 @@ def test_bilan_sante_note_et_securite():
     d = donnees.prolonger_escaliers(d, etats)
     ev = controles.evaluer(etats, d, cfg["reglages"])
     p = calculs.construire(cfg, controles.affichables(d, ev), ev, True, "test")
-    assert "dette_france" not in p and len(p["sante"]["lignes"]) == 16
+    assert "dette_france" not in p and len(p["sante"]["lignes"]) == 15
     fr = next(z for r in p["regions"] for z in r["zones"] if z["cle"] == "fr")["sante"]
     pts = {"bien": 2, "moyen": 1, "mauvais": 0}
     comptes = [i for i in fr["indicateurs"] if not i["informatif"]]                      # le Big Mac informe, ne note pas
@@ -380,8 +380,7 @@ def test_disposition_identique_pour_tous_les_pays():
     assert not {"bourse", "change", "bigmac", "permanent", "avance"} & {g["id"].split("_", 1)[-1] for g in fr["graphiques"]}
     retires = set()
     assert not [g for z in pays for g in z["graphiques"] if g.get("absent") and z["cle"] not in ("cn", "tw") and g["id"] not in retires]   # fiches complètes
-    tw = next(z for z in pays if z["cle"] == "tw")
-    assert [g["id"] for g in tw["graphiques"] if g.get("absent")] == ["tw_rinfl"]          # Taïwan : pas de taux à 10 ans gratuit
+    assert "tw" not in {z["cle"] for z in pays}                                            # Taïwan retiré : ni taux à 10 ans ni inflation
 
 
 def test_source_en_retard_cede_la_place(monkeypatch):
@@ -680,7 +679,8 @@ def test_indonesie_et_immobilier_supprimes_partout():
     assert all("id" not in grp for grp in cfg["series"].values() if isinstance(grp, dict))
     assert "id" not in cfg["zones"]["monde"]["poids_actions"] and "id" not in cfg["zones"]["monde"]["poids_obligations"]
     import json
-    texte = json.dumps(p, ensure_ascii=False)
+    sans_decision = {k: v for k, v in p.items() if k != "decision"}     # la carte « Décision » cite l'immobilier comme actif, pas comme indicateur
+    texte = json.dumps(sans_decision, ensure_ascii=False)
     assert "mmobilier" not in texte and "Indonésie" not in texte
 
 
@@ -1096,17 +1096,15 @@ def test_carte_sans_trait_a_travers_le_monde():
                 assert max(lons) - min(lons) < 300, f["properties"]["name"]     # Russie, Fidji : pas de saut de -180 à 180
 
 
-def test_espagne_suisse_taiwan():
+def test_espagne_suisse_sans_taiwan():
     cfg, ev, p = _payload_demo()
     zones = {z["cle"]: z for r in p["regions"] for z in r["zones"]}
-    assert {"es", "ch", "tw"} <= set(zones)
+    assert {"es", "ch"} <= set(zones) and "tw" not in zones
     europe = next(r for r in p["regions"] if r["nom"] == "Europe")
     assert {"es", "ch"} <= {z["cle"] for z in europe["zones"]}
-    asie = next(r for r in p["regions"] if r["nom"] == "Asie-Pacifique")
-    assert "tw" in {z["cle"] for z in asie["zones"]}
-    assert "bm_stabilite" in cfg["series"] and "tw" not in cfg["series"]["bm_stabilite"]    # pas de série vouée à l'échec
-    assert "tw" not in cfg["series"]["credit"]
-
+    assert all("tw" not in g for g in cfg["series"].values() if isinstance(g, dict))
+    br = next(c for c in p["carte"] if c["cle"] == "br")
+    assert "pourquoi" in br                                                   # le Brésil est sur la carte, avec sa raison
 
 def test_crypto_long_terme():
     cfg, ev, p = _payload_demo()
@@ -1184,3 +1182,44 @@ def test_page_tout_ce_qui_est_appele_est_defini():
     assert not appels - defs - natifs, sorted(appels - defs - natifs)
     autorises = {"D", "MONDE", "JSON", "URL", "NaN", "FR"}          # FR : locale « fr-FR »
     assert not consts - defs - autorises, sorted(consts - defs - autorises)
+
+
+def test_carte_decision():
+    cfg, ev, p = _payload_demo()
+    X = p["decision"]
+    assert [c["nom"] for c in X["cadrans"]] == calculs.REGIMES and all(c["actifs"] for c in X["cadrans"])
+    assert X["monde"]["regime"] in calculs.REGIMES and X["monde"]["mois"] >= 1
+    assert sum(len(c["pays"]) for c in X["cadrans"]) == len([z for r in p["regions"] for z in r["zones"] if z["cle"] != "monde" and z.get("regime")])
+    assert len(X["poches"]) == 4 and all(po["cadrans"] for po in X["poches"])
+    assert "Euro en roupies" in [t["titre"] for t in p["tuiles"]]
+
+
+def test_hypercroissance_suivie_chaque_semaine():
+    cfg, ev, p = _payload_demo()
+    tab = p["themes"]["tableau"]
+    assert "Cuivre" in [l["nom"] for l in tab]
+    assert all({"s1", "m1", "a1"} <= set(l) for l in tab)
+
+
+def test_cycles_crypto_sur_un_historique_connu():
+    """Cycles du bitcoin reconstitués à grands traits : sommets fin 2017 et fin 2021, creux un an plus tard."""
+    import numpy as np
+    from tdb import calculs
+    j = pd.date_range("2014-09-17", "2026-12-18", freq="D")
+    pts_ = {"2014-09-17": 450, "2015-01-14": 180, "2016-07-09": 650, "2017-12-17": 19500, "2018-12-15": 3200,
+            "2020-05-11": 8600, "2021-11-08": 67500, "2022-11-21": 15800, "2024-04-20": 64000, "2025-10-06": 124700,
+            "2026-12-18": 45000}
+    x = pd.Series({pd.Timestamp(k): float(v) for k, v in pts_.items()}).reindex(j).interpolate("time")
+    x = np.exp(np.log(x).interpolate())
+    class Ctx:
+        cfg = {"reglages": {"halvings_bitcoin": ["2012-11-28", "2016-07-09", "2020-05-11", "2024-04-20"]}}
+        def s(self, g, k):
+            return pd.Series([980_000.0], index=[pd.Timestamp("2026-12-18")]) if (g, k) == ("bitcoin", "hauteur") else None
+    c = calculs.cycles_crypto(Ctx(), {"btc": x})
+    ev = c["evenements"]["btc"]
+    assert [e["sommet"] for e in ev] == ["2017-12-17", "2021-11-08", "2025-10-06"]
+    assert [e.get("creux") for e in ev[:2]] == ["2018-12-15", "2022-11-21"]
+    H = c["hypothese"]
+    assert H["cycles_mesures"] == 2 and H["jours_halving_sommet"] == [526, 546] and H["jours_sommet_creux"] == [363, 378]
+    assert H["prochain_halving"].startswith("2028")                       # 1 050 000e bloc
+    assert H["fenetre_sommet"][0] > H["prochain_halving"]

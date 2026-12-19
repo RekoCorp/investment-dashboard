@@ -56,7 +56,6 @@ changes:
   cny: {nom: Yuan, frequence: D, recoupement: oui, sources: [{type: ecb, devise: CNY}, {type: fred_cross, id: DEXCHUS}]}
   krw: {nom: Won, frequence: D, recoupement: oui, sources: [{type: ecb, devise: KRW}, {type: fred_cross, id: DEXKOUS}]}
   chf: {nom: Franc suisse, frequence: D, recoupement: oui, sources: [{type: ecb, devise: CHF}, {type: fred_cross, id: DEXSZUS}]}
-  twd: {nom: Dollar de Taïwan, frequence: D, approximation: "la BCE ne publie pas de cours de référence pour le dollar de Taïwan : cours de marché", sources: [{type: yahoo, ticker: "EURTWD=X"}, {type: fred_cross, id: DEXTAUS}]}
   aud: {nom: Dollar australien, frequence: D, recoupement: oui, sources: [{type: ecb, devise: AUD}, {type: fred_cross, id: DEXUSAL, invert: true}]}
   inr: {nom: Roupie, frequence: D, recoupement: oui, sources: [{type: ecb, devise: INR}, {type: fred_cross, id: DEXINUS}]}
   gbp: {nom: Livre sterling, frequence: D, sources: [{type: ecb, devise: GBP}, {type: fred_cross, id: DEXUSUK, invert: true}]}
@@ -70,7 +69,6 @@ bourses:
   jp: {nom: Nikkei 225, frequence: D, recoupement: oui, sources: [{type: yahoo, ticker: ^N225}, {type: cnbc, symbole: ".N225"}, {type: fred, id: NIKKEI225}, {type: stooq, symbole: "^nkx"}]}
   cn: {nom: Shanghai Composite, frequence: D, sources: [{type: yahoo, ticker: 000001.SS}, {type: cnbc, symbole: ".SSEC"}]}   # Yahoo ne fournit plus l'historique du CSI 300
   kr: {nom: KOSPI, frequence: D, sources: [{type: yahoo, ticker: ^KS11}, {type: cnbc, symbole: ".KS11"}, {type: stooq, symbole: "^kospi"}]}
-  tw: {nom: TAIEX, frequence: D, sources: [{type: yahoo, ticker: "^TWII"}, {type: cnbc, symbole: ".TWII"}]}
   au: {nom: ASX 200, frequence: D, sources: [{type: yahoo, ticker: ^AXJO}, {type: cnbc, symbole: ".AXJO"}]}
   in: {nom: Nifty 50, frequence: D, sources: [{type: yahoo, ticker: ^NSEI}, {type: cnbc, symbole: ".NSEI"}]}
   us: {nom: S&P 500, frequence: D, recoupement: oui, sources: [{type: yahoo, ticker: ^GSPC}, {type: cnbc, symbole: ".SPX"}, {type: fred, id: SP500}, {type: stooq, symbole: "^spx"}]}
@@ -162,7 +160,6 @@ bigmac:
   jp: {nom: Big Mac Japon, frequence: S, sources: [{type: bigmac, iso: JPN}]}
   cn: {nom: Big Mac Chine, frequence: S, sources: [{type: bigmac, iso: CHN}]}
   kr: {nom: Big Mac Corée, frequence: S, sources: [{type: bigmac, iso: KOR}]}
-  tw: {nom: Big Mac Taïwan, frequence: S, sources: [{type: bigmac, iso: TWN}]}
   ch: {nom: Big Mac Suisse, frequence: S, sources: [{type: bigmac, iso: CHE}]}
   au: {nom: Big Mac Australie, frequence: S, sources: [{type: bigmac, iso: AUS}]}
   in: {nom: Big Mac Inde, frequence: S, sources: [{type: bigmac, iso: IND}]}
@@ -192,6 +189,7 @@ crypto:
 bitcoin:
   # MVRV = cours ÷ prix réalisé : le prix réalisé (coût moyen de tous les bitcoins) s'en déduit exactement
   mvrv: {nom: "Bitcoin : MVRV (valeur de marché ÷ valeur réalisée)", unite: "", frequence: D, publication: "chaque jour (données de la chaîne)", prolonger_memoire_depuis: "2009-01-01", sources: [{type: bgeometrics, metrique: mvrv}]}
+  hauteur: {nom: "Bitcoin : nombre de blocs (pour dater le prochain halving)", unite: "blocs", frequence: D, publication: "en continu (un bloc toutes les 10 minutes environ)", sources: [{type: hauteur_bitcoin}]}
   hashrate: {nom: "Bitcoin : puissance de calcul du réseau", unite: "TH/s", frequence: D, fraicheur_jours: 14, masquer_jours: 35, publication: "irrégulière, souvent avec 1 à 2 semaines de retard (Blockchain.com)", sources: [{type: blockchain_info, graphique: hash-rate}]}
 
 # Les 8 secteurs d'hypercroissance : un ETF américain représentatif par secteur, utilisé comme thermomètre
