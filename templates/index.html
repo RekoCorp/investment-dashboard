@@ -345,10 +345,12 @@ function carteClassements() {
     <th style="text-align:right" title="Pouvoir d'achat en or : variation par an sur 10 ans">En or, 10 ans</th><th style="text-align:right">Inflation</th>
     <th style="text-align:right" title="Taux à 10 ans moins inflation">Taux réel</th><th style="text-align:right">Balance courante</th>
     <th style="text-align:right" title="Indice Big Mac : négatif = monnaie sous-évaluée (information, ne compte pas)">Big Mac</th></tr>
-    ${Mo.map((m, k) => `<tr title="${esc(m.pays.join(', '))}"><td class="rang">${m.score == null ? '' : k + 1}</td><td>${esc(m.nom)}</td>
-      <td class="n ${m.or10 == null ? '' : m.or10 >= 0 ? 'hausse' : 'baisse'}">${pc(m.or10)} %/an</td><td class="n">${pc(m.inflation, 1, false)} %</td>
-      <td class="n">${pc(m.taux_reel)} pt</td><td class="n">${pc(m.courant)} %</td><td class="n">${m.bigmac == null ? '–' : pc(m.bigmac, 0) + ' %'}</td></tr>`).join('')}</table>
-    <div class="pied">Rang = moyenne des rangs sur 4 critères (or sur 10 ans, inflation, taux réel, balance courante en % du PIB) · euro : moyenne Allemagne, France, Italie, Espagne · recalculé à chaque relevé</div></div>`;
+    ${Mo.map((m, k) => { const I = m.info || {};
+      const pas = c => I[c] ? ` <span class="point p-${I[c].statut}" title="${esc(STATUT_TXT[I[c].statut] + ' · ' + I[c].periode + (I[c].rythme ? ' · publiée ' + I[c].rythme : '') + ' · ' + (I[c].sources || []).join(', '))}"></span>` : '';
+      return `<tr><td class="rang">${m.score == null ? '' : k + 1}</td><td title="${esc(m.pays.join(', '))}">${esc(m.nom)}</td>
+      <td class="n ${m.or10 == null ? '' : m.or10 >= 0 ? 'hausse' : 'baisse'}">${pc(m.or10)} %/an${pas('or10')}</td><td class="n">${pc(m.inflation, 1, false)} %${pas('inflation')}</td>
+      <td class="n">${pc(m.taux_reel)} pt${pas('taux_reel')}</td><td class="n">${pc(m.courant)} %${pas('courant')}</td><td class="n">${m.bigmac == null ? '–' : pc(m.bigmac, 0) + ' %'}${pas('bigmac')}</td></tr>`; }).join('')}</table>
+    <div class="pied">Rang = moyenne des rangs sur 4 critères (or sur 10 ans, inflation, taux réel, balance courante en % du PIB) · euro : moyenne Allemagne, France, Italie, Espagne · recalculé à chaque relevé · pastille : vert = fiable, orange = à vérifier (période et source au survol)</div></div>`;
   c.innerHTML = `<div class="entete"><h3>Classements : pays les mieux gérés et monnaies les plus robustes</h3></div><div class="classements">${tg}${tm}</div>`;
   c.querySelectorAll('a[data-pays]').forEach(a => a.onclick = e => { e.preventDefault(); ouvrirPays(a.dataset.pays); });
   return c;

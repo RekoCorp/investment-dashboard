@@ -728,24 +728,38 @@ def monnaies(ctx: Contexte, zones: list, sante: dict) -> dict:
         par_dev.setdefault(z["devise"], []).append(z)
     lignes = []
     for dev, zs in par_dev.items():
+        info = {}      # pour chaque critère : fiabilité (pastille), période et sources des chiffres utilisés
+
         def moy(cle_ind):
-            vs = []
+            vs, st, per, src, ry = [], [], [], set(), []
             for z in zs:
                 i = next((x for x in (sante.get(z["cle"]) or {}).get("indicateurs", []) if x["cle"] == cle_ind), None)
                 if i and i.get("valeur") is not None:
-                    vs.append(float(i["valeur"]))
+                    vs.append(float(i["valeur"])); st.append(i.get("statut", "vert")); per.append(i.get("periode", ""))
+                    src |= set(i.get("sources") or []); ry.append(i.get("rythme") or "")
+            if vs:
+                info[cle_ind] = {"statut": max(st, key=lambda x: ORDRE_STATUT[x]), "periode": " · ".join(dict.fromkeys(per)),
+                                 "sources": sorted(src), "rythme": " / ".join(x for x in dict.fromkeys(ry) if x)}
             return sum(vs) / len(vs) if vs else None
         l = {"devise": dev, "nom": NOMS_DEVISES.get(dev, dev.upper()), "pays": [z["nom"] for z in zs],
-             "inflation": moy("inflation"), "taux_reel": moy("taux_reel"), "courant": moy("courant"), "or10": None, "bigmac": None}
+             "inflation": moy("inflation"), "taux_reel": moy("taux_reel"), "courant": moy("courant"), "or10": None, "bigmac": None,
+             "info": info}
         lpu = ctx.local_par_usd(dev)
         if oor is not None and lpu is not None:
             o = (mensuel(oor) * mensuel(lpu).reindex(mensuel(oor).index, method="ffill")).dropna()   # once d'or en monnaie locale
             if len(o) and o.index[0] <= o.index[-1] - pd.DateOffset(years=10):
                 debut = o[o.index <= o.index[-1] - pd.DateOffset(years=10)].iloc[-1]
                 l["or10"] = round(float(((debut / o.iloc[-1]) ** (1 / 10) - 1) * 100), 1)   # % par an, en or
+                m = ctx.meta([("matieres", "or_usd"), ("changes", "usd")] + ([("changes", dev)] if dev not in ("usd", "eur") else []))
+                info["or10"] = {"statut": m["statut"], "periode": f"{o.index[-1] - pd.DateOffset(years=10):%m/%Y} → {o.index[-1]:%m/%Y}"
+                                + (f" (dernier cours au {pd.Timestamp(m['date']):%d/%m/%Y})" if m.get("date") else ""), "sources": m["sources"],
+                                "rythme": m.get("rythme", "")}
         bm = ctx.s("bigmac", zs[0]["cle"])
         if bm is not None and len(bm.dropna()):
             l["bigmac"] = round(float(bm.dropna().iloc[-1]), 0)
+            m = ctx.meta([("bigmac", zs[0]["cle"])])
+            info["bigmac"] = {"statut": m["statut"], "periode": f"{bm.dropna().index[-1]:%m/%Y}", "sources": m["sources"],
+                              "rythme": m.get("rythme", "")}
         lignes.append(l)
     criteres = [("or10", True), ("inflation", False), ("taux_reel", True), ("courant", True)]
     for cle, haut in criteres:

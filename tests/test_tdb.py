@@ -1203,6 +1203,10 @@ def test_classements_pays_et_monnaies():
     assert notes == sorted(notes) and len(notes) >= 8
     assert all(m["or10"] is None or -30 < m["or10"] < 30 for m in M)
     assert all(g["taux10"] is not None and -2 < g["taux10"] < 30 and g["taux10_date"] for g in G)   # taux d'État à 10 ans du jour
+    for m in M:              # chaque chiffre porte sa pastille, sa période et ses sources
+        for c in ("or10", "inflation", "taux_reel", "courant", "bigmac"):
+            if m[c] is not None:
+                assert m["info"][c]["statut"] in ("vert", "orange") and m["info"][c]["periode"] and m["info"][c]["sources"], (m["devise"], c)
     eur = next(m for m in M if m["devise"] == "eur")
     assert eur["pays"] == ["Allemagne", "France", "Italie", "Espagne"]
 
