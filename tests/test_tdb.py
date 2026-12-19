@@ -1233,9 +1233,7 @@ def test_dette_detenue_par_l_etranger(monkeypatch):
     s = S.banque_mondiale("DP.DOD.DECX.CR.GG.Z1", "FRA", groupe="FRA", source_bm=20)
     assert s.index[-1] == pd.Timestamp("2025-04-01") and s.iloc[-1] == 55.0
     cfg = donnees.charger_config()
-    src = cfg["series"]["bm_dette_etrangers"]["fr"]["sources"]
-    assert src[0]["source_bm"] == 20 and src[1] == {"type": "dbnomics", "fournisseur": "WB", "jeu": "PSD", "serie": "Q-DP.DOD.DECX.CR.GG.Z1-FRA"}
-    assert cfg["sante"]["indicateurs"]["dette_etrangers"]["informatif"]
+    assert "bm_dette_etrangers" not in cfg["series"]       # retirée le 19/12/2026 : API en panne (502), copie DBnomics arrêtée en 2024
 
 
 def test_secours_partout_ou_possible():

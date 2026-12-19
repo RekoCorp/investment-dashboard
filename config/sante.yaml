@@ -33,18 +33,16 @@ fmi:
 banque_mondiale:
   stabilite: PV.EST
   dependance: SP.POP.DPND      # dépendants (moins de 15 ans et 65 ans ou plus) pour 100 personnes de 15 à 64 ans
-  # dette publique trimestrielle (base 20 de la Banque mondiale, « Quarterly Public Sector Debt »), % du PIB
-  dette_etrangers: {code: DP.DOD.DECX.CR.GG.Z1, source: 20, frequence: Q, nom: "Dette publique détenue par l'étranger",
-                    publication: "chaque trimestre, environ 6 mois après sa fin (Banque mondiale, statistiques trimestrielles de la dette publique)",
-                    fraicheur_jours: 400, masquer_jours: 760}
-  dette_totale: {code: DP.DOD.DECT.CR.GG.Z1, source: 20, frequence: Q, nom: "Dette publique totale",
-                 publication: "chaque trimestre, environ 6 mois après sa fin (Banque mondiale, statistiques trimestrielles de la dette publique)",
-                 fraicheur_jours: 400, masquer_jours: 760}
+  # Dette publique détenue par l'étranger : essayée le 19/12/2026 (Banque mondiale, base trimestrielle 20,
+  # DP.DOD.DECX.CR.GG.Z1). L'API répond HTTP 502 et la copie DBnomics s'arrête début 2024 : retirée, faute de donnée récente.
+  # Pour la remettre : décommenter, puis ajouter dette_etrangers à « affiches ».
+  # dette_etrangers: {code: DP.DOD.DECX.CR.GG.Z1, source: 20, frequence: Q, nom: "Dette publique détenue par l'étranger"}
+  # dette_totale: {code: DP.DOD.DECT.CR.GG.Z1, source: 20, frequence: Q, nom: "Dette publique totale"}
 
 # Indicateurs affichés dans le bilan (choix de l'investisseur, décembre 2026). Les autres sont encore relevés, mais écartés.
 # Ceux marqués « informatif » sont affichés sans compter dans la note.
 affiches: [croissance_actif, chomage, inflation, taux_reel, r_g, dette_recettes, primaire, depenses, courant, energie,
-           credit, dependance, stabilite, antifragilite, spread, dette, dette_etrangers, regime]
+           credit, dependance, stabilite, antifragilite, spread, dette, regime]
 
 indicateurs:
   croissance:
