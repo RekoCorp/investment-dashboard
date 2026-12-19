@@ -1027,6 +1027,32 @@ def coinmetrics(metrique: str, actif: str = "btc", diviser_par: str = "", debut:
     return s
 
 
+def bgeometrics(metrique: str, debut: str = "2010-01-01", **_) -> pd.Series:
+    """BGeometrics (bitcoin-data.com), offre gratuite sans clé : données de la chaîne du bitcoin, 4 dernières années.
+    Limite : 15 requêtes par jour ; une seule par relevé. L'historique s'allonge ensuite en mémoire."""
+    js = _get(f"https://bitcoin-data.com/v1/{metrique}", lent=True).json()
+    if isinstance(js, dict):
+        js = js.get("data") or js.get("values") or []
+    champ = metrique.replace("-", "_")
+    obs = {}
+    for x in js:
+        if not isinstance(x, dict):
+            continue
+        d = x.get("d") or x.get("date") or x.get("day")
+        v = x.get(metrique, x.get(champ))
+        if v is None:      # sinon : le seul champ numérique autre que la date
+            nums = [w for k, w in x.items() if k not in ("d", "date", "day", "unixTs") and isinstance(w, (int, float, str))]
+            v = nums[0] if len(nums) == 1 else None
+        try:
+            obs[pd.Timestamp(str(d)[:10])] = float(v)
+        except (TypeError, ValueError):
+            continue
+    s = _clean(pd.Series(obs))
+    if not len(s):
+        raise SourceError(f"BGeometrics {metrique} : aucune donnée")
+    return s[s.index >= pd.Timestamp(debut)]
+
+
 def blockchain_info(graphique: str, debut: str = "2010-01-01", **_) -> pd.Series:
     """Blockchain.com, graphiques publics (gratuits, sans clé) : ex. hash-rate, mvrv."""
     # « all » donne l'historique (points espacés) ; « 1year » donne l'année récente, jour par jour, jusqu'à la veille
@@ -1058,7 +1084,7 @@ def bis_eer(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
         return _bis_csv("WS_EER", f"M.N.B.{pays}", debut)
 
 
-SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc, "fed_h6": fed_h6, "owid_energie": owid_energie, "fed_ddp": fed_ddp, "bis_credit": bis_credit, "hkma": hkma, "coinmetrics": coinmetrics, "blockchain_info": blockchain_info}
+SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc, "fed_h6": fed_h6, "owid_energie": owid_energie, "fed_ddp": fed_ddp, "bis_credit": bis_credit, "hkma": hkma, "coinmetrics": coinmetrics, "blockchain_info": blockchain_info, "bgeometrics": bgeometrics}
 
 
 def libelle(src: dict) -> str:
@@ -1103,6 +1129,7 @@ def libelle(src: dict) -> str:
         "bis_credit": "BRI (officiel)",
         "coinmetrics": "Coin Metrics (communautaire)",
         "blockchain_info": "Blockchain.com",
+        "bgeometrics": "BGeometrics (offre gratuite)",
         "hkma": "Autorité monétaire de Hong Kong (officiel)",
         "fed_ddp": f"Réserve fédérale, {src.get('rel')} (officiel)",
         "owid_energie": "Energy Institute via Our World in Data" + (" (miroir)" if src.get("url") else ""),

@@ -512,6 +512,8 @@ function region(R, i) {
 }
 
 /* ---- cases vides et tableau des évolutions (identiques pour tous les pays) ---- */
+const NIV = {bien: 'Bien', moyen: 'Moyen', mauvais: 'Mauvais'};
+const valSante = i => i.texte ? esc(i.texte) : i.valeur == null ? '–' : (['solde', 'courant', 'monnaie', 'taux_reel', 'croissance'].includes(i.cle) && i.valeur > 0 ? '+' : '') + NF(i.valeur, i.dec);
 const NIV_COUL = {bien: '#2e9e5b', moyen: '#d9a441', mauvais: '#d8413f'};
 const carteAbsente = x => el('div', {class: 'carte absente'}, `<h3>${esc(x.titre)}</h3><p>Non disponible : ${esc(x.absent)}</p>`);
 function carteSante(S, nom) {

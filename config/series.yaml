@@ -139,7 +139,6 @@ avance:
   br: {nom: Indicateur avancé Brésil, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "BRA.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "BRA.M.LI.IX._Z.AA.IX._Z.H"}]}
   it: {nom: Indicateur avancé Italie, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "ITA.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "ITA.M.LI.IX._Z.AA.IX._Z.H"}]}
   es: {nom: Indicateur avancé Espagne, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "ESP.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: DSD_STES@DF_CLI, serie: "ESP.M.LI.IX._Z.AA.IX._Z.H"}]}
-  ch: {nom: Indicateur avancé Suisse, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "CHE.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: DSD_STES@DF_CLI, serie: "CHE.M.LI.IX._Z.AA.IX._Z.H"}]}
   mx: {nom: Indicateur avancé Mexique, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "MEX.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "MEX.M.LI.IX._Z.AA.IX._Z.H"}]}
 
 # Taux courts à 3 mois, en % : la poche « liquidités » du portefeuille permanent.
@@ -192,8 +191,8 @@ crypto:
 # La chaîne du bitcoin : ce que suivent les investisseurs de long terme (données publiques de la blockchain).
 bitcoin:
   # MVRV = cours ÷ prix réalisé : le prix réalisé (coût moyen de tous les bitcoins) s'en déduit exactement
-  mvrv: {nom: "Bitcoin : MVRV (valeur de marché ÷ valeur réalisée)", unite: "", frequence: D, publication: "chaque jour (données de la chaîne)", sources: [{type: blockchain_info, graphique: mvrv}]}
-  hashrate: {nom: "Bitcoin : puissance de calcul du réseau", unite: "TH/s", frequence: D, publication: "chaque jour (données de la chaîne)", sources: [{type: blockchain_info, graphique: hash-rate}]}
+  mvrv: {nom: "Bitcoin : MVRV (valeur de marché ÷ valeur réalisée)", unite: "", frequence: D, publication: "chaque jour (données de la chaîne)", prolonger_memoire_depuis: "2009-01-01", sources: [{type: bgeometrics, metrique: mvrv}]}
+  hashrate: {nom: "Bitcoin : puissance de calcul du réseau", unite: "TH/s", frequence: D, fraicheur_jours: 14, masquer_jours: 35, publication: "irrégulière, souvent avec 1 à 2 semaines de retard (Blockchain.com)", sources: [{type: blockchain_info, graphique: hash-rate}]}
 
 # Les 8 secteurs d'hypercroissance : un ETF américain représentatif par secteur, utilisé comme thermomètre
 # (cours en dollars convertis en euros). Ces ETF ne sont pas forcément achetables en Europe : ils servent à suivre le secteur.

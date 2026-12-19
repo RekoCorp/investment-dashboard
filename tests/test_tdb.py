@@ -1130,3 +1130,57 @@ def test_historique_repris_de_la_memoire_si_sa_source_tombe(monkeypatch, tmp_pat
     defn = {"nom": "essai", "frequence": "D", "sources": [{"type": "essai_recent"}], "historique": {"type": "essai_panne"}}
     s, etat = donnees.recuperer_serie("taux10", "zz", defn, "2000-01-01", 0.02)
     assert s.index[0] == vieux.index[0] and s.iloc[-1] == 4.1                # l'historique n'est pas perdu
+
+
+def _js_sans_texte(js: str) -> str:
+    """Retire le texte des chaînes (', ", `) en gardant le code des ${...} : il ne reste que du code."""
+    out, i, n = [], 0, len(js)
+    pile = []                                  # contextes : '`' (gabarit) ou '{' (code dans ${})
+    while i < n:
+        c = js[i]
+        if pile and pile[-1] == "`":
+            if c == "\\":
+                i += 2; continue
+            if c == "`":
+                pile.pop(); out.append("``"); i += 1; continue
+            if js.startswith("${", i):
+                pile.append("{"); out.append(" "); i += 2; continue
+            i += 1; continue
+        if c in "'\"":
+            j = i + 1
+            while j < n and js[j] != c:
+                j += 2 if js[j] == "\\" else 1
+            out.append("''"); i = j + 1; continue
+        if js.startswith("//", i) and (i == 0 or js[i - 1] != ":"):
+            j = js.find("\n", i); i = n if j < 0 else j; continue
+        if js.startswith("/*", i):
+            j = js.find("*/", i); i = n if j < 0 else j + 2; continue
+        if c == "`":
+            pile.append("`"); i += 1; continue
+        if c == "{" and pile:
+            pile.append("{")
+        elif c == "}" and pile and pile[-1] == "{":
+            pile.pop()
+            if pile and pile[-1] == "`":
+                i += 1; continue
+        out.append(c); i += 1
+    return "".join(out)
+
+
+def test_page_tout_ce_qui_est_appele_est_defini():
+    """Une définition supprimée par erreur (ex. NIV, NIV_COUL) casse la page sans erreur de syntaxe : on la détecte ici."""
+    import re
+    from pathlib import Path
+    h = (Path(__file__).parent.parent / "templates" / "index.html").read_text()
+    brut = "\n".join(re.findall(r"<script>([\s\S]*?)</script>", h))
+    js = _js_sans_texte(brut)
+    defs = set(re.findall(r"\b(?:const|let|var|function)\s+([A-Za-z_$][\w$]*)", brut))
+    appels = set(re.findall(r"(?<![\.\w$])([A-Za-z_$][\w$]*)\s*\(", js))
+    consts = set(re.findall(r"(?<![\.\w$])([A-Z][A-Z0-9_]+)\b", js))
+    natifs = {"if", "for", "while", "switch", "catch", "function", "return", "typeof", "new", "Math", "JSON", "Number", "String",
+              "Array", "Object", "Date", "Set", "Map", "Promise", "parseInt", "parseFloat", "isNaN", "isFinite", "setTimeout",
+              "clearTimeout", "requestAnimationFrame", "IntersectionObserver", "ResizeObserver", "fetch", "Intl", "RegExp",
+              "Boolean", "getComputedStyle", "matchMedia", "encodeURIComponent", "URL", "Blob", "rgba", "rgb"}
+    assert not appels - defs - natifs, sorted(appels - defs - natifs)
+    autorises = {"D", "MONDE", "JSON", "URL", "NaN", "FR"}          # FR : locale « fr-FR »
+    assert not consts - defs - autorises, sorted(consts - defs - autorises)
