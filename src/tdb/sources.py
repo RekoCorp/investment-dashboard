@@ -869,7 +869,7 @@ def banque_mondiale(indicateur: str, pays: str, groupe: str = "", debut: str = "
         gouvernance = indicateur.endswith(".EST") or indicateur.startswith("GOV_WGI_")
         codes = ([f"GOV_WGI_{indicateur}"] if gouvernance and not indicateur.startswith("GOV_WGI_") else []) + [indicateur]
         if source_bm:                   # autre base de la Banque mondiale (ex. 20 : dette publique trimestrielle)
-            params = {"format": "json", "per_page": 5000, "mrv": 60, "source": source_bm}
+            params = {"format": "json", "per_page": 5000, "date": f"2000Q1:{pd.Timestamp.now().year}Q4", "source": source_bm}
         elif gouvernance:               # indicateurs de gouvernance (base 3)
             params = {"format": "json", "per_page": 2000, "date": "2000:2035", "source": 3}
         else:                           # démographie, PIB : base par défaut (WDI), les 30 dernières années de chaque pays
@@ -879,7 +879,7 @@ def banque_mondiale(indicateur: str, pays: str, groupe: str = "", debut: str = "
             try:
                 js = _get(f"https://api.worldbank.org/v2/country/{liste}/indicator/{code}", lent=True, params=params).json()
             except (SourceError, ValueError) as e:
-                vus.append(f"{code} : {str(e)[-160:]}")
+                vus.append(f"{code} : {str(e)[:200]}")
                 continue
             if not (isinstance(js, list) and len(js) > 1 and js[1]):
                 vus.append(f"{code} : {str(js)[:80]}")
