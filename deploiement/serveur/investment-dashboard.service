@@ -1,0 +1,16 @@
+[Unit]
+Description=Investment Dashboard RekoCorp : relevé des données et construction de la page
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=dashboard
+WorkingDirectory=/opt/investment-dashboard
+Environment=PYTHONPATH=src
+# Facultatif : clés gratuites (voir README), une par ligne dans ce fichier, ex. FRED_API_KEY=...
+EnvironmentFile=-/etc/investment-dashboard.env
+ExecStart=/opt/investment-dashboard/.venv/bin/python -m tdb mettre-a-jour
+ExecStartPost=/opt/investment-dashboard/.venv/bin/python scripts/verifier.py
+TimeoutStartSec=45min
+Nice=10

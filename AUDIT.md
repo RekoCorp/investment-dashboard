@@ -107,15 +107,15 @@ Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 20
 ## 9. Allègement et secours du 17/12/2026 (soir)
 
 - **Retirés de la vue d'ensemble** : tuiles « Dollar, indice large », « Indice de peur (VIX) », « Écart 10 ans - 2 ans É.-U. » (VIX et écart restent sur la fiche États-Unis) ; barres de performance des actions, des obligations et des classes d'actifs en euros ; taux réels ; Big Mac comparé ; test « La boussole a-t-elle de l'avance ? ».
-- **Retirés de la page Monde** : bourse mondiale reconstituée (le calcul reste, il nourrit la règle de Gave mondiale), pétrole Brent contre WTI, or par once, cuivre ÷ or, dollar face aux grandes devises. Séries WTI et dollar large supprimées.
+- **Retirés de la page Monde** : bourse mondiale reconstituée (le calcul reste, il nourrit la règle mondiale des cadrans), pétrole Brent contre WTI, or par once, cuivre ÷ or, dollar face aux grandes devises. Séries WTI et dollar large supprimées.
 - **Portefeuille** : ETC or = Xtrackers IE Physical Gold (XGDU, DE000A2T0VU5, Xetra en euros).
-- **Boussole** : bord de l'affichage à ±5 écarts habituels au lieu de ±3. Le cadran reste le simple croisement des moyennes 1 an / 7 ans de Charles Gave (testé).
+- **Boussole** : bord de l'affichage à ±5 écarts habituels au lieu de ±3. Le cadran reste le simple croisement des moyennes 1 an / 7 ans (testé).
 - **Secours gratuits ajoutés** : VIX officiel CBOE (principal), Brent officiel EIA, bitcoin et ether Coinbase, or gold-api.com (cours du moment, raccordé à l'historique en mémoire). Une source principale bloquée garde ses dernières données si elles sont plus récentes que le secours.
 
 ## 10. Allègement du 18/12/2026
 
 - **Vue d'ensemble** : tuiles ajoutées (taux 10 ans France, inflation France, Chine, Inde).
-- **Monde** : le tableau des évolutions ne montre plus que les 4 éléments qui placent le monde dans les cadrans de Gave (actions mondiales, pétrole, or, obligations d'État mondiales).
+- **Monde** : le tableau des évolutions ne montre plus que les 4 éléments qui placent le monde dans les cadrans (actions mondiales, pétrole, or, obligations d'État mondiales).
 - **Fiches pays** : retirés la bourse en base 100, la monnaie en base 100, le graphique Big Mac, le portefeuille permanent et l'indicateur avancé. La valorisation Big Mac de la monnaie reste dans le bilan de santé, à titre d'information (sans compter dans la note).
 - **Crypto** : cours en dollars ; retirés la volatilité sur 3 mois, « bitcoin, or et taux 10 ans » et les corrélations sur 52 semaines ; ajouté bitcoin face à la masse monétaire M2 américaine (source officielle : archive H.6 de la Réserve fédérale).
 - **Redondance** : CNBC en secours de Yahoo (bourses, matières premières, secteurs, 4 ETF) ; contrôle quotidien des secours (scripts/secours.py).
@@ -135,7 +135,7 @@ Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 20
   - trappe à dette r − g : taux à 10 ans moins croissance nominale du PIB (croissance réelle et inflation du FMI) ;
   - dépendants pour 100 actifs (Banque mondiale, démographie de l'ONU), avec l'évolution sur 10 ans ;
   - autosuffisance énergétique (Energy Institute via Our World in Data, deux adresses).
-- **Monde** : actions mondiales en onces d'or, et valeurs d'efficacité ÷ valeurs de rareté (XLK ÷ XLE). Chacune avec ses moyennes sur 1 an et sur 7 ans, le même filtre que la règle de Gave.
+- **Monde** : actions mondiales en onces d'or, et valeurs d'efficacité ÷ valeurs de rareté (XLK ÷ XLE). Chacune avec ses moyennes sur 1 an et sur 7 ans, le même filtre que la règle des cadrans.
 - **États-Unis** : vélocité de la monnaie (PIB nominal ÷ M2), bilan de la Fed, indicateur de Buffett (comptes Z.1 de la Fed).
 - **Zone euro (France, Allemagne, Italie)** : M3 sur un an et bilan de l'Eurosystème (BCE).
 - **Écartés faute de source gratuite et fiable** :
@@ -143,14 +143,14 @@ Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 20
   - écart de taux État / entreprises ;
   - indicateur de Buffett hors États-Unis (la série de la Banque mondiale n'est plus tenue à jour).
 
-## 13. Grille Gave « pays » du 18/12/2026 (nuit)
+## 13. Grille « pays » du 18/12/2026 (nuit)
 
 - **Bilan de santé (comptent dans la note)** :
   - croissance réelle par habitant sur 10 ans (FMI : PIB réel ÷ population ; la population des 15-64 ans de la Banque mondiale s'est révélée trop instable) ;
   - poids de l'État (dépenses publiques, FMI) ;
   - excès de crédit privé (écart à la tendance de la BRI, seuil d'alerte de Bâle III : la trace du cycle de Juglar) ;
   - antifragilité des obligations d'État (corrélation actions/obligations sur 5 ans).
-- **Fiches pays** : actions ÷ obligations d'État, avec les moyennes de Gave (1 an face à 7 ans).
+- **Fiches pays** : actions ÷ obligations d'État, avec les moyennes sur 1 an et 7 ans (1 an face à 7 ans).
 - **Chine** : dépôts en dollars à Hong Kong et leur part dans les dépôts (HKMA, officiel).
 - **Monde** : « suzerain financier », la corrélation des taux à 10 ans de chaque pays avec ceux des États-Unis et ceux de la Chine.
 - **Écartés faute de source gratuite et fiable** :
@@ -160,14 +160,14 @@ Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 20
   - part de l'or dans les réserves des BRICS ;
   - réserves de change chinoises (fichiers annuels de la SAFE, à adresse changeante) ;
   - structure de la dette par monnaie ;
-  - prix à la production pays par pays (le cadran se calcule déjà sur les marchés, selon Gave).
+  - prix à la production pays par pays (le cadran se calcule déjà sur les prix de marché).
 
 ## 14. Solvabilité de l'État et bourse en or (18/12/2026, fin de soirée)
 
 - **Bilan de santé (comptent dans la note)** :
   - dette ÷ recettes publiques (FMI), en années de recettes ;
   - multiplicateur de la dette sur 10 ans : PIB nominal créé ÷ dette publique ajoutée, en monnaie locale (FMI).
-- **Fiches pays** : la bourse en onces d'or, en monnaie locale, avec les moyennes de Gave.
+- **Fiches pays** : la bourse en onces d'or, en monnaie locale, avec les moyennes sur 1 an et 7 ans.
 - **Déjà présents** : r − g, solde primaire, charge d'intérêts, écart avec le Bund, actions mondiales en or, cadrans de marché.
 - **Écartés faute de source gratuite, fiable et à jour pour tous les pays** :
   - besoin brut de financement et maturité moyenne de la dette (publications nationales ou rapports annuels, formats variables) ;
@@ -187,8 +187,25 @@ Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 20
   - taux de la Fed au milieu de la fourchette de 4,00 à 4,25 % ;
   - inflation des États-Unis 3,7 %, de la zone euro 3,7 %, de la France 3,1 %, de l'Allemagne 2,7 % et de l'Italie 5,6 %.
 - **Corrigé** : les taux à 10 ans de la France, de l'Italie, de la Corée, de l'Inde, de la Chine, du Brésil et du Mexique étaient des moyennes mensuelles (France : 4,81 % en novembre, contre 4,52 % le 18/12). Ils deviennent quotidiens, avec les moyennes mensuelles officielles en historique et en secours. L'Allemagne passe au Bund de référence (Bundesbank en secours). L'écart avec le Bund se calcule sur le dernier jour commun.
-- **Brésil, erreur antérieure corrigée** : la série de l'OCDE (environ 9 %) n'est pas le rendement de l'obligation à 10 ans (14 à 15 % sur le marché). Le Brésil passe au cours de marché seul. Son historique s'allonge de mise à jour en mise à jour, sans jamais reprendre l'ancienne série. Ses règles longues (règle d'inflation de Gave, antifragilité) restent vides tant que l'historique est trop court.
+- **Brésil, erreur antérieure corrigée** : la série de l'OCDE (environ 9 %) n'est pas le rendement de l'obligation à 10 ans (14 à 15 % sur le marché). Le Brésil passe au cours de marché seul. Son historique s'allonge de mise à jour en mise à jour, sans jamais reprendre l'ancienne série. Ses règles longues (règle d'inflation des cadrans, antifragilité) restent vides tant que l'historique est trop court.
 - **Inde** : aucun flux quotidien gratuit trouvé, la moyenne mensuelle officielle est conservée.
 - **Garde-fous** :
   - un flux de taux qui renverrait un prix d'obligation au lieu d'un rendement est rejeté ;
   - le vérificateur signale toute rupture de niveau dans une série de taux.
+
+## 16. Investment Dashboard RekoCorp (19/12/2026)
+
+- **Nom** : Investment Dashboard RekoCorp. Toute mention d'auteurs tiers est retirée de la page et de la documentation.
+- **Relevés** : cron-job.org à 6 h, 11 h, 16 h et 19 h (heure de Paris, `releves_paris`). GitHub ne fait plus que rattraper un relevé manqué. La date de mise à jour s'affiche en heure de Paris.
+- **Retirés** :
+  - tableaux d'évolution (pays et Monde) ;
+  - graphiques : inflation et taux à 10 ans, écart 10 ans − 2 ans, VIX, taux directeur/inflation anticipée/taux réel, bilans de la Fed et de l'Eurosystème, chômage américain, indicateur de Buffett, « suzerain financier », bitcoin en onces d'or, écart et part de chaque poche ;
+  - bloc « Santé des pays : indicateurs qui changent de niveau » ;
+  - séries devenues inutiles (moins de sources, moins de pannes possibles).
+- **Ajouts** :
+  - Espagne, Suisse et Taïwan (Taïwan sans Banque mondiale ni indicateur avancé de l'OCDE) ;
+  - variations sur 1 mois ;
+  - tuiles rangées par économie (Suisse comprise) ;
+  - bitcoin : planchers de long terme (moyenne sur 200 semaines, prix réalisé), MVRV, puissance de calcul.
+- **Carte** : la Russie et les Fidji ne tracent plus de trait à travers le monde (contours raccordés au-delà de 180°).
+- **Documentation** : README réécrit, avec deux façons d'utiliser le projet (GitHub et cron-job.org, ou serveur systemd et Caddy, dans `deploiement/serveur`).

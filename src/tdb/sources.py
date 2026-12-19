@@ -999,6 +999,43 @@ def fed_ddp(rel: str, description: str, debut: str = "2000-01-01", **_) -> pd.Se
     return s[s.index >= pd.Timestamp(debut)]
 
 
+def coinmetrics(metrique: str, actif: str = "btc", diviser_par: str = "", debut: str = "2010-01-01", **_) -> pd.Series:
+    """Coin Metrics, API communautaire (gratuite, sans clé, licence Creative Commons) : données de la chaîne du bitcoin.
+    `diviser_par` : seconde mesure du même jour (ex. capitalisation réalisée ÷ offre = prix réalisé)."""
+    mesures = metrique + ("," + diviser_par if diviser_par else "")
+    url = "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics"
+    params = {"assets": actif, "metrics": mesures, "frequency": "1d", "start_time": debut[:10], "page_size": 10000}
+    lignes = []
+    for _ in range(10):
+        js = _get(url, params=params, lent=True).json()
+        lignes += js.get("data", [])
+        url, params = js.get("next_page_url"), None
+        if not url:
+            break
+    obs = {}
+    for x in lignes:
+        try:
+            v = float(x[metrique])
+            if diviser_par:
+                v /= float(x[diviser_par])
+            obs[pd.Timestamp(x["time"][:10])] = v
+        except (KeyError, TypeError, ValueError, ZeroDivisionError):
+            continue
+    s = _clean(pd.Series(obs))
+    if not len(s):
+        raise SourceError(f"Coin Metrics {mesures} : aucune donnée")
+    return s
+
+
+def blockchain_info(graphique: str, debut: str = "2010-01-01", **_) -> pd.Series:
+    """Blockchain.com, graphiques publics (gratuits, sans clé) : ex. hash-rate, mvrv."""
+    js = _get(f"https://api.blockchain.info/charts/{graphique}", params={"timespan": "all", "format": "json", "sampled": "false"}, lent=True).json()
+    s = _clean(pd.Series({pd.Timestamp(int(p["x"]), unit="s").normalize(): p["y"] for p in js.get("values", [])}))
+    if not len(s):
+        raise SourceError(f"Blockchain.com {graphique} : aucune donnée")
+    return s[s.index >= pd.Timestamp(debut)]
+
+
 # --- NBER : dates officielles des récessions américaines (liste courte, mise à jour à la main) ---------------
 def nber(recessions: list, debut: str = "2000-01-01", **_) -> pd.Series:
     """1 pendant une récession (du mois suivant le pic jusqu'au creux inclus, convention du NBER), 0 sinon."""
@@ -1017,7 +1054,7 @@ def bis_eer(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
         return _bis_csv("WS_EER", f"M.N.B.{pays}", debut)
 
 
-SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc, "fed_h6": fed_h6, "owid_energie": owid_energie, "fed_ddp": fed_ddp, "bis_credit": bis_credit, "hkma": hkma}
+SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc, "fed_h6": fed_h6, "owid_energie": owid_energie, "fed_ddp": fed_ddp, "bis_credit": bis_credit, "hkma": hkma, "coinmetrics": coinmetrics, "blockchain_info": blockchain_info}
 
 
 def libelle(src: dict) -> str:
@@ -1060,6 +1097,8 @@ def libelle(src: dict) -> str:
         "cnbc": "CNBC (secours)",
         "fed_h6": "Réserve fédérale, H.6 (officiel)",
         "bis_credit": "BRI (officiel)",
+        "coinmetrics": "Coin Metrics (communautaire)",
+        "blockchain_info": "Blockchain.com",
         "hkma": "Autorité monétaire de Hong Kong (officiel)",
         "fed_ddp": f"Réserve fédérale, {src.get('rel')} (officiel)",
         "owid_energie": "Energy Institute via Our World in Data" + (" (miroir)" if src.get("url") else ""),

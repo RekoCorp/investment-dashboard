@@ -3,16 +3,18 @@
 historique_debut: 2000-01-01
 
 # heures (UTC) des relevés automatiques : à garder identiques au « cron » de .github/workflows/mise-a-jour.yml
-# heures choisies juste après les clôtures, en UTC, donc justes été comme hiver : chaque relevé ne garde que des cours de clôture
-releves_utc: ["10:35", "17:15", "22:35"]
+# relevés lancés par cron-job.org, en heure de Paris (le changement d'heure est géré automatiquement).
+# Chaque relevé ne garde que des cours de clôture : 6 h (clôture de New York de la veille), 11 h (Asie close),
+# 16 h (Europe en séance, chiffres du matin), 19 h (Europe close, chiffres américains de 14 h 30).
+releves_paris: ["06:00", "11:00", "16:00", "19:00"]
 
 boussole:
-  # Règle de Charles Gave : la moyenne du ratio sur 1 an comparée à sa moyenne sur 7 ans.
+  # Règle des cadrans : la moyenne du ratio sur 1 an comparée à sa moyenne sur 7 ans.
   # Au-dessus (rapport > 1) : croissance (actions ÷ énergie) ou inflation (or ÷ obligations).
   moyenne_courte_mois: 12
   moyenne_longue_mois: 84
   normalisation_mois: 60   # pour la boussole seulement : écart rapporté à sa variabilité habituelle sur 5 ans
-  marge_bascule: 0         # 0 = simple croisement des moyennes, comme Gave. Monter à 0,25 pour filtrer les allers-retours
+  marge_bascule: 0         # 0 = simple croisement des moyennes. Monter à 0,25 pour filtrer les allers-retours
   trace_mois: 12           # longueur de la trace affichée
   duration_obligations: 8  # pour reconstituer un indice d'obligations à 10 ans à partir du taux
 

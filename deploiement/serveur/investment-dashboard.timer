@@ -1,0 +1,10 @@
+[Unit]
+Description=Investment Dashboard RekoCorp : relevés à 6 h, 11 h, 16 h et 19 h (heure de Paris)
+
+[Timer]
+OnCalendar=*-*-* 06,11,16,19:00:00 Europe/Paris
+Persistent=true
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

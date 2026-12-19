@@ -1,12 +1,10 @@
-name: Mise à jour du tableau de bord
+name: Investment Dashboard RekoCorp
 
 on:
   schedule:
-    # trois fois par jour, pour coller aux publications officielles (heures UTC) :
-    - cron: "35 10 * * *"   # Asie entièrement close (Tokyo, Séoul, Sydney, Shanghai, et Bombay à 10 h UTC), chiffres européens du matin
-    - cron: "15 17 * * *"   # Europe close (Paris, Francfort, Londres à 16 h 30 UTC en hiver), chiffres américains de 13 h 30
-    - cron: "35 22 * * *"   # Wall Street, Toronto, São Paulo, Mexico clos ; pétrole et or clos à 17 h de New York (22 h UTC en hiver)
-    - cron: "7,37 * * * *"  # rattrapage : toutes les 30 minutes, ne relance que si GitHub a sauté un relevé (scripts/besoin_releve.py)
+    # Les relevés sont lancés par cron-job.org (6 h, 11 h, 16 h, 19 h, heure de Paris : config/reglages.yaml).
+    # Filet de sécurité : toutes les 30 minutes, relance seulement si un relevé prévu n'a pas été fait (scripts/besoin_releve.py).
+    - cron: "7,37 * * * *"
   workflow_dispatch:         # bouton « Run workflow » pour lancer à la main
   push:
     branches: [main]

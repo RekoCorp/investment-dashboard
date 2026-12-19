@@ -241,7 +241,7 @@ def test_m2_variation_relative():
     assert controles.sauts(s, "cycle_us", 6, relative=True) == []
 
 
-def test_regle_de_gave():
+def test_regle_des_cadrans():
     # ratio stable puis en hausse : la moyenne 1 an passe au-dessus de la moyenne 7 ans -> écart positif
     idx = pd.date_range("2010-01-31", periods=120, freq="ME")
     ratio = pd.Series(np.r_[np.full(96, 100.0), np.linspace(100, 130, 24)], index=idx)
@@ -268,9 +268,9 @@ def test_toutes_les_zones_et_le_monde_ont_une_boussole():
     p = calculs.construire(cfg, controles.affichables(d, ev), ev, True, "test")
     noms = {z["nom"] for z in p["boussole"]["zones"]}
     zones = [z for r in cfg["zones"]["regions"] for z in r["zones"]]
-    assert len(zones) == 13
+    assert len(zones) == 16                                                 # + Espagne, Suisse, Taïwan (19/12)
     attendus = {z["nom"] for z in zones if z["boussole"] == "oui"} | {"Monde"}
-    assert len(attendus) == 14
+    assert len(attendus) == 17
     assert attendus <= noms
     assert not p["boussole"]["absentes"]                                                # chaque pays gardé a sa boussole
 
@@ -337,7 +337,7 @@ def test_bilan_sante_note_et_securite():
     d = donnees.prolonger_escaliers(d, etats)
     ev = controles.evaluer(etats, d, cfg["reglages"])
     p = calculs.construire(cfg, controles.affichables(d, ev), ev, True, "test")
-    assert "dette_france" not in p and len(p["sante"]["lignes"]) == 13
+    assert "dette_france" not in p and len(p["sante"]["lignes"]) == 16
     fr = next(z for r in p["regions"] for z in r["zones"] if z["cle"] == "fr")["sante"]
     pts = {"bien": 2, "moyen": 1, "mauvais": 0}
     comptes = [i for i in fr["indicateurs"] if not i["informatif"]]                      # le Big Mac informe, ne note pas
@@ -373,7 +373,7 @@ def test_disposition_identique_pour_tous_les_pays():
     for z in pays:
         ids = [g["id"].split("_", 1)[1] for g in z["graphiques"][:len(attendu)]]
         assert ids == attendu, z["nom"]                                    # même ordre partout
-        assert [l["nom"].split(",")[0] for l in z["evolutions"]["lignes"]][:2] == ["Bourse", "Bourse"]
+        assert "evolutions" not in z                                       # tableaux d'évolution supprimés (19/12)
     fr = next(z for z in pays if z["cle"] == "fr")
     bm = next(i for i in fr["sante"]["indicateurs"] if i["cle"] == "bigmac")
     assert bm["informatif"] and "dollar" in bm["note"]                              # zone euro : l'euro face au dollar
@@ -535,13 +535,6 @@ def test_nyfed_milieu_de_fourchette(monkeypatch):
     assert s.index[-1] == pd.Timestamp("2026-12-15") and s.iloc[-1] == 4.125 and s.iloc[0] == 3.875
 
 
-def test_taux_fed_soumis_a_la_fraicheur():
-    from tdb import donnees
-    cfg = donnees.charger_config()
-    fed = cfg["series"]["cycle_us"]["fed"] if "cycle_us" in cfg["series"] else next(g["fed"] for g in cfg["series"].values() if isinstance(g, dict) and "fed" in g)
-    assert fed["sources"][0]["type"] == "nyfed" and "escalier" not in fed    # un taux figé ne doit plus passer pour frais
-
-
 class _Rep:
     def __init__(self, texte="", js=None, contenu=None):
         self.text, self._js = texte, js
@@ -649,26 +642,27 @@ def test_chaque_graphique_et_chaque_valeur_dit_son_rythme():
     assert len(vus) > 100
     sans = [x.get("titre") or x.get("nom") for x in vus if x.get("sources") and not x.get("rythme")]
     assert not sans, sans[:10]
-    lignes = [l for r in p["regions"] for z in r["zones"] for l in z["evolutions"]["lignes"] if l.get("statut")]
-    assert lignes and all(l.get("rythme") for l in lignes)
-    assert p["meta"]["releves_utc"] == ["10:35", "17:15", "22:35"]
+    assert p["meta"]["releves_paris"] == ["06:00", "11:00", "16:00", "19:00"]
     tex = {g["rythme"] for r in p["regions"] for z in r["zones"] for g in z["graphiques"] if g.get("rythme")}
-    assert "chaque jour ouvré" in tex and "chaque mois" in tex and calculs.RYTHME_GAVE in tex
+    assert "chaque mois" in tex and calculs.RYTHME_CADRANS in tex
 
 
 def test_heures_de_releve_identiques_au_workflow():
     import re, yaml
     wf = open(".github/workflows/mise-a-jour.yml", encoding="utf-8").read()
-    crons = [f"{int(h):02d}:{int(m):02d}" for m, h in re.findall(r'cron: "(\d+) (\d+) \* \* \*"', wf)]
-    assert crons == yaml.safe_load(open("config/reglages.yaml", encoding="utf-8"))["releves_utc"]
+    crons = re.findall(r'cron: "([^"]+)"', wf)
+    assert crons == ["7,37 * * * *"]            # les relevés viennent de cron-job.org ; GitHub ne fait que rattraper
+    assert yaml.safe_load(open("config/reglages.yaml", encoding="utf-8"))["releves_paris"] == ["06:00", "11:00", "16:00", "19:00"]
 
 
 def test_rattrapage_des_releves_manques():
     import importlib.util
     from datetime import datetime, timezone
     sp = importlib.util.spec_from_file_location("besoin", "scripts/besoin_releve.py"); b = importlib.util.module_from_spec(sp); sp.loader.exec_module(b)
-    R, U = ["06:17", "14:17", "22:17"], lambda s: datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
-    assert b.dernier_creneau(U("2026-12-17 03:00"), R) == U("2026-12-16 22:17")          # avant le 1er relevé : celui de la veille
+    R, U = ["06:00", "11:00", "16:00", "19:00"], lambda s: datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
+    assert b.dernier_creneau(U("2026-12-17 03:00"), R) == U("2026-12-16 18:00")          # hiver : 19 h à Paris = 18 h UTC, la veille
+    assert b.dernier_creneau(U("2026-07-17 04:30"), R) == U("2026-07-17 04:00")          # été : 6 h à Paris = 4 h UTC
+    R = ["06:17", "14:17", "22:17"]
     assert b.decider("push", "", U("2026-12-17 07:37"), R, None, False)[0]                # envoi de code : toujours
     assert b.decider("schedule", "17 6 * * *", U("2026-12-17 06:40"), R, U("2026-12-17 06:30"), False)[0]
     assert not b.decider("schedule", b.RATTRAPAGE, U("2026-12-17 07:37"), R, U("2026-12-17 06:30"), False)[0]   # déjà fait
@@ -744,7 +738,7 @@ def test_pas_d_alerte_pour_quelques_centiemes_de_point():
     assert controles.sauts(taux, "taux3m", 6) == []
 
 
-def test_boussole_le_cadran_de_gave_ne_depend_pas_de_l_echelle():
+def test_boussole_le_cadran_ne_depend_pas_de_l_echelle():
     idx = pd.date_range("2000-01-31", periods=200, freq="ME")
     import numpy as np
     ecart_c = pd.Series(np.sin(np.arange(200) / 9) * 40 + 3, index=idx)
@@ -799,7 +793,7 @@ def test_vue_ensemble_et_monde_alleges():
     ids = {g["id"] for g in monde["graphiques"]}
     assert not {"monde_bourse", "petrole", "or", "cuivre_or", "dollar"} & ids and {"monde_rcroiss", "monde_rinfl"} <= ids and "cuivre" not in ids
     us = [z for r in p["regions"] for z in r["zones"] if z["cle"] == "us"][0]
-    assert any("VIX" in g["titre"] for g in us["graphiques"])           # le VIX reste sur la fiche États-Unis
+    assert not any("VIX" in g["titre"] for g in us["graphiques"])       # VIX retiré (19/12)
     assert "dollar_large" not in cfg["series"]["matieres"] and "wti_usd" not in cfg["series"]["matieres"]
     assert any(x["isin"] == "DE000A2T0VU5" for x in cfg["portefeuille"]["poches"])
 
@@ -812,7 +806,8 @@ def test_note_de_sante_avec_les_indicateurs_de_la_dette():
     nouveaux = {"primaire", "interets", "stabilite"}
     for c in zs:
         if c != "monde":
-            assert nouveaux <= cles(c), (c, nouveaux - cles(c))
+            attendus = nouveaux - ({"stabilite"} if c == "tw" else set())      # Taïwan : pas de Banque mondiale
+            assert attendus <= cles(c), (c, attendus - cles(c))
     assert sum("taux_court_reel" in cles(c) for c in zs if c != "monde") >= 10
     assert "spread" in cles("fr") and "spread" in cles("it")
     assert "spread" not in cles("de") and "spread" not in cles("us")
@@ -945,10 +940,9 @@ def test_pages_allegees_du_18_decembre():
     titres = [t["titre"] for t in p["tuiles"]]
     assert {"Taux 10 ans France", "Inflation France", "Inflation Chine", "Inflation Inde"} <= set(titres)
     monde = p["regions"][0]["zones"][0]
-    lignes = [l["nom"] for l in monde["evolutions"]["lignes"]]
-    assert len(lignes) == 4 and all("règle" in l for l in lignes)               # seulement les 4 éléments des cadrans
+    assert "evolutions" not in monde
     ids = {g["id"] for g in p["crypto"]["graphiques"]}
-    assert {"cr_prix", "cr_onces", "cr_m2"} <= ids and not {"cr_vol", "cr_or_taux", "cr_corr"} & ids
+    assert {"cr_prix", "cr_m2"} <= ids and not {"cr_vol", "cr_or_taux", "cr_corr", "cr_onces"} & ids
     assert next(g for g in p["crypto"]["graphiques"] if g["id"] == "cr_prix")["titre"] == "Cours en dollars"
     assert all(t["unite"] == "$" for t in p["crypto"]["tuiles"])
 
@@ -960,12 +954,11 @@ def test_allegement_long_terme_du_18_decembre_apres_midi():
     assert not {"th_recul", "th_courbes"} & {g["id"] for g in p["themes"]["graphiques"]}
     assert "cr_dd" not in {g["id"] for g in p["crypto"]["graphiques"]}
     P = p["portefeuille"]
-    assert [g["id"] for g in P["graphiques"]] == ["pf_perf", "pf_poids"]
+    assert [g["id"] for g in P["graphiques"]] == ["pf_perf"]
     assert not {"long", "lien_regimes", "correlations"} & set(P) and P["debut"].endswith("2025")
     assert "derive" not in p["changements"]
     assert all(not v["nom"].startswith("VIX") for v in p["changements"]["variations"])
-    fr = [z for r in p["regions"] for z in r["zones"] if z["cle"] == "fr"][0]
-    assert [c[0] for c in fr["evolutions"]["colonnes"]] == ["a1", "a5", "a10"]
+    assert "variations_mois" in p["changements"] and "seuils" not in p["changements"]
 
 
 def test_page_demarre_et_fonctions_definies():
@@ -974,9 +967,9 @@ def test_page_demarre_et_fonctions_definies():
     h = (Path(__file__).parent.parent / "templates" / "index.html").read_text()
     assert "fetchMonde().then(" in h
     definies = set(re.findall(r"function (\w+)\(", h)) | set(re.findall(r"const (\w+) =", h))
-    for f in ("vue", "region", "crypto", "themesSection", "portefeuille", "legendeNiveaux", "carteGraph", "carteDerive", "carteRegles"):
+    for f in ("vue", "region", "crypto", "themesSection", "portefeuille", "legendeNiveaux", "carteGraph", "carteRegles"):
         assert f in definies, f
-    for f in ("carteCorr", "carteLien", "carteEpisodes", "carteSanteTableau"):
+    for f in ("carteCorr", "carteLien", "carteEpisodes", "carteSanteTableau", "carteDerive", "carteEvolutions"):
         assert f + "(" not in h, f
 
 
@@ -984,22 +977,23 @@ def test_indicateurs_long_terme_du_18_decembre_soir():
     cfg, ev, p = _payload_demo()
     zones = {z["cle"]: z for r in p["regions"] for z in r["zones"]}
     assert {"actions_or", "efficacite_rarete"} <= {g["id"] for g in zones["monde"]["graphiques"]}
-    assert {"velocite", "bilan_fed", "buffett"} <= {g["id"] for g in zones["us"]["graphiques"]}
+    assert "velocite" in {g["id"] for g in zones["us"]["graphiques"]}
+    assert not {"bilan_fed", "buffett", "chomage", "courbe", "vix", "us_monetaire"} & {g["id"] for g in zones["us"]["graphiques"]}
     for k in ("fr", "de", "it"):
-        assert {"m3", "bilan_bce"} <= {g["id"] for g in zones[k]["graphiques"]}
+        assert "m3" in {g["id"] for g in zones[k]["graphiques"]} and "bilan_bce" not in {g["id"] for g in zones[k]["graphiques"]}
     assert "m3" not in {g["id"] for g in zones["jp"]["graphiques"]}
     for k, z in zones.items():
         if k == "monde":
             continue
         ind = {i["cle"]: i for i in z["sante"]["indicateurs"]}
-        assert {"r_g", "dependance", "energie"} <= set(ind), k
+        assert {"r_g", "energie"} | ({"dependance"} if k != "tw" else set()) <= set(ind), k
         r = ind["r_g"]
         assert r["niveau"] == ("bien" if r["valeur"] < 0 else "moyen" if r["valeur"] < 1 else "mauvais")
     # r − g recalculé à la main pour la France
     from tdb.calculs import mensuel
     fr = {i["cle"]: i for i in zones["fr"]["sante"]["indicateurs"]}
     assert "g " in fr["r_g"]["periode"] and "r =" in fr["r_g"]["note"]
-    # ratio avec moyennes de Gave : 3 lignes, échelle logarithmique
+    # ratio avec moyennes 1 an / 7 ans : 3 lignes, échelle logarithmique
     g = next(g for g in zones["monde"]["graphiques"] if g["id"] == "actions_or")
     assert len(g["series"]) == 3 and g["log"]
 
@@ -1025,21 +1019,19 @@ XXX,2017,100,0,0,,0,0
         sources._OWID.clear()
 
 
-def test_grille_gave_pays_du_18_decembre_nuit():
+def test_grille_pays_du_18_decembre_nuit():
     cfg, ev, p = _payload_demo()
     zones = {z["cle"]: z for r in p["regions"] for z in r["zones"]}
     for k, z in zones.items():
         if k == "monde":
             continue
         ind = {i["cle"]: i for i in z["sante"]["indicateurs"]}
-        assert {"croissance_actif", "depenses", "credit", "antifragilite"} <= set(ind), (k, set(ind))
+        assert {"croissance_actif", "depenses", "antifragilite"} | ({"credit"} if k != "tw" else set()) <= set(ind), (k, set(ind))
         assert -1 <= ind["antifragilite"]["valeur"] <= 1
         assert f"{k}_actions_oblig" in {g["id"] for g in z["graphiques"]}
     assert {"hk_depots", "hk_part"} <= {g["id"] for g in zones["cn"]["graphiques"]}
     assert "hk_depots" not in {g["id"] for g in zones["jp"]["graphiques"]}
-    s = next(g for g in zones["monde"]["graphiques"] if g["id"] == "suzerain")
-    assert [x["nom"] for x in s["periodes"]] == ["Avec le 10 ans américain", "Avec le 10 ans chinois"]
-    assert all(-1 <= v["v"] <= 1 for per in s["periodes"] for v in per["valeurs"])
+    assert "suzerain" not in {g["id"] for g in zones["monde"]["graphiques"]}
     import json
     json.dumps(p, allow_nan=False)                     # aucune valeur non numérique dans la page
 
@@ -1084,3 +1076,35 @@ def test_taux_quotidiens_cnbc_refuse_un_prix():
         assert float(sources.cnbc("FR10Y-FR", taux=True).iloc[-1]) == 4.5
     finally:
         sources._get = vieux
+
+
+def test_carte_sans_trait_a_travers_le_monde():
+    import json
+    from pathlib import Path
+    g = json.loads((Path(__file__).parent.parent / "assets" / "monde.geo.json").read_text())
+    for f in g["features"]:
+        geo = f["geometry"]
+        for P in (geo["coordinates"] if geo["type"] == "MultiPolygon" else [geo["coordinates"]]):
+            for ring in P:
+                lons = [c[0] for c in ring]
+                assert max(lons) - min(lons) < 300, f["properties"]["name"]     # Russie, Fidji : pas de saut de -180 à 180
+
+
+def test_espagne_suisse_taiwan():
+    cfg, ev, p = _payload_demo()
+    zones = {z["cle"]: z for r in p["regions"] for z in r["zones"]}
+    assert {"es", "ch", "tw"} <= set(zones)
+    europe = next(r for r in p["regions"] if r["nom"] == "Europe")
+    assert {"es", "ch"} <= {z["cle"] for z in europe["zones"]}
+    asie = next(r for r in p["regions"] if r["nom"] == "Asie-Pacifique")
+    assert "tw" in {z["cle"] for z in asie["zones"]}
+    assert "bm_stabilite" in cfg["series"] and "tw" not in cfg["series"]["bm_stabilite"]    # pas de série vouée à l'échec
+    assert "tw" not in cfg["series"]["credit"]
+
+
+def test_crypto_long_terme():
+    cfg, ev, p = _payload_demo()
+    ids = [g["id"] for g in p["crypto"]["graphiques"]]
+    assert {"cr_planchers", "cr_mvrv", "cr_hashrate"} <= set(ids) and "cr_onces" not in ids
+    pl = next(g for g in p["crypto"]["graphiques"] if g["id"] == "cr_planchers")
+    assert [s["nom"] for s in pl["series"]] == ["Bitcoin", "Moyenne sur 200 semaines", "Prix réalisé (coût moyen)"]

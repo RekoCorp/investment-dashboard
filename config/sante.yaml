@@ -204,7 +204,7 @@ indicateurs:
     dec: 1
     pourquoi: "Anticipe l'activité de 6 à 9 mois. Au-dessus de 100 et en hausse : l'économie accélère."
   regime:
-    nom: Cadran de Charles Gave
+    nom: Cadran économique
     unite: ""
     pourquoi: "Croissance sans inflation : le meilleur cadran. Récession avec inflation : le pire."
     niveaux: {Boom déflationniste: bien, Boom inflationniste: moyen, Récession déflationniste: moyen, Récession inflationniste: mauvais}

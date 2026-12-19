@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Tableau de bord économique</title>
+<title>Investment Dashboard RekoCorp</title>
 <style>
 :root{--fond:#f6f5f1;--carte:#ffffff;--texte:#1a1a1a;--texte2:#5f5f5a;--texte3:#8a8a84;--trait:#e4e2dc;--grille:#ecebe6;--axe:#c2c2bd;
 --vert:#0a8f20;--orange:#d98a00;--rouge:#d23a3b;--accent:#1f6fc5;--puce:#efeee9;
@@ -101,11 +101,12 @@ table.sante td.note{font-weight:600;text-align:right}table.sante tr.lien{cursor:
 .curseur{position:absolute;top:-4px;width:14px;height:14px;border-radius:50%;border:2px solid var(--carte);transform:translateX(-50%)}
 .barre-zone{position:relative}
 .jauge .leg{font-size:11px;color:var(--texte3)}
+.groupe-tuiles{margin:14px 4px 6px;font-size:12px;font-weight:500;color:var(--texte2,#666);text-transform:uppercase;letter-spacing:.04em}
 </style>
 </head>
 <body>
 <header>
-  <h1>Tableau de bord économique</h1>
+  <h1>Investment Dashboard RekoCorp</h1>
   <div class="sous" id="sous"></div>
 </header>
 <div id="bandeau"></div>
@@ -244,10 +245,12 @@ function pied(g) {
 
 /* ---- en-tête et menu ---- */
 const r = D.meta.resume;
-const heureParis = hm => { const [h, m] = hm.split(':').map(Number), d = new Date(); d.setUTCHours(h, m, 0, 0);
-  return d.toLocaleTimeString('fr-FR', {timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit'}).replace(':', ' h '); };
-const releves = (D.meta.releves_utc || []).map(heureParis);
-document.getElementById('sous').innerHTML = `<span>Mis à jour le ${esc(D.meta.genere)}</span>${releves.length ? `<span title="relevés automatiques, heure de Paris">Relevé automatique ${releves.length} fois par jour : ${releves.join(', ')}</span>` : ''}
+const enParis = s => { const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(s || ''); if (!m) return esc(s);
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]));
+  return d.toLocaleDateString('fr-FR', {timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric'}) + ' à '
+    + d.toLocaleTimeString('fr-FR', {timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit'}).replace(':', ' h ') + ' (heure de Paris)'; };
+const releves = (D.meta.releves_paris || []).map(hm => hm.replace(/^0?(\d+):00$/, '$1 h').replace(/^0?(\d+):(\d+)$/, '$1 h $2'));
+document.getElementById('sous').innerHTML = `<span>Mis à jour le ${enParis(D.meta.genere)}</span>${releves.length ? `<span title="lancés par cron-job.org, heure de Paris ; la page est publiée une dizaine de minutes après">Relevé automatique ${releves.length} fois par jour : ${releves.join(', ')}</span>` : ''}
   <span class="pilule" title="séries fiables · à vérifier · retirées par la règle de sécurité"><span class="point p-vert"></span>${r.vert}<span class="point p-orange"></span>${r.orange}<span class="point p-rouge"></span>${r.rouge} retirées</span>`;
 if (D.meta.demo) document.getElementById('bandeau').innerHTML = '<div class="bandeau">Données simulées : cette page sert à vérifier l\'affichage. Les vraies données arrivent à la première mise à jour.</div>';
 const sections = [['vue', 'Vue d\'ensemble'], ...D.regions.map((x, i) => ['region' + i, x.nom]), ['crypto', 'Cryptomonnaies'], ['themes', 'Hypercroissance'], ['portefeuille', 'Portefeuille']];
@@ -270,16 +273,21 @@ function semaine() {
   const bloc = (titre, lignes) => `<div class="bloc"><h4>${titre}</h4>${lignes.length ? lignes.join('') : '<div class="rien">Rien à signaler</div>'}</div>`;
   const reg = (W.regimes || []).map(r => `<div class="ligne"><span>${esc(r.nom)}</span><span><span class="regime r${REGIME_IDX(r.avant)}" style="opacity:.55">${esc(r.avant)}</span> → <span class="regime r${REGIME_IDX(r.apres)}">${esc(r.apres)}</span></span></div>`);
   const vars = (W.variations || []).map(v => `<div class="ligne"><span>${esc(v.nom)}</span><b class="${v.v >= 0 ? 'hausse' : 'baisse'}">${v.v > 0 ? '▲ +' : '▼ '}${NF(v.v, 1)} %</b></div>`);
-  const seu = (W.seuils || []).map(x => `<div class="ligne"><span>${esc(x.nom)}</span><span><span class="point" style="background:${NIV_COUL[x.avant]}"></span> ${x.avant} → <b class="n-${x.apres}">${x.apres}</b></span></div>`);
-  return el('div', {class: 'semaine'}, bloc('Changements de cadran', reg) + bloc('Plus fortes variations sur 7 jours', vars) +
-    bloc('Santé des pays : indicateurs qui changent de niveau', seu));
+  const mois = (W.variations_mois || []).map(v => `<div class="ligne"><span>${esc(v.nom)}</span><b class="${v.v >= 0 ? 'hausse' : 'baisse'}">${v.v > 0 ? '▲ +' : '▼ '}${NF(v.v, 1)} %</b></div>`);
+  return el('div', {class: 'semaine'}, bloc('Changements de cadran sur le dernier mois', reg) + bloc('Plus fortes variations sur 7 jours', vars) +
+    bloc('Plus fortes variations sur 1 mois', mois));
 }
 function vue() {
   const s = section('vue', 'Vue d\'ensemble');
-  s.appendChild(el('h3', {style: 'margin:0 4px 8px'}, 'Ce qui a changé cette semaine'));
+  s.appendChild(el('h3', {style: 'margin:0 4px 8px'}, 'Ce qui a changé'));
   s.appendChild(semaine());
-  const t = el('div', {class: 'tuiles'});
+  let t = null, grp = null;
   D.tuiles.forEach(x => {
+    if (!t || x.groupe !== grp) {     // une rangée par économie
+      grp = x.groupe;
+      if (grp) s.appendChild(el('h4', {class: 'groupe-tuiles'}, esc(grp)));
+      t = el('div', {class: 'tuiles'}); s.appendChild(t);
+    }
     const fv = (v, niv) => v == null ? '–' : (v > 0 ? '+' : '') + NF(v, niv ? 2 : 1) + (niv ? ' pt' : ' %');
     const cl = v => v == null ? '' : v > 0 ? 'hausse' : v < 0 ? 'baisse' : '';
     t.appendChild(el('div', {class: 'tuile', title: `${(x.sources || []).join(', ')} · ${DF(x.date)}${x.notes && x.notes.length ? ' · ' + x.notes.join(' · ') : ''}`},
@@ -289,7 +297,6 @@ function vue() {
        ${etincelle(x.spark, x.d1a == null || x.d1a >= 0)}
        <div class="r">au ${DF(x.date)}${x.rythme ? ' · publiée ' + esc(x.rythme) : ''}</div>`));
   });
-  s.appendChild(t);
   const g = el('div', {class: 'grille large'}); s.appendChild(g);
   g.appendChild(carteBoussole()); g.appendChild(carteMonde()); g.appendChild(carteFrise());
   g.appendChild(carteComparer());
@@ -305,7 +312,7 @@ function carteBoussole() {
     sources: ['bourses', 'pétrole', 'or', 'taux 10 ans', 'BCE'], date: B.zones.map(z => z.date).sort()[0],
     rythme: 'un point par mois, recalculé à chaque relevé avec les cours du jour',
     notes: B.zones.filter(z => z.approximation).map(z => z.nom + ' : ' + z.approximation),
-    lecture: `Choisis une région (le Monde, en losange noir, sert toujours de repère ; « Tout » montre les positions sans les parcours). Chaque zone se déplace selon deux signaux : actions ÷ énergie (croissance, à droite) et or ÷ obligations (inflation, en haut), selon la règle de Charles Gave : moyenne sur ${B.reglages.courte / 12} an face à la moyenne sur ${B.reglages.longue / 12} ans. Le trait montre le parcours des ${D.boussole.zones[0] ? D.boussole.zones[0].trace.length : 0} derniers mois, le gros point la position actuelle.`};
+    lecture: `Choisis une région (le Monde, en losange noir, sert toujours de repère ; « Tout » montre les positions sans les parcours). Chaque zone se déplace selon deux signaux : actions ÷ énergie (croissance, à droite) et or ÷ obligations (inflation, en haut), selon la règle des cadrans : moyenne sur ${B.reglages.courte / 12} an face à la moyenne sur ${B.reglages.longue / 12} ans. Le trait montre le parcours des ${D.boussole.zones[0] ? D.boussole.zones[0].trace.length : 0} derniers mois, le gros point la position actuelle.`};
   const c = carteGraph({...g, series: [{data: [1]}]}, true);
   const div = c.querySelector('.zone-graph');
   const abs = B.absentes.length ? `<p class="msg">Sans point : ${B.absentes.map(a => `${esc(a.nom)} (${esc(a.pourquoi)})`).join(' · ')}</p>` : '';
@@ -447,7 +454,7 @@ function carteComparer() {
   const m = el('div', {class: 'puces', style: 'margin:6px 0 4px'}), p = el('div', {class: 'puces', style: 'margin:0 0 4px'});
   c.appendChild(m); c.appendChild(p);
   const div = el('div', {class: 'zone-graph'}); c.appendChild(div);
-  c.appendChild(el('div', {class: 'pied'}, 'Choisis une mesure puis jusqu\'à 5 pays · règles de Gave : un point par mois · inflation et taux : au dernier chiffre publié'));
+  c.appendChild(el('div', {class: 'pied'}, 'Choisis une mesure puis jusqu\'à 5 pays · règles des cadrans : un point par mois · inflation et taux : au dernier chiffre publié'));
   let mes = 0, choix = new Set(zs.filter(z => ['jp', 'us', 'fr'].includes(z.cle)).map(z => z.cle)), graph = null;
   const serie = (z) => {
     const g = z.graphiques.find(x => x.id === z.cle + mesures[mes][0]);
@@ -485,7 +492,6 @@ function region(R, i) {
     const st = z.sante && z.sante.note != null ? `<span class="regime" style="background:${NIV_COUL[z.sante.niveau]}22;color:${NIV_COUL[z.sante.niveau]}">santé ${z.sante.note}/100 · ${esc(z.sante.etat)}</span>` : '';
     zonesDiv.appendChild(el('div', {class: 'titre-zone'}, `<h3 style="font-size:16px">${esc(z.nom)}</h3>${reg}${st}`));
     if (z.sante) zonesDiv.appendChild(carteSante(z.sante, z.nom));
-    if (z.evolutions) zonesDiv.appendChild(carteEvolutions(z.evolutions));
     const g = el('div', {class: 'grille'});
     if (z.quadrant) {
       const q = carteGraph({titre: 'Quatre quadrants', series: [{data: [1]}], ...z.quadrant,
@@ -507,24 +513,6 @@ function region(R, i) {
 
 /* ---- cases vides et tableau des évolutions (identiques pour tous les pays) ---- */
 const carteAbsente = x => el('div', {class: 'carte absente'}, `<h3>${esc(x.titre)}</h3><p>Non disponible : ${esc(x.absent)}</p>`);
-function carteEvolutions(E) {
-  const c = el('div', {class: 'carte', style: 'margin-bottom:12px'});
-  const f = (v, l) => v == null ? '<span style="color:var(--texte3)">–</span>' : l.mode === 'pt'
-    ? `<span>${v > 0 ? '+' : ''}${NF(v, 2)} pt</span>`
-    : `<span class="${l.colore ? (v > 0 ? 'hausse' : v < 0 ? 'baisse' : '') : ''}">${v > 0 ? '+' : ''}${NF(v, 1)} %</span>`;
-  const val = l => l.valeur == null ? '–' : NF(l.valeur, Math.abs(l.valeur) < 10 ? 2 : Math.abs(l.valeur) < 1000 ? 1 : 0) + (l.unite ? ' ' + l.unite : '');
-  c.innerHTML = `<div class="entete"><h3>Évolutions</h3></div><div class="defile"><table class="evol">
-    <tr><th>Indicateur</th><th style="text-align:right">Dernière valeur</th>${E.colonnes.map(([k, n]) => `<th style="text-align:right">${n}</th>`).join('')}</tr>
-    ${E.lignes.map(l => `<tr><td>${l.statut ? `<span class="point p-${l.statut}"></span> ` : ''}${esc(l.nom)}${l.rythme ? `<small>publiée ${esc(l.rythme)}${l.date ? ' · au ' + DF(l.date) : ''}</small>` : ''}</td><td class="v" title="${l.date || ''}">${val(l)}</td>
-      ${E.colonnes.map(([k]) => `<td class="n">${f(l[k], l)}</td>`).join('')}</tr>`).join('')}</table></div>
-    <div class="pied">Variations en % (prix) ou en points (taux, inflation) · « – » : pas de donnée sûre, ou série publiée moins souvent (1 semaine pour une série mensuelle)</div>`;
-  return c;
-}
-
-/* ---- santé économique des pays ---- */
-const NIV = {bien: 'Bien', moyen: 'Moyen', mauvais: 'Mauvais'};
-const NIV_COUL = {bien: '#2e9e5b', moyen: '#d9a441', mauvais: '#d8413f'};
-const valSante = i => i.texte ? esc(i.texte) : i.valeur == null ? '–' : (['solde', 'courant', 'monnaie', 'taux_reel', 'croissance'].includes(i.cle) && i.valeur > 0 ? '+' : '') + NF(i.valeur, i.dec);
 function carteSante(S, nom) {
   const c = el('div', {class: 'carte', style: 'margin-bottom:12px'});
   const tete = S.note == null
@@ -609,8 +597,6 @@ function portefeuille() {
   const g = el('div', {class: 'grille'}); s.appendChild(g);
   g.style.marginTop = '12px';
   g.appendChild(carteGraph(P.graphiques[0]));
-  g.appendChild(carteDerive(P));
-  g.appendChild(carteGraph(P.graphiques[1]));
   g.appendChild(carteRegles(P));
 }
 function carteRegles(P) {
@@ -619,20 +605,6 @@ function carteRegles(P) {
   c.innerHTML = `<div class="entete"><h3>Mes règles</h3></div>${(P.regles || []).map(r => `<div class="regle"><span class="ic ${r.statut}">${ic[r.statut]}</span>
     <div><div style="font-size:13px">${esc(r.nom)}</div>${r.detail ? `<div class="msg">${esc(r.detail)}</div>` : ''}</div></div>`).join('')}
     <div class="pied">Règles écrites à l'avance dans config/regles.yaml · vert : respectée · rouge : à corriger</div>`;
-  return c;
-}
-function carteDerive(P) {
-  const c = el('div', {class: 'carte'});
-  c.innerHTML = `<div class="entete"><h3>Écart de chaque poche à son objectif</h3></div>`;
-  const div = el('div', {class: 'zone-graph'}); c.appendChild(div);
-  c.appendChild(el('div', {class: 'pied'}, '<span class="point p-vert"></span>Lignes pointillées : ±5 points, seuil habituel de rééquilibrage · cours publiés chaque jour ouvré'));
-  planifier(div, () => ({animation: false, grid: {left: 8, right: 60, top: 10, bottom: 10, containLabel: true},
-    xAxis: {type: 'value', min: v => Math.min(-6, Math.floor(v.min)), max: v => Math.max(6, Math.ceil(v.max)), splitNumber: 4, axisLabel: {...axeTexte, formatter: '{value}'}, name: 'points', nameLocation: 'end', nameTextStyle: {color: C.texte3, fontSize: 10}, splitLine: {lineStyle: {color: C.grille}}},
-    yAxis: {type: 'category', data: P.derive.map(d => d.nom), inverse: true, axisLabel: {...axeTexte, color: C.texte, width: 130, overflow: 'break'}, axisTick: {show: false}, axisLine: {lineStyle: {color: C.axe}}},
-    tooltip: {confine: true, backgroundColor: C.carte, borderColor: C.axe, textStyle: {color: C.texte, fontSize: 12}, formatter: p => `${esc(p.name)}<br>${NF(P.derive[p.dataIndex].actuel, 1)} % pour un objectif de ${P.derive[p.dataIndex].objectif} %`},
-    series: [{type: 'bar', barMaxWidth: 18, data: P.derive.map(d => ({value: +(d.actuel - d.objectif).toFixed(1), itemStyle: {color: Math.abs(d.actuel - d.objectif) > 5 ? C.rouge : PAL[0], borderRadius: 3}})),
-      label: {show: true, position: 'right', color: C.texte2, fontSize: 11, formatter: p => NF(P.derive[p.dataIndex].actuel, 1) + ' %'},
-      markLine: {silent: true, symbol: 'none', lineStyle: {color: C.texte2, type: [6, 4]}, label: {show: false}, data: [{xAxis: -5}, {xAxis: 5}, {xAxis: 0, lineStyle: {type: 'solid', color: C.axe}}]}}]}));
   return c;
 }
 /* ---- fiabilité ---- */

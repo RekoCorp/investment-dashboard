@@ -38,12 +38,10 @@ def proche(a, b, tol=1e-6, rel=True) -> bool:
 BORNES = {"bourses": (1e-3, 1e7), "changes": (1e-4, 1e6), "taux10": (-1.5, 30), "inflation": (-10, 60),
           "taux3m": (-1.5, 40), "avance": (50, 130), "bigmac": (-90, 150),
           "fmi_croissance": (-25, 25), "fmi_chomage": (0, 40), "fmi_dette": (0, 300), "fmi_solde": (-30, 20),
-          "fmi_courant": (-30, 40), "fmi_inflation": (-10, 100), "fmi_primaire": (-30, 20), "bm_stabilite": (-3, 3), "bm_dependance": (10, 150), "energie": (0, 1000), "fmi_depenses": (5, 80), "fmi_recettes": (5, 80), "fmi_population": (1e5, 2e9), "credit": (-80, 80), "hongkong": (1e4, 1e8), "styles": (0.1, 1e5), "crypto": (1e-3, 1e7), "themes": (0.01, 1e5)}
-PAR_CLE = {("cycle_us", "m2"): (3000, 60000), ("cycle_us", "pib_nominal"): (5000, 1e5), ("cycle_us", "capi_actions"): (1e6, 5e8),
-           ("cycle_us", "bilan_fed"): (1e5, 3e7), ("zone_euro", "m3"): (-15, 30), ("zone_euro", "bilan_bce"): (1e5, 3e7), ("matieres", "or_usd"): (250, 10000), ("matieres", "brent_usd"): (10, 250),
-           ("matieres", "cuivre_usd"): (0.5, 20), ("cycle_us", "vix"): (5, 90),
-           ("cycle_us", "courbe_10_2"): (-4, 5), ("cycle_us", "fed"): (-1, 25), ("cycle_us", "inflation_anticipee"): (-2, 6),
-           ("cycle_us", "taux_reel"): (-3, 6), ("cycle_us", "recession"): (0, 1), ("cycle_us", "chomage"): (2, 20)}
+          "fmi_courant": (-30, 40), "fmi_inflation": (-10, 100), "fmi_primaire": (-30, 20), "bm_stabilite": (-3, 3), "bm_dependance": (10, 150), "energie": (0, 1000), "fmi_depenses": (5, 80), "fmi_recettes": (5, 80), "fmi_population": (1e5, 2e9), "credit": (-80, 80), "hongkong": (1e4, 1e8), "styles": (0.1, 1e5), "bitcoin": (0.05, 1e10), "crypto": (1e-3, 1e7), "themes": (0.01, 1e5)}
+PAR_CLE = {("cycle_us", "m2"): (3000, 60000), ("cycle_us", "pib_nominal"): (5000, 1e5),
+           ("zone_euro", "m3"): (-15, 30), ("matieres", "or_usd"): (250, 10000), ("matieres", "brent_usd"): (10, 250),
+           ("matieres", "cuivre_usd"): (0.5, 20)}
 TROU_MAX = {"D": 15, "M": 70, "Q": 200, "S": 400, "A": 800}
 
 
@@ -55,7 +53,7 @@ def integrite(d: dict, evals: list, raccords: set = frozenset()) -> None:
         nom = f"{g}/{k}"
         ok(s.index.is_monotonic_increasing and s.index.is_unique, nom, "dates non triées ou en double")
         ok(np.isfinite(s.values).all(), nom, "valeurs non finies")
-        ok(s.index.max() <= aujourd_hui + pd.Timedelta(days=1) or (g, k) == ("cycle_us", "recession"), nom,
+        ok(s.index.max() <= aujourd_hui + pd.Timedelta(days=1), nom,
            f"date future {s.index.max():%Y-%m-%d}")
         if g == "taux10" and len(s) > 60:   # les taux courts bougent par décisions de banque centrale : sauts réels
             # rupture de niveau (ex. raccord de deux séries de nature différente) : saut mensuel hors de toute proportion
@@ -103,27 +101,7 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         if pz is None:
             ok(False, f"page {cle}", "absente")
             continue
-        ev = {l["nom"]: l for l in pz["evolutions"]["lignes"]}
         eq = d.get(("bourses", cle))
-        # 2a. variation sur 1 an de la bourse (monnaie locale), recalculée
-        if eq is not None:
-            dfin = eq.index[-1]
-            ref = dernier_avant(eq, dfin - pd.Timedelta(days=365))
-            attendu = (eq.iloc[-1] / ref - 1) * 100
-            ok(proche(ev["Bourse, en monnaie locale"]["a1"], attendu, 0.02, rel=False), f"{cle} bourse 1 an",
-               f"affiché {ev['Bourse, en monnaie locale']['a1']} / recalculé {attendu:.2f}")
-            # 2b. bourse en euros = indice ÷ (monnaie locale pour 1 €), à la dernière date
-            if dev != "eur":
-                fx = dernier_avant(loc_par_eur(dev), dfin)
-                ok(proche(ev["Bourse, en euros"]["valeur"], eq.iloc[-1] / fx, 1e-3), f"{cle} bourse en euros",
-                   f"affiché {ev['Bourse, en euros']['valeur']} / recalculé {eq.iloc[-1] / fx:.4f}")
-        # 2c. monnaie face à l'euro sur 1 an (l'euro face au dollar pour la zone euro)
-        s = usd if dev == "eur" else loc_par_eur(dev)
-        if s is not None:
-            ref = dernier_avant(s, s.index[-1] - pd.Timedelta(days=365))
-            att = (s.iloc[-1] / ref - 1) * 100 if dev == "eur" else (ref / s.iloc[-1] - 1) * 100
-            nom = [n for n in ev if n.startswith("Sa monnaie")][0]
-            ok(proche(ev[nom]["a1"], att, 0.02, rel=False), f"{cle} monnaie 1 an", f"affiché {ev[nom]['a1']} / recalculé {att:.2f}")
         # 2d. taux réel = dernier taux 10 ans − dernière inflation, au même mois
         sante = {i["cle"]: i for i in pz["sante"]["indicateurs"]}
         tx, inf = d.get(("taux10", cle)), d.get(("inflation", cle))
@@ -170,7 +148,7 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
             if k in sante:
                 an = int(sante[k]["periode"][:4])
                 ok(an <= pd.Timestamp.today().year - 1, f"{cle} FMI {k}", f"année {an} = prévision ?")
-        # 2g. règle de Gave recalculée : (actions ÷ Brent en monnaie locale), moyenne 12 mois ÷ moyenne 84 mois − 1
+        # 2g. règle des cadrans recalculée : (actions ÷ Brent en monnaie locale), moyenne 12 mois ÷ moyenne 84 mois − 1
         g = {x["id"]: x for x in pz["graphiques"]}
         rc = g.get(f"{cle}_rcroiss")
         if rc and not rc.get("absent") and eq is not None:
@@ -248,7 +226,7 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         att = (btc / oo).dropna().iloc[-1]
         ok(proche(cr["series"][0]["data"][-1][1], att, 1e-3), "bitcoin en onces d'or", f"affiché {cr['series'][0]['data'][-1][1]} / recalculé {att:.4f}")
 
-    # 2l. boussole : saturation de l'axe (|signal| au bord) ; le cadran, lui, ne dépend que du signe de l'écart de Gave
+    # 2l. boussole : saturation de l'axe (|signal| au bord) ; le cadran, lui, ne dépend que du signe de l'écart
     lim = p["boussole"]["reglages"].get("limite", 3) - 1e-3
     sat = [z["nom"] for z in p["boussole"]["zones"] if max(abs(z["trace"][-1][0]), abs(z["trace"][-1][1])) >= lim]
     print(f"  boussole : {len(sat)} points sur {len(p['boussole']['zones'])} au maximum de l'axe inflation : {sat}")
@@ -266,8 +244,8 @@ def pertinence(cfg, d, p) -> None:
                         (("inflation", "fr"), "inflation France (IPCH)"), (("matieres", "brent_usd"), "Brent $"),
                         (("matieres", "or_usd"), "or $"), (("changes", "usd"), "euro en dollars"),
                         (("changes", "jpy"), "euro en yens"), (("bourses", "us"), "S&P 500"), (("bourses", "fr"), "CAC 40"),
-                        (("bourses", "jp"), "Nikkei 225"), (("crypto", "btc"), "bitcoin $"), (("cycle_us", "chomage"), "chômage US"),
-                        (("cycle_us", "fed"), "taux de la Fed"), (("taux3m", "ez"), "taux 3 mois zone euro")]:
+                        (("bourses", "jp"), "Nikkei 225"), (("crypto", "btc"), "bitcoin $"),
+                        (("taux3m", "ez"), "taux 3 mois zone euro")]:
         s = d.get((g, k))
         if s is not None:
             print(f"  {lib:28} {s.iloc[-1]:>12.4g}  au {s.index[-1]:%Y-%m-%d}   (il y a 1 an : {s[s.index <= s.index[-1] - pd.Timedelta(days=365)].iloc[-1]:.4g})")
@@ -311,8 +289,8 @@ def main() -> int:
     recalculs(cfg, affich, evals, p)
     pertinence(cfg, affich, p)
     print("\n## Relevé des indicateurs structurels (pour relecture humaine)")
-    for (g, k) in [("hongkong", "depots_usd"), ("hongkong", "depots_tous"), ("cycle_us", "bilan_fed"), ("cycle_us", "pib_nominal"), ("cycle_us", "capi_actions"), ("cycle_us", "m2"),
-                   ("zone_euro", "m3"), ("zone_euro", "bilan_bce"), ("styles", "efficacite"), ("styles", "rarete")]:
+    for (g, k) in [("bitcoin", "mvrv"), ("bitcoin", "prix_realise"), ("bitcoin", "hashrate"), ("hongkong", "depots_usd"), ("hongkong", "depots_tous"), ("cycle_us", "pib_nominal"), ("cycle_us", "m2"),
+                   ("zone_euro", "m3"), ("styles", "efficacite"), ("styles", "rarete")]:
         s = affich.get((g, k))
         print(f"  {g}/{k} : " + ("absent" if s is None or not len(s) else f"{s.iloc[-1]:,.4g} au {s.index[-1]:%d/%m/%Y}"))
     for r in p["regions"]:

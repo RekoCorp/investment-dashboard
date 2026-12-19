@@ -1,0 +1,6 @@
+__ADRESSE__ {
+	root * __DOSSIER__/site
+	file_server
+	encode gzip
+	header Cache-Control "no-cache"
+}

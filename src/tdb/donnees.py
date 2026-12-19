@@ -34,7 +34,9 @@ def charger_config() -> dict:
                        "sources": [{"type": "imf_weo", "indicateur": code, "pays": z["iso3"]}]}
             for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3")}
     # indicateurs annuels de la Banque mondiale (groupes bm_*), même principe
-    tous = ";".join(z["iso3"] for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3"))
+    # la Banque mondiale ne publie pas tous les territoires (ex. Taïwan) : une zone peut s'en exclure (banque_mondiale: non)
+    bm = lambda z: z.get("iso3") and z.get("banque_mondiale", True) not in (False, "non")
+    tous = ";".join(z["iso3"] for r in cfg["zones"]["regions"] for z in r["zones"] if bm(z))
     libelles: dict = {}
     publications = {"stabilite": "chaque année (indicateurs de gouvernance publiés vers septembre)",
                     "dependance": "chaque année (démographie de l'ONU reprise par la Banque mondiale, vers juillet)"}
@@ -49,13 +51,13 @@ def charger_config() -> dict:
                                   # secours : la même base de la Banque mondiale, recopiée chaque jour par DBnomics
                                   + ([] if code.endswith(".EST") else [{"type": "dbnomics", "fournisseur": "WB", "jeu": "WDI",
                                                                         "serie": f"A-{code}-{z['iso3']}"}])}
-            for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3")}
+            for r in cfg["zones"]["regions"] for z in r["zones"] if bm(z)}
     # excès de crédit privé (BRI), même jeu de pays
     cfg["series"]["credit"] = {
         z["cle"]: {"nom": f"Écart du crédit privé à sa tendance {z['nom']}", "unite": "pt PIB", "frequence": "Q",
                    "publication": "chaque trimestre, environ 6 mois après sa fin (BRI)",
                    "sources": [{"type": "bis_credit", "pays": z["cle"].upper()}]}
-        for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3")}
+        for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3") and z.get("bri_credit", True) not in (False, "non")}
     # autosuffisance énergétique (Energy Institute via Our World in Data), deux adresses de la même publication
     cfg["series"]["energie"] = {
         z["cle"]: {"nom": f"Autosuffisance énergétique {z['nom']}", "unite": "%", "frequence": "A",

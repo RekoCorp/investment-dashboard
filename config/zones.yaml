@@ -13,8 +13,8 @@
 # et de la taille des marchés d'obligations d'État (obligations). Les poids sont renormalisés quand un pays manque.
 monde:
   nom: Monde
-  poids_actions: {us: 64, jp: 5, gb: 3.3, cn: 3, ca: 3, fr: 2.6, de: 2.2, in: 2, au: 1.7, kr: 1.2, it: 0.6, br: 0.5, mx: 0.25}
-  poids_obligations: {us: 40, jp: 13, cn: 12, gb: 5, fr: 5, it: 4.5, de: 4.5, ca: 2, au: 1.5, kr: 1.5, in: 1.5, br: 1, mx: 0.5}
+  poids_actions: {us: 64, jp: 5, gb: 3.3, cn: 3, ca: 3, fr: 2.6, de: 2.2, ch: 2.2, tw: 2, in: 2, au: 1.7, kr: 1.2, es: 0.6, it: 0.6, br: 0.5, mx: 0.25}
+  poids_obligations: {us: 40, jp: 13, cn: 12, gb: 5, fr: 5, it: 4.5, de: 4.5, es: 3, ca: 2, au: 1.5, kr: 1.5, in: 1.5, br: 1, ch: 0.5, tw: 0.5, mx: 0.5}
 
 regions:
   - nom: Asie-Pacifique
@@ -24,6 +24,8 @@ regions:
       - {cle: in, iso3: IND, categorie: emergent, pays: [India], nom: Inde, devise: inr, boussole: oui, taux_court: in}
       - {cle: kr, iso3: KOR, categorie: avance, pays: [South Korea], nom: Corée du Sud, devise: krw, boussole: oui, taux_court: kr}
       - {cle: au, iso3: AUS, categorie: avance, pays: [Australia], nom: Australie, devise: aud, boussole: oui, taux_court: au}
+      # Taïwan : ni Banque mondiale (elle n'y publie pas), ni indicateur avancé de l'OCDE, ni historique long du taux à 10 ans
+      - {cle: tw, iso3: TWN, categorie: avance, pays: [Taiwan], nom: Taïwan, devise: twd, boussole: oui, taux_court: tw, banque_mondiale: non, bri_credit: non}
   - nom: Amériques
     zones:
       - {cle: us, iso3: USA, categorie: avance, pays: [United States of America], nom: États-Unis, devise: usd, boussole: oui, taux_court: us}
@@ -35,4 +37,6 @@ regions:
       - {cle: de, iso3: DEU, categorie: avance, pays: [Germany], nom: Allemagne, devise: eur, boussole: oui, taux_court: ez}
       - {cle: fr, iso3: FRA, categorie: avance, pays: [France], nom: France, devise: eur, boussole: oui, taux_court: ez}
       - {cle: it, iso3: ITA, categorie: avance, pays: [Italy], nom: Italie, devise: eur, boussole: oui, taux_court: ez}
+      - {cle: es, iso3: ESP, categorie: avance, pays: [Spain], nom: Espagne, devise: eur, boussole: oui, taux_court: ez}
+      - {cle: ch, iso3: CHE, categorie: avance, pays: [Switzerland], nom: Suisse, devise: chf, boussole: oui, taux_court: ch}
       - {cle: gb, iso3: GBR, categorie: avance, pays: [United Kingdom], nom: Royaume-Uni, devise: gbp, boussole: oui, taux_court: gb}

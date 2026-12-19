@@ -1,27 +1,32 @@
 """Faut-il lancer une mise à jour maintenant ?
 
 GitHub ne garantit pas l'heure des tâches planifiées : il les retarde, et en abandonne parfois.
-Un passage de rattrapage tourne donc chaque heure. Il ne relance la mise à jour que si le dernier
-relevé prévu (config/reglages.yaml : releves_utc) n'a pas encore été fait. Tous les autres
+Les relevés sont lancés par cron-job.org. Un passage de rattrapage GitHub tourne toutes les 30 minutes : il ne
+relance la mise à jour que si le dernier relevé prévu (config/reglages.yaml : releves_paris) n'a pas été fait. Tous les autres
 déclenchements (relevé prévu, bouton, envoi de code) lancent toujours la mise à jour.
 """
 import json, os, re, sys
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import requests
 import yaml
 
 RATTRAPAGE = "7,37 * * * *"
-SITE = "https://reko-co.github.io/tableau-de-bord/"
+_depot = os.environ.get("GITHUB_REPOSITORY", "reko-co/tableau-de-bord").split("/")
+SITE = os.environ.get("SITE_URL") or f"https://{_depot[0]}.github.io/{_depot[1]}/"   # marche aussi pour une copie du dépôt
+PARIS = ZoneInfo("Europe/Paris")
 
 
 def dernier_creneau(maintenant: datetime, releves: list[str]) -> datetime:
+    """Dernier relevé prévu (heures de Paris) déjà passé, en UTC."""
     cands = []
+    local = maintenant.astimezone(PARIS)
     for j in (0, 1):
-        jour = (maintenant - timedelta(days=j)).date()
+        jour = (local - timedelta(days=j)).date()
         for hm in releves:
             h, m = map(int, hm.split(":"))
-            d = datetime(jour.year, jour.month, jour.day, h, m, tzinfo=timezone.utc)
+            d = datetime(jour.year, jour.month, jour.day, h, m, tzinfo=PARIS).astimezone(timezone.utc)
             if d <= maintenant:
                 cands.append(d)
     return max(cands)
@@ -42,12 +47,12 @@ def decider(evenement: str, planif: str, maintenant: datetime, releves: list[str
     if genere is None:
         return True, "date de la page publiée illisible : on met à jour par prudence"
     if genere >= c - timedelta(minutes=5):
-        return False, f"relevé de {c:%H:%M} UTC déjà fait (page du {genere:%d/%m %H:%M} UTC)"
-    return True, f"relevé de {c:%H:%M} UTC manqué par GitHub (page du {genere:%d/%m %H:%M} UTC) : rattrapage"
+        return False, f"relevé de {c.astimezone(PARIS):%H:%M} (Paris) déjà fait (page du {genere:%d/%m %H:%M} UTC)"
+    return True, f"relevé de {c.astimezone(PARIS):%H:%M} (Paris) manqué par GitHub (page du {genere:%d/%m %H:%M} UTC) : rattrapage"
 
 
 def main() -> int:
-    releves = yaml.safe_load(open("config/reglages.yaml", encoding="utf-8"))["releves_utc"]
+    releves = yaml.safe_load(open("config/reglages.yaml", encoding="utf-8"))["releves_paris"]
     maintenant = datetime.now(timezone.utc)
     ev, planif = os.environ.get("GITHUB_EVENT_NAME", ""), os.environ.get("PLANIF", "")
     genere, autre = None, False
