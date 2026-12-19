@@ -268,9 +268,9 @@ def test_toutes_les_zones_et_le_monde_ont_une_boussole():
     p = calculs.construire(cfg, controles.affichables(d, ev), ev, True, "test")
     noms = {z["nom"] for z in p["boussole"]["zones"]}
     zones = [z for r in cfg["zones"]["regions"] for z in r["zones"]]
-    assert len(zones) == 15                                                 # + Espagne, Suisse (19/12)
+    assert len(zones) == 14                                                 # + Espagne, Suisse ; − Brésil (19/12)
     attendus = {z["nom"] for z in zones if z["boussole"] == "oui"} | {"Monde"}
-    assert len(attendus) == 16
+    assert len(attendus) == 15
     assert attendus <= noms
     assert not p["boussole"]["absentes"]
 
@@ -337,7 +337,7 @@ def test_bilan_sante_note_et_securite():
     d = donnees.prolonger_escaliers(d, etats)
     ev = controles.evaluer(etats, d, cfg["reglages"])
     p = calculs.construire(cfg, controles.affichables(d, ev), ev, True, "test")
-    assert "dette_france" not in p and len(p["sante"]["lignes"]) == 15
+    assert "dette_france" not in p and len(p["sante"]["lignes"]) == 14
     fr = next(z for r in p["regions"] for z in r["zones"] if z["cle"] == "fr")["sante"]
     pts = {"bien": 2, "moyen": 1, "mauvais": 0}
     comptes = [i for i in fr["indicateurs"] if not i["informatif"]]                      # le Big Mac informe, ne note pas
@@ -1102,8 +1102,7 @@ def test_espagne_suisse_sans_taiwan():
     europe = next(r for r in p["regions"] if r["nom"] == "Europe")
     assert {"es", "ch"} <= {z["cle"] for z in europe["zones"]}
     assert all("tw" not in g for g in cfg["series"].values() if isinstance(g, dict))
-    br = next(c for c in p["carte"] if c["cle"] == "br")
-    assert "pourquoi" in br                                                   # le Brésil est sur la carte, avec sa raison
+    assert "br" not in {c["cle"] for c in p["carte"]}                          # Brésil retiré le 19/12 : cadran impossible à fiabiliser
 
 def test_crypto_long_terme():
     cfg, ev, p = _payload_demo()

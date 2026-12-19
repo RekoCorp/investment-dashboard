@@ -231,3 +231,7 @@ Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 20
 - Redondance ajoutée : BRI crédit (BRI → DBnomics), puissance de calcul du bitcoin (mempool.space → Blockchain.com). `scripts/secours.py` contrôle désormais aussi ces secours (échantillon de 2 pays par groupe de 15).
 - FMI : deux adresses officielles (DataMapper puis API SDMX). La copie DBnomics a été testée puis écartée : édition ancienne (Japon : solde public +302 %, population en millions au lieu de personnes). Un secours faux est pire que pas de secours.
 - Restent à source unique, faute d'alternative gratuite et fiable : MVRV (BGeometrics), indice Big Mac (The Economist), stabilité politique (Banque mondiale), Hong Kong (HKMA). Si la source tombe, la dernière valeur en mémoire est gardée puis masquée une fois périmée.
+
+## 19. Brésil retiré (19/12/2026)
+
+Le cadran du Brésil ne peut pas être fiable : le vrai taux à 10 ans n'est coté gratuitement que depuis décembre 2025, et la règle d'inflation demande 7 ans d'historique (fiable vers 2032 au plus tôt). L'ETF IRFM11 n'a pas été retenu : non vérifiable depuis cette session, et un indice d'obligations à taux fixe toutes échéances n'est pas le taux à 10 ans. Le Brésil est retiré (zones, séries, poids du monde) ; les poids du monde se répartissent sur les 14 pays restants. Les sections précédentes qui le citent décrivent l'état d'alors.

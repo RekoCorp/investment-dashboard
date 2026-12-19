@@ -60,7 +60,6 @@ changes:
   inr: {nom: Roupie, frequence: D, recoupement: oui, sources: [{type: ecb, devise: INR}, {type: fred_cross, id: DEXINUS}]}
   gbp: {nom: Livre sterling, frequence: D, sources: [{type: ecb, devise: GBP}, {type: fred_cross, id: DEXUSUK, invert: true}]}
   cad: {nom: Dollar canadien, frequence: D, recoupement: oui, sources: [{type: ecb, devise: CAD}, {type: fred_cross, id: DEXCAUS}]}
-  brl: {nom: Réal brésilien, frequence: D, recoupement: oui, sources: [{type: ecb, devise: BRL}, {type: fred_cross, id: DEXBZUS}]}
   mxn: {nom: Peso mexicain, frequence: D, recoupement: oui, sources: [{type: ecb, devise: MXN}, {type: fred_cross, id: DEXMXUS}]}
   idr: {nom: Roupie indonésienne, frequence: D, sources: [{type: ecb, devise: IDR}, {type: bis_change, pays: ID, devise: IDR}]}
 
@@ -77,7 +76,6 @@ bourses:
   de: {nom: DAX, frequence: D, approximation: "le DAX inclut les dividendes, contrairement aux autres indices", sources: [{type: yahoo, ticker: ^GDAXI}, {type: cnbc, symbole: ".GDAXI"}, {type: stooq, symbole: "^dax"}]}
   gb: {nom: FTSE 100, frequence: D, sources: [{type: yahoo, ticker: ^FTSE}, {type: cnbc, symbole: ".FTSE"}, {type: stooq, symbole: "^ukx"}]}
   ca: {nom: S&P/TSX, frequence: D, sources: [{type: yahoo, ticker: ^GSPTSE}, {type: cnbc, symbole: ".GSPTSE"}]}
-  br: {nom: Ibovespa, frequence: D, sources: [{type: yahoo, ticker: ^BVSP}, {type: cnbc, symbole: ".BVSP"}]}
   it: {nom: FTSE MIB, frequence: D, sources: [{type: yahoo, ticker: FTSEMIB.MI}, {type: cnbc, symbole: ".FTMIB"}]}
   es: {nom: IBEX 35, frequence: D, sources: [{type: yahoo, ticker: "^IBEX"}, {type: cnbc, symbole: ".IBEX"}]}
   ch: {nom: SMI, frequence: D, sources: [{type: yahoo, ticker: "^SSMI"}, {type: cnbc, symbole: ".SSMI"}]}
@@ -96,7 +94,6 @@ taux10:
   gb: {nom: Taux 10 ans Royaume-Uni, frequence: D, fraicheur_jours: 7, masquer_jours: 120, sources: [{type: banque_angleterre, serie: IUDMNPY}, {type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "GBR.M.IRLT.PA._Z._Z._Z._Z.N"}, {type: fred, id: IRLTLT01GBM156N}]}
   ca: {nom: Taux 10 ans Canada, frequence: D, fraicheur_jours: 7, masquer_jours: 120, sources: [{type: banque_canada, serie: BD.CDN.10YR.DQ.YLD}, {type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "CAN.M.IRLT.PA._Z._Z._Z._Z.N"}, {type: fred, id: IRLTLT01CAM156N}], historique: {type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "CAN.M.IRLT.PA._Z._Z._Z._Z.N"}}
   cn: {nom: Taux 10 ans Chine, frequence: D, fraicheur_jours: 7, masquer_jours: 120, publication: "chaque jour ouvré (cours de marché ; historique long : moyennes mensuelles officielles)", sources: [{type: cnbc, symbole: "CN10Y-CN", taux: oui}, {type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "CHN.M.IRLT.PA._Z._Z._Z._Z.N"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_FINMARK", serie: "CHN.M.IRLT.PA._Z._Z._Z._Z.N"}], historique: {type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "CHN.M.IRLT.PA._Z._Z._Z._Z.N"}}
-  br: {nom: Taux 10 ans Brésil, frequence: D, fraicheur_jours: 7, masquer_jours: 30, publication: "chaque jour ouvré (cours de marché)", approximation: "historique limité aux cotations quotidiennes disponibles : la série de l'OCDE pour le Brésil n'est pas le rendement de l'obligation à 10 ans (environ 9 % contre 14 à 15 % sur le marché)", prolonger_memoire_depuis: "2025-12-15", sources: [{type: cnbc, symbole: "BR10Y-BR", taux: oui}]}
   it: {nom: Taux 10 ans Italie, frequence: D, fraicheur_jours: 7, masquer_jours: 120, publication: "chaque jour ouvré (cours de marché ; historique long : moyennes mensuelles officielles)", sources: [{type: cnbc, symbole: "IT10Y-IT", taux: oui}, {type: eurostat, geo: IT, dataset: irt_lt_mcby_m, filtres: {}}, {type: fred, id: IRLTLT01ITM156N}], historique: {type: eurostat, geo: IT, dataset: irt_lt_mcby_m, filtres: {}}}
   es: {nom: Taux 10 ans Espagne, frequence: D, fraicheur_jours: 7, masquer_jours: 120, publication: "chaque jour ouvré (cours de marché ; historique long : moyennes mensuelles officielles)", sources: [{type: cnbc, symbole: "ES10Y-ES", taux: oui}, {type: eurostat, geo: ES, dataset: irt_lt_mcby_m, filtres: {}}, {type: fred, id: IRLTLT01ESM156N}], historique: {type: eurostat, geo: ES, dataset: irt_lt_mcby_m, filtres: {}}}
   ch: {nom: Taux 10 ans Suisse, frequence: D, fraicheur_jours: 7, masquer_jours: 120, publication: "chaque jour ouvré (cours de marché ; historique long : moyennes mensuelles officielles)", sources: [{type: cnbc, symbole: "CH10Y-CH", taux: oui}, {type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "CHE.M.IRLT.PA._Z._Z._Z._Z.N"}, {type: fred, id: IRLTLT01CHM156N}], historique: {type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "CHE.M.IRLT.PA._Z._Z._Z._Z.N"}}
@@ -115,7 +112,6 @@ inflation:
   de: {nom: Inflation Allemagne, frequence: M, sources: [{type: eurostat, geo: DE}, {type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "DEU.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "DEU.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "DEU.CPI._T.YOY_PCH_PA_PT.M"}]}
   gb: {nom: Inflation Royaume-Uni, frequence: M, sources: [{type: ons, cdid: D7G7, jeu: MM23}, {type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "GBR.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "GBR.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "GBR.CPI._T.YOY_PCH_PA_PT.M"}]}
   ca: {nom: Inflation Canada, frequence: M, sources: [{type: statcan, vecteur: 41690973, glissement_annuel: oui}, {type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "CAN.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "CAN.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "CAN.CPI._T.YOY_PCH_PA_PT.M"}]}
-  br: {nom: Inflation Brésil, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "BRA.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "BRA.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "BRA.CPI._T.YOY_PCH_PA_PT.M"}]}
   it: {nom: Inflation Italie, frequence: M, sources: [{type: eurostat, geo: IT}, {type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "ITA.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "ITA.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "ITA.CPI._T.YOY_PCH_PA_PT.M"}]}
   es: {nom: Inflation Espagne, frequence: M, sources: [{type: eurostat, geo: ES}, {type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "ESP.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: DSD_PRICES@DF_PRICES_ALL, serie: "ESP.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "ESP.CPI._T.YOY_PCH_PA_PT.M"}]}
   ch: {nom: Inflation Suisse, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "CHE.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: DSD_PRICES@DF_PRICES_ALL, serie: "CHE.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "CHE.CPI._T.YOY_PCH_PA_PT.M"}]}
@@ -134,7 +130,6 @@ avance:
   de: {nom: Indicateur avancé Allemagne, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "DEU.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "DEU.M.LI.IX._Z.AA.IX._Z.H"}]}
   gb: {nom: Indicateur avancé Royaume-Uni, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "GBR.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "GBR.M.LI.IX._Z.AA.IX._Z.H"}]}
   ca: {nom: Indicateur avancé Canada, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "CAN.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "CAN.M.LI.IX._Z.AA.IX._Z.H"}]}
-  br: {nom: Indicateur avancé Brésil, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "BRA.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "BRA.M.LI.IX._Z.AA.IX._Z.H"}]}
   it: {nom: Indicateur avancé Italie, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "ITA.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "ITA.M.LI.IX._Z.AA.IX._Z.H"}]}
   es: {nom: Indicateur avancé Espagne, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "ESP.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: DSD_STES@DF_CLI, serie: "ESP.M.LI.IX._Z.AA.IX._Z.H"}]}
   mx: {nom: Indicateur avancé Mexique, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "MEX.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "MEX.M.LI.IX._Z.AA.IX._Z.H"}]}
@@ -152,7 +147,6 @@ taux3m:
   gb: {nom: Taux 3 mois Royaume-Uni, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: bis_taux, pays: GB}, {type: fred, id: IR3TIB01GBM156N}]}
   ca: {nom: Taux 3 mois Canada, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "CAN.M.IR3TIB.PA._Z._Z._Z._Z.N"}, {type: fred, id: IR3TIB01CAM156N}, {type: bis_taux, pays: CA}]}
   mx: {nom: Taux 3 mois Mexique, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "MEX.M.IR3TIB.PA._Z._Z._Z._Z.N"}, {type: fred, id: IR3TIB01MXM156N}, {type: bis_taux, pays: MX}]}
-  br: {nom: Taux directeur Brésil (Selic), frequence: M, approximation: "taux directeur de la banque centrale (BRI)", sources: [{type: bis_taux, pays: BR}]}
 
 # Indice Big Mac (The Economist, publié sur GitHub) : sur- ou sous-évaluation de chaque monnaie face à l'euro, en %.
 # Deux relevés par an. Valeur brute, non corrigée du niveau de vie.
@@ -165,7 +159,6 @@ bigmac:
   in: {nom: Big Mac Inde, frequence: S, sources: [{type: bigmac, iso: IND}]}
   us: {nom: Big Mac États-Unis, frequence: S, sources: [{type: bigmac, iso: USA}]}
   ca: {nom: Big Mac Canada, frequence: S, sources: [{type: bigmac, iso: CAN}]}
-  br: {nom: Big Mac Brésil, frequence: S, sources: [{type: bigmac, iso: BRA}]}
   gb: {nom: Big Mac Royaume-Uni, frequence: S, sources: [{type: bigmac, iso: GBR}]}
   mx: {nom: Big Mac Mexique, frequence: S, sources: [{type: bigmac, iso: MEX}]}
   de: {nom: "Big Mac zone euro (face au dollar)", frequence: S, sources: [{type: bigmac, iso: EUZ, base: USD}]}

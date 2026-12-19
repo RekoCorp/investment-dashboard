@@ -13,8 +13,8 @@
 # et de la taille des marchés d'obligations d'État (obligations). Les poids sont renormalisés quand un pays manque.
 monde:
   nom: Monde
-  poids_actions: {us: 64, jp: 5, gb: 3.3, cn: 3, ca: 3, fr: 2.6, de: 2.2, ch: 2.2, in: 2, au: 1.7, kr: 1.2, es: 0.6, it: 0.6, br: 0.5, mx: 0.25}
-  poids_obligations: {us: 40, jp: 13, cn: 12, gb: 5, fr: 5, it: 4.5, de: 4.5, es: 3, ca: 2, au: 1.5, kr: 1.5, in: 1.5, br: 1, ch: 0.5, mx: 0.5}
+  poids_actions: {us: 64, jp: 5, gb: 3.3, cn: 3, ca: 3, fr: 2.6, de: 2.2, ch: 2.2, in: 2, au: 1.7, kr: 1.2, es: 0.6, it: 0.6, mx: 0.25}
+  poids_obligations: {us: 40, jp: 13, cn: 12, gb: 5, fr: 5, it: 4.5, de: 4.5, es: 3, ca: 2, au: 1.5, kr: 1.5, in: 1.5, ch: 0.5, mx: 0.5}
 
 regions:
   - nom: Asie-Pacifique
@@ -28,7 +28,6 @@ regions:
     zones:
       - {cle: us, iso3: USA, categorie: avance, pays: [United States of America], nom: États-Unis, devise: usd, boussole: oui, taux_court: us}
       - {cle: ca, iso3: CAN, categorie: avance, pays: [Canada], nom: Canada, devise: cad, boussole: oui, taux_court: ca}
-      - {cle: br, iso3: BRA, categorie: emergent, pays: [Brazil], nom: Brésil, devise: brl, boussole: oui, taux_court: br, pourquoi: "le vrai taux à 10 ans n'est coté gratuitement que depuis décembre 2025 : la règle inflation demande 7 ans d'historique"}
       - {cle: mx, iso3: MEX, categorie: emergent, pays: [Mexico], nom: Mexique, devise: mxn, boussole: oui, taux_court: mx}
   - nom: Europe
     zones:

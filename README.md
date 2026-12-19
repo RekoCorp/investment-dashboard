@@ -17,7 +17,7 @@ Page publique du projet : https://reko-co.github.io/tableau-de-bord/
 |---|---|
 | **Vue d'ensemble** | Ce qui a changé : changements de cadran sur le dernier mois, plus fortes variations sur 7 jours et sur 1 mois · valeurs clés rangées par économie (taux à 10 ans, monnaie, inflation des États-Unis, de la zone euro, de la Suisse, du Japon, de la Chine et de l'Inde ; or et pétrole) · boussole des cadrans · carte du monde · historique des régimes · comparaison de pays |
 | **Monde** | Le cadran mondial (actions mondiales ÷ pétrole, or ÷ obligations d'État mondiales) · actions mondiales en onces d'or · valeurs d'efficacité ÷ valeurs de rareté (technologie ÷ énergie) |
-| **16 pays** | Asie-Pacifique : Japon, Chine, Inde, Corée du Sud, Australie, Taïwan · Amériques : États-Unis, Canada, Brésil, Mexique · Europe : Allemagne, France, Italie, Espagne, Suisse, Royaume-Uni |
+| **14 pays** | Asie-Pacifique : Japon, Chine, Inde, Corée du Sud, Australie · Amériques : États-Unis, Canada, Mexique · Europe : Allemagne, France, Italie, Espagne, Suisse, Royaume-Uni |
 | **Chaque pays** | Bilan de santé (note sur 100, plus de 20 indicateurs) · position dans les cadrans et parcours sur 12 mois · règle croissance · règle inflation · la bourse en onces d'or · actions ÷ obligations d'État |
 | **En plus** | États-Unis : masse monétaire M2, vélocité de la monnaie · zone euro : M3 · Chine : dépôts en dollars à Hong Kong |
 | **Cryptomonnaies** | Bitcoin, Ethereum, Solana en dollars · bitcoin face à ses deux planchers de long terme (moyenne sur 200 semaines, prix réalisé) · MVRV · puissance de calcul du réseau · bitcoin face à la M2 américaine |
@@ -104,7 +104,7 @@ GitHub fait tourner le relevé et publie la page. cron-job.org lance le relevé 
 7. **Si vous changez les heures**, reportez-les dans `config/reglages.yaml` (`releves_paris`). La page les affiche, et le rattrapage automatique s'en sert : toutes les 30 minutes, GitHub vérifie qu'aucun relevé prévu n'a été manqué.
 
 Clés facultatives, toutes gratuites, à ajouter dans **Settings → Secrets and variables → Actions** :
-- `FRED_API_KEY` : l'API officielle de FRED, plus fiable que les fichiers publics depuis GitHub ;
+- `FRED_API_KEY` (**recommandée**) : l'API officielle de FRED. FRED sert de secours à une trentaine de séries (taux, inflation, changes, crypto) ; sans clé, ses fichiers publics ne répondent souvent pas depuis GitHub, et ces secours sont alors inopérants. Clé gratuite, sans expiration : https://fred.stlouisfed.org/docs/api/api_key.html, puis dépôt GitHub > Settings > Secrets and variables > Actions > New repository secret, nom `FRED_API_KEY` ;
 - `STOOQ_APIKEY` : un secours supplémentaire pour quelques bourses ;
 - `IMF_SDMX_KEY` : seulement si le FMI se met à exiger une clé.
 
