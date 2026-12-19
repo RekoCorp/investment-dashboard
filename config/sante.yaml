@@ -21,7 +21,6 @@ fmi:
   croissance: NGDP_RPCH
   chomage: LUR
   dette: GGXWDG_NGDP
-  solde: GGXCNL_NGDP
   primaire: GGXONLB_NGDP   # solde hors charge d'intérêts
   courant: BCA_NGDPD
   inflation: PCPIPCH      # secours si l'inflation mensuelle manque

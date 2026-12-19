@@ -590,7 +590,8 @@ function crypto() {
     `<div class="t"><span>${esc(x.titre)}</span><span class="point p-${x.statut}"></span></div>
      <div class="v">${x.valeur == null ? '–' : NF(x.valeur, x.dec)}<span class="u">${esc(x.unite)}</span></div>
      <div class="d"><b>1 mois</b><span class="${cl(x.d1m)}">${fv(x.d1m)}</span><b>1 an</b><span class="${cl(x.d1a)}">${fv(x.d1a)}</span></div>
-     ${etincelle(x.spark, x.d1a == null || x.d1a >= 0)}`)));
+     ${etincelle(x.spark, x.d1a == null || x.d1a >= 0)}
+     ${x.emis ? `<div class="r" title="${esc(x.calcul || '')}">${NF(x.emis / 1e6, 3)} millions de bitcoins minés · bloc ${new Intl.NumberFormat('fr-FR').format(x.hauteur)} au ${DF(x.date_hauteur)}</div>` : ''}`)));
   s.appendChild(t);
   const pc = v => v == null ? '–' : (v > 0 ? '+' : '') + NF(v, 1) + ' %';
   s.appendChild(el('div', {class: 'carte defile'}, `<table><tr><th></th><th style="text-align:right">1 an</th><th style="text-align:right">3 ans, par an</th><th style="text-align:right">5 ans, par an</th><th style="text-align:right">Perte max.</th><th style="text-align:right">Sous le plus haut</th></tr>

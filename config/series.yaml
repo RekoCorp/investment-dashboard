@@ -117,37 +117,6 @@ inflation:
   ch: {nom: Inflation Suisse, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "CHE.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: DSD_PRICES@DF_PRICES_ALL, serie: "CHE.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "CHE.CPI._T.YOY_PCH_PA_PT.M"}]}
   mx: {nom: Inflation Mexique, frequence: M, sources: [{type: imf, flux: CPI, cle: "MEX.CPI._T.YOY_PCH_PA_PT.M"}]}
 
-# Indicateur avancé de l'OCDE (100 = tendance de long terme). Remplace les indices PMI, payants.
-avance:
-  us: {nom: Indicateur avancé États-Unis, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "USA.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "USA.M.LI.IX._Z.AA.IX._Z.H"}]}
-  ez: {nom: Indicateur avancé zone euro, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "G4E.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "G4E.M.LI.IX._Z.AA.IX._Z.H"}]}
-  jp: {nom: Indicateur avancé Japon, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "JPN.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "JPN.M.LI.IX._Z.AA.IX._Z.H"}]}
-  kr: {nom: Indicateur avancé Corée, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "KOR.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "KOR.M.LI.IX._Z.AA.IX._Z.H"}]}
-  au: {nom: Indicateur avancé Australie, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "AUS.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "AUS.M.LI.IX._Z.AA.IX._Z.H"}]}
-  cn: {nom: Indicateur avancé Chine, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "CHN.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "CHN.M.LI.IX._Z.AA.IX._Z.H"}]}
-  in: {nom: Indicateur avancé Inde, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "IND.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "IND.M.LI.IX._Z.AA.IX._Z.H"}]}
-  fr: {nom: Indicateur avancé France, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "FRA.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "FRA.M.LI.IX._Z.AA.IX._Z.H"}]}
-  de: {nom: Indicateur avancé Allemagne, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "DEU.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "DEU.M.LI.IX._Z.AA.IX._Z.H"}]}
-  gb: {nom: Indicateur avancé Royaume-Uni, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "GBR.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "GBR.M.LI.IX._Z.AA.IX._Z.H"}]}
-  ca: {nom: Indicateur avancé Canada, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "CAN.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "CAN.M.LI.IX._Z.AA.IX._Z.H"}]}
-  it: {nom: Indicateur avancé Italie, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "ITA.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "ITA.M.LI.IX._Z.AA.IX._Z.H"}]}
-  es: {nom: Indicateur avancé Espagne, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "ESP.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: DSD_STES@DF_CLI, serie: "ESP.M.LI.IX._Z.AA.IX._Z.H"}]}
-  mx: {nom: Indicateur avancé Mexique, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_CLI", cle: "MEX.M.LI...AA...H"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_CLI", serie: "MEX.M.LI.IX._Z.AA.IX._Z.H"}]}
-
-# Taux courts à 3 mois, en % : la poche « liquidités » du portefeuille permanent.
-taux3m:
-  us: {nom: Taux 3 mois États-Unis, frequence: M, sources: [{type: tresor_us, echeance: "3 MO"}, {type: fred, id: TB3MS}, {type: bis_taux, pays: US}]}
-  ez: {nom: Taux 3 mois zone euro, frequence: M, sources: [{type: eurostat, geo: EA, dataset: irt_st_m, filtres: {int_rt: IRT_M3}}, {type: bis_taux, pays: XM}]}
-  jp: {nom: Taux 3 mois Japon, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "JPN.M.IR3TIB.PA._Z._Z._Z._Z.N"}, {type: fred, id: IR3TIB01JPM156N}, {type: bis_taux, pays: JP}]}
-  kr: {nom: Taux 3 mois Corée, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "KOR.M.IR3TIB.PA._Z._Z._Z._Z.N"}, {type: fred, id: IR3TIB01KRM156N}, {type: bis_taux, pays: KR}]}
-  ch: {nom: Taux 3 mois Suisse, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "CHE.M.IR3TIB.PA._Z._Z._Z._Z.N"}, {type: fred, id: IR3TIB01CHM156N}, {type: bis_taux, pays: CH}]}
-  au: {nom: Taux 3 mois Australie, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "AUS.M.IR3TIB.PA._Z._Z._Z._Z.N"}, {type: fred, id: IR3TIB01AUM156N}, {type: bis_taux, pays: AU}]}
-  in: {nom: Taux 3 mois Inde, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "IND.M.IR3TIB.PA._Z._Z._Z._Z.N"}, {type: bis_taux, pays: IN}]}
-  cn: {nom: Taux 3 mois Chine, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "CHN.M.IR3TIB.PA._Z._Z._Z._Z.N"}, {type: fred, id: IR3TIB01CNM156N}, {type: bis_taux, pays: CN}]}
-  gb: {nom: Taux 3 mois Royaume-Uni, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: bis_taux, pays: GB}, {type: fred, id: IR3TIB01GBM156N}]}
-  ca: {nom: Taux 3 mois Canada, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "CAN.M.IR3TIB.PA._Z._Z._Z._Z.N"}, {type: fred, id: IR3TIB01CAM156N}, {type: bis_taux, pays: CA}]}
-  mx: {nom: Taux 3 mois Mexique, frequence: M, approximation: "taux interbancaire OCDE", sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "MEX.M.IR3TIB.PA._Z._Z._Z._Z.N"}, {type: fred, id: IR3TIB01MXM156N}, {type: bis_taux, pays: MX}]}
-
 # Indice Big Mac (The Economist, publié sur GitHub) : sur- ou sous-évaluation de chaque monnaie face à l'euro, en %.
 # Deux relevés par an. Valeur brute, non corrigée du niveau de vie.
 bigmac:

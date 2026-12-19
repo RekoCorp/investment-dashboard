@@ -439,6 +439,19 @@ def _pc(x: float) -> str:
     return f"{x:+.1f} %".replace(".", ",")
 
 
+def bitcoins_emis(hauteur: int) -> float:
+    """Nombre de bitcoins créés jusqu'au bloc `hauteur` inclus, d'après la règle du protocole : 50 BTC par bloc au départ,
+    divisés par deux tous les 210 000 blocs (en satoshis entiers, comme le protocole). Le bloc 0 est compté, comme le font
+    les explorateurs : c'est la quantité en circulation, au millième de pour cent près (quelques pièces jamais réclamées)."""
+    n, total, recompense = int(hauteur) + 1, 0, 50 * 100_000_000
+    while n > 0 and recompense > 0:
+        b = min(n, 210_000)
+        total += b * recompense
+        n -= b
+        recompense //= 2
+    return total / 100_000_000
+
+
 def cycles_crypto(ctx: Contexte, prix: dict) -> dict | None:
     """Cycles de 4 ans rythmés par les halvings du bitcoin.
     Faits : halvings, et pour chaque actif le sommet et le creux de chaque cycle, lus dans les cours.
@@ -543,9 +556,19 @@ def crypto(ctx: Contexte) -> dict:
     tuiles = [tuile(ctx, noms[k], s, [("crypto", k)], "$", 0 if s.iloc[-1] > 100 else 2) for k, s in eur.items()]
     gs = [graphique("cr_prix", "Cours en dollars", [{"nom": noms[k], "data": pts(hebdo(s)), "couleur": COULEURS_CRYPTO[k]}
                                                     for k, s in eur.items()], ctx, cles, log=True)]
+    h, btc = ctx.s("bitcoin", "hauteur"), ctx.s("crypto", "btc")
+    if h is not None and len(h.dropna()) and btc is not None and len(btc.dropna()):
+        hd, bd = h.dropna(), btc.dropna()
+        emis = bitcoins_emis(int(hd.iloc[-1]))
+        t_btc = tuile(ctx, "Bitcoin : capitalisation (tous les bitcoins minés × cours)", pd.Series(emis * bd.values / 1e12, index=bd.index),
+                      [("crypto", "btc"), ("bitcoin", "hauteur")], "k Md$", 2)
+        t_btc.update(emis=round(emis), hauteur=int(hd.iloc[-1]), date_hauteur=hd.index[-1].strftime("%Y-%m-%d"),
+                     calcul="bitcoins minés (règle du protocole appliquée à la hauteur de la chaîne) × dernier cours ; "
+                            "variations sur 1 mois et 1 an au nombre de bitcoins actuel")
+        tuiles.insert(0, t_btc)
     capi = ctx.s("crypto", "capi_totale")
     if capi is not None and len(capi):
-        tuiles.insert(0, tuile(ctx, "Capitalisation totale des cryptomonnaies", capi / 1e12, [("crypto", "capi_totale")],
+        tuiles.insert(sum(1 for x in tuiles if x.get("emis")), tuile(ctx, "Capitalisation totale des cryptomonnaies", capi / 1e12, [("crypto", "capi_totale")],
                                "k Md$", 2))
         if capi.index.nunique() >= 2:      # l'historique se construit relevé après relevé
             gs.insert(1, graphique("cr_capi", "Capitalisation totale des cryptomonnaies",
@@ -802,7 +825,7 @@ def changements(ctx: Contexte, sig: dict, zones: list, pf: dict, sante: dict) ->
     cand = [("Or (€)", ctx.en_eur(ctx.s("matieres", "or_usd"), "USD") if ctx.s("matieres", "or_usd") is not None else None),
             ("Pétrole Brent", ctx.s("matieres", "brent_usd")), ("Cuivre", ctx.s("matieres", "cuivre_usd"))]
     cand += [(f"Bourse {z['nom']}", ctx.s("bourses", z["cle"])) for z in zones]
-    cand += [(n, ctx.s("crypto", k)) for k, n in [("btc", "Bitcoin"), ("eth", "Ethereum"), ("sol", "Solana")]]
+    cand += [("Bitcoin", ctx.s("crypto", "btc"))]          # ethereum et solana : seulement dans la section Cryptomonnaies
     for cle, jours in (("variations", 7), ("variations_mois", 30)):
         for nom, s in cand:
             if s is None or len(s) < 10:

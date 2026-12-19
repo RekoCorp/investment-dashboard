@@ -231,6 +231,18 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         att = ((a / oc.iloc[-1]) ** 0.1 - 1) * 100
         ok(proche(mch["or10"], att, 0.15, rel=False), "franc suisse en or sur 10 ans", f"affiché {mch['or10']} / recalculé {att:.2f}")
 
+    # 2j bis. capitalisation du bitcoin = bitcoins émis (somme géométrique, calcul indépendant) × dernier cours
+    tb = next((x for x in (p.get("crypto") or {}).get("tuiles", []) if x.get("emis")), None)
+    if tb and ("bitcoin", "hauteur") in d and ("crypto", "btc") in d:
+        hh = int(d[("bitcoin", "hauteur")].dropna().iloc[-1])
+        ere, reste = divmod(hh + 1, 210000)
+        emis = sum(210000 * 50 / 2 ** k for k in range(ere)) + reste * 50 / 2 ** ere
+        ok(abs(tb["emis"] - emis) < 1, "bitcoins minés", f"affiché {tb['emis']} / recalculé {emis:.0f} (bloc {hh})")
+        ok(18e6 < emis <= 21e6, "bitcoins minés : bornes", f"{emis:.0f}")
+        att = emis * float(d[("crypto", "btc")].dropna().iloc[-1]) / 1e12
+        ok(proche(tb["valeur"], att, 2e-3), "capitalisation du bitcoin", f"affiché {tb['valeur']} / recalculé {att:.3f} k Md$")
+        print(f"VAL | bitcoin/capitalisation | {tb['valeur']} k Md$ | {emis:.0f} BTC minés au bloc {hh}")
+
     # 2k. bitcoin en onces d'or
     cr = next((g for g in p["crypto"]["graphiques"] if g["id"] == "cr_onces"), None)
     if cr:
@@ -257,8 +269,7 @@ def pertinence(cfg, d, p) -> None:
                         (("inflation", "fr"), "inflation France (IPCH)"), (("matieres", "brent_usd"), "Brent $"),
                         (("matieres", "or_usd"), "or $"), (("changes", "usd"), "euro en dollars"),
                         (("changes", "jpy"), "euro en yens"), (("bourses", "us"), "S&P 500"), (("bourses", "fr"), "CAC 40"),
-                        (("bourses", "jp"), "Nikkei 225"), (("crypto", "btc"), "bitcoin $"),
-                        (("taux3m", "ez"), "taux 3 mois zone euro")]:
+                        (("bourses", "jp"), "Nikkei 225"), (("crypto", "btc"), "bitcoin $")]:
         s = d.get((g, k))
         if s is not None:
             print(f"  {lib:28} {s.iloc[-1]:>12.4g}  au {s.index[-1]:%Y-%m-%d}   (il y a 1 an : {s[s.index <= s.index[-1] - pd.Timedelta(days=365)].iloc[-1]:.4g})")

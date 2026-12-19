@@ -942,7 +942,7 @@ def test_pages_allegees_du_18_decembre():
     ids = {g["id"] for g in p["crypto"]["graphiques"]}
     assert {"cr_prix", "cr_m2"} <= ids and not {"cr_vol", "cr_or_taux", "cr_corr", "cr_onces"} & ids
     assert next(g for g in p["crypto"]["graphiques"] if g["id"] == "cr_prix")["titre"] == "Cours en dollars"
-    assert [t["unite"] for t in p["crypto"]["tuiles"]] == ["k Md$", "$", "$", "$"]       # capitalisation totale, puis les cours
+    assert [t["unite"] for t in p["crypto"]["tuiles"]] == ["k Md$", "k Md$", "$", "$", "$"]   # capitalisations bitcoin et totale, puis les cours
 
 
 def test_allegement_long_terme_du_18_decembre_apres_midi():
@@ -1260,3 +1260,15 @@ def test_secours_partout_ou_possible():
     assert [s["type"] for s in cfg["series"]["fmi_dette"]["fr"]["sources"]] == ["imf_weo"]      # deux adresses officielles dans imf_weo
     assert [s["type"] for s in cfg["series"]["credit"]["fr"]["sources"]] == ["bis_credit", "bis_credit_dbnomics"]
     assert [s["type"] for s in cfg["series"]["bitcoin"]["hashrate"]["sources"]] == ["mempool_hashrate", "blockchain_info"]
+
+
+def test_bitcoins_emis_et_capitalisation():
+    """Règle du protocole : 10,5 M de bitcoins avant le 1er halving, 19 687 500 avant le 4e (bloc 840 000)."""
+    assert calculs.bitcoins_emis(0) == 50 and calculs.bitcoins_emis(209_999) == 10_500_000
+    assert calculs.bitcoins_emis(839_999) == 19_687_500 and calculs.bitcoins_emis(840_000) == 19_687_503.125
+    assert calculs.bitcoins_emis(10_000_000) < 21_000_000                       # jamais plus de 21 millions
+    cfg, ev, p = _payload_demo()
+    tb = p["crypto"]["tuiles"][0]
+    assert tb["emis"] and tb["hauteur"] and "minés" in tb["titre"]
+    noms = {v["nom"] for k in ("variations", "variations_mois") for v in p["changements"][k]}
+    assert not {"Ethereum", "Solana"} & noms                                     # seulement dans la section Cryptomonnaies
