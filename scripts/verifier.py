@@ -217,6 +217,11 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
     o, fx = d[("matieres", "or_usd")], usd
     notes = [g["note"] for g in p.get("mieux_geres", [])]
     ok(notes == sorted(notes, reverse=True), "pays les mieux gérés : ordre", f"{notes}")
+    for g in p.get("mieux_geres", []):        # taux à 10 ans du tableau = dernier point de la série publiée
+        s = d.get(("taux10", g["cle"]))
+        if g.get("taux10") is not None and s is not None and len(s.dropna()):
+            ok(proche(g["taux10"], float(s.dropna().iloc[-1]), 0.006, rel=False), f"taux 10 ans du classement {g['cle']}",
+               f"affiché {g['taux10']} / série {float(s.dropna().iloc[-1]):.3f}")
     mch = next((m for m in (p.get("monnaies") or {}).get("lignes", []) if m["devise"] == "chf"), None)
     if mch and mch.get("or10") is not None and ("changes", "chf") in d:
         om = o.resample("ME").last()
@@ -273,7 +278,7 @@ def releve_complet(affich: dict, p: dict) -> None:
         q = z["trace"] or [[None, None, None]]
         print(f"CADRAN | {z['nom']} | {z.get('regime')} | croissance {q[-1][0]} · inflation {q[-1][1]} · {q[-1][2]}")
     for g in p.get("mieux_geres", []):
-        print(f"PAYS | {g['nom']} | {g['note']}/100 | {g['etat']}")
+        print(f"PAYS | {g['nom']} | {g['note']}/100 | {g['etat']} | taux 10 ans {g.get('taux10')} au {g.get('taux10_date')}")
     for m in (p.get("monnaies") or {}).get("lignes", []):
         print(f"MONNAIE | {m['nom']} | rang moyen {m['score']} | or 10 ans {m['or10']} %/an | inflation {m['inflation']} | "
               f"taux réel {m['taux_reel']} | courant {m['courant']} | Big Mac {m['bigmac']}")
@@ -315,8 +320,7 @@ def main() -> int:
     recalculs(cfg, affich, evals, p)
     pertinence(cfg, affich, p)
     print("\n## Relevé des indicateurs structurels (pour relecture humaine)")
-    for (g, k) in [("bitcoin", "mvrv"), ("bitcoin", "hashrate"), ("hongkong", "depots_usd"), ("hongkong", "depots_tous"), ("cycle_us", "pib_nominal"), ("cycle_us", "m2"),
-                   ("zone_euro", "m3"), ("styles", "efficacite"), ("styles", "rarete")]:
+    for (g, k) in [("bitcoin", "mvrv"), ("bitcoin", "hashrate"), ("cycle_us", "m2"), ("styles", "efficacite"), ("styles", "rarete")]:
         s = affich.get((g, k))
         print(f"  {g}/{k} : " + ("absent" if s is None or not len(s) else f"{s.iloc[-1]:,.4g} au {s.index[-1]:%d/%m/%Y}"))
     for r in p["regions"]:

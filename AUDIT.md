@@ -243,3 +243,9 @@ Le cadran du Brésil ne peut pas être fiable : le vrai taux à 10 ans n'est cot
 - Nouveau tableau, entièrement calculé : pays classés par note de santé ; monnaies classées par la moyenne de leurs rangs sur 4 critères (pouvoir d'achat en or sur 10 ans, inflation, taux réel, balance courante). Contrôle indépendant : franc suisse en or sur 10 ans recalculé par le vérificateur.
 - Retirés : petites cases de la vue d'ensemble, « Tes poches face au cadran actuel », « Comparer des pays », quadrant de chaque pays. Pages des pays : seulement les 4 graphiques des règles, par paires. Liquidité américaine (M2, vélocité), M3 de la zone euro et Hong Kong passent sur la page Monde.
 - Crypto : capitalisation totale des cryptomonnaies (jetons en circulation), CoinGecko puis CoinPaprika en secours. Les API gratuites ne donnent que la valeur du jour : l'historique se construit en mémoire à chaque relevé. Bitcoin orange, ethereum bleu, solana violet.
+
+## 21. Pays et page Monde simplifiés (19/12/2026, nuit)
+
+- Classement des pays : colonne « taux d'État à 10 ans » (dernier cours relevé, source et date au survol), contrôlée par le vérificateur.
+- Page Monde : M2 américaine, vélocité, M3 de la zone euro et dépôts de Hong Kong retirés, ainsi que les séries qui ne servaient qu'à eux (PIB nominal américain, M3, HKMA). La M2 reste relevée pour le graphique crypto « Bitcoin face à M2 ».
+- Une seule section « Pays » : boutons rangés par continent pour choisir n'importe quel pays ; la France s'ouvre par défaut.

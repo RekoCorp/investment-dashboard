@@ -644,7 +644,7 @@ def test_chaque_graphique_et_chaque_valeur_dit_son_rythme():
     assert not sans, sans[:10]
     assert p["meta"]["releves_paris"] == ["06:00", "11:00", "16:00", "19:00"]
     tex = {g["rythme"] for r in p["regions"] for z in r["zones"] for g in z["graphiques"] if g.get("rythme")}
-    assert "chaque mois" in tex and calculs.RYTHME_CADRANS in tex
+    assert calculs.RYTHME_CADRANS in tex                       # pays et Monde : seulement les règles des cadrans (19/12)
 
 
 def test_heures_de_releve_identiques_au_workflow():
@@ -974,9 +974,10 @@ def test_indicateurs_long_terme_du_18_decembre_soir():
     cfg, ev, p = _payload_demo()
     zones = {z["cle"]: z for r in p["regions"] for z in r["zones"]}
     assert {"actions_or", "efficacite_rarete"} <= {g["id"] for g in zones["monde"]["graphiques"]}
-    assert "velocite" in {g["id"] for g in zones["monde"]["graphiques"]}             # liquidité : page Monde (19/12)
+    retires = {"m2", "velocite", "m3", "hk_depots", "hk_part"}                         # retirés de la page Monde (19/12, nuit)
+    assert not retires & {g["id"] for r in p["regions"] for z in r["zones"] for g in z["graphiques"]}
+    assert "cr_m2" in {g["id"] for g in p["crypto"]["graphiques"]}                    # la M2 sert encore à la crypto
     assert not {"bilan_fed", "buffett", "chomage", "courbe", "vix", "us_monetaire"} & {g["id"] for g in zones["us"]["graphiques"]}
-    assert "m3" in {g["id"] for g in zones["monde"]["graphiques"]}
     for k, z in zones.items():           # pages des pays : seulement les 4 graphiques des règles (19/12, soir)
         if k != "monde":
             assert {g["id"] for g in z["graphiques"]} <= {f"{k}_rcroiss", f"{k}_rinfl", f"{k}_bourse_or", f"{k}_actions_oblig"}, k
@@ -1032,7 +1033,6 @@ def test_grille_pays_du_18_decembre_nuit():
             continue
         assert -1 <= ind["antifragilite"]["valeur"] <= 1
         assert f"{k}_actions_oblig" in {g["id"] for g in z["graphiques"]}
-    assert {"hk_depots", "hk_part"} <= {g["id"] for g in zones["monde"]["graphiques"]}
     assert "suzerain" not in {g["id"] for g in zones["monde"]["graphiques"]}
     import json
     json.dumps(p, allow_nan=False)                     # aucune valeur non numérique dans la page
@@ -1202,6 +1202,7 @@ def test_classements_pays_et_monnaies():
     notes = [m["score"] for m in M if m["score"] is not None]
     assert notes == sorted(notes) and len(notes) >= 8
     assert all(m["or10"] is None or -30 < m["or10"] < 30 for m in M)
+    assert all(g["taux10"] is not None and -2 < g["taux10"] < 30 and g["taux10_date"] for g in G)   # taux d'État à 10 ans du jour
     eur = next(m for m in M if m["devise"] == "eur")
     assert eur["pays"] == ["Allemagne", "France", "Italie", "Espagne"]
 

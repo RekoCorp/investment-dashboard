@@ -114,6 +114,7 @@ table.sante td.note{font-weight:600;text-align:right}table.sante tr.lien{cursor:
 @media (max-width:980px){.dec-corps{grid-template-columns:minmax(0,1fr)}}
 .grille.deux{grid-template-columns:repeat(2,minmax(0,1fr))}@media (max-width:900px){.grille.deux{grid-template-columns:minmax(0,1fr)}}
 .classements{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}@media (max-width:980px){.classements{grid-template-columns:minmax(0,1fr)}}
+.choix-pays{margin-bottom:10px}.choix-pays .puces{margin:0 0 6px;align-items:center}.groupe-pays{font-size:12px;color:var(--texte3);min-width:110px}
 .classements h4{margin:0 0 6px;font-size:13px}.classements a{color:inherit;text-decoration:none;border-bottom:1px dotted var(--texte3)}.rang{color:var(--texte3);width:22px}
 @media (max-width:640px){.dq-grille{grid-template-columns:1fr}}
 </style>
@@ -283,7 +284,9 @@ const releves = (D.meta.releves_paris || []).map(hm => hm.replace(/^0?(\d+):00$/
 document.getElementById('sous').innerHTML = `<span>Mis à jour le ${enParis(D.meta.genere)}</span>${releves.length ? `<span title="lancés par cron-job.org, heure de Paris ; la page est publiée une dizaine de minutes après">Relevé automatique ${releves.length} fois par jour : ${releves.join(', ')}</span>` : ''}
   <span class="pilule" title="séries fiables · à vérifier · retirées par la règle de sécurité"><span class="point p-vert"></span>${r.vert}<span class="point p-orange"></span>${r.orange}<span class="point p-rouge"></span>${r.rouge} retirées</span>`;
 if (D.meta.demo) document.getElementById('bandeau').innerHTML = '<div class="bandeau">Données simulées : cette page sert à vérifier l\'affichage. Les vraies données arrivent à la première mise à jour.</div>';
-const sections = [['vue', 'Vue d\'ensemble'], ...D.regions.map((x, i) => ['region' + i, x.nom]), ['crypto', 'Cryptomonnaies'], ['themes', 'Hypercroissance'], ['portefeuille', 'Portefeuille']];
+const R_MONDE = D.regions.filter(r => r.nom === 'Monde');
+const R_PAYS = D.regions.filter(r => r.nom !== 'Monde');
+const sections = [['vue', 'Vue d\'ensemble'], ...R_MONDE.map(() => ['monde', 'Monde']), ['pays', 'Pays'], ['crypto', 'Cryptomonnaies'], ['themes', 'Hypercroissance'], ['portefeuille', 'Portefeuille']];
 const menu = document.getElementById('menu');
 sections.forEach(([id, nom]) => menu.appendChild(el('a', {href: '#' + id}, esc(nom))));
 const M = document.getElementById('contenu');
@@ -334,9 +337,10 @@ function carteClassements() {
   if (!G.length && !Mo.length) return null;
   const c = el('div', {class: 'carte', style: 'margin:12px 0'});
   const pc = (v, d = 1, plus = true) => v == null ? '–' : (plus && v > 0 ? '+' : '') + NF(v, d);
-  const tg = `<div class="defile"><h4>Les pays les mieux gérés</h4><table><tr><th></th><th></th><th style="text-align:right">Note</th><th>État</th></tr>
-    ${G.map((g, k) => `<tr><td class="rang">${k + 1}</td><td><a href="#" data-pays="${esc(g.cle)}">${esc(g.nom)}</a></td><td class="n"><b class="n-${g.niveau}">${g.note}</b>/100</td><td class="n-${g.niveau}">${esc(g.etat)}</td></tr>`).join('')}</table>
-    <div class="pied">Note du bilan de santé de chaque pays (mêmes indicateurs, mêmes seuils)</div></div>`;
+  const tg = `<div class="defile"><h4>Les pays les mieux gérés</h4><table><tr><th></th><th></th><th style="text-align:right">Note</th><th>État</th><th style="text-align:right">Taux d'État à 10 ans</th></tr>
+    ${G.map((g, k) => `<tr><td class="rang">${k + 1}</td><td><a href="#" data-pays="${esc(g.cle)}">${esc(g.nom)}</a></td><td class="n"><b class="n-${g.niveau}">${g.note}</b>/100</td><td class="n-${g.niveau}">${esc(g.etat)}</td>
+      <td class="n" title="${esc((g.taux10_sources || []).join(', '))}${g.taux10_date ? ' · au ' + DF(g.taux10_date) : ''}">${g.taux10 == null ? '–' : NF(g.taux10, 2) + ' %'} <span class="point p-${g.taux10_statut || 'rouge'}"></span></td></tr>`).join('')}</table>
+    <div class="pied">Note du bilan de santé de chaque pays (mêmes indicateurs, mêmes seuils) · taux : dernier cours relevé (date et source au survol), point vert = fiable</div></div>`;
   const tm = `<div class="defile"><h4>Les monnaies les plus robustes</h4><table><tr><th></th><th></th>
     <th style="text-align:right" title="Pouvoir d'achat en or : variation par an sur 10 ans">En or, 10 ans</th><th style="text-align:right">Inflation</th>
     <th style="text-align:right" title="Taux à 10 ans moins inflation">Taux réel</th><th style="text-align:right">Balance courante</th>
@@ -503,34 +507,36 @@ function carteBarres(b) {
   return c;
 }
 
-function region(R, i) {
-  const s = section('region' + i, R.nom);
+function region(id, titre, groupes, defaut) {   // groupes : [{nom, zones}] ; une liste de boutons par continent, un pays affiché
+  const s = section(id, titre);
   const zonesDiv = el('div');
-  const puces = el('div', {class: 'puces'});
+  const puces = el('div', {class: 'choix-pays'});
   const afficher = (z, b) => {
     puces.querySelectorAll('button').forEach(x => x.classList.toggle('actif', x === b));
     zonesDiv.innerHTML = '';
     const reg = z.regime ? `<span class="regime r${REGIME_IDX(z.regime)}">${esc(z.regime)}</span>` : `<span class="regime rn">sans boussole : ${esc(z.sans_boussole || '')}</span>`;
     const st = z.sante && z.sante.note != null ? `<span class="regime" style="background:${NIV_COUL[z.sante.niveau]}22;color:${NIV_COUL[z.sante.niveau]}">santé ${z.sante.note}/100 · ${esc(z.sante.etat)}</span>` : '';
-    zonesDiv.appendChild(el('div', {class: 'titre-zone'}, `<h3 style="font-size:16px">${esc(z.nom)}</h3>${reg}${st}`));
+    if (z.cle !== 'monde') zonesDiv.appendChild(el('div', {class: 'titre-zone'}, `<h3 style="font-size:16px">${esc(z.nom)}</h3>${reg}${st}`));
     if (z.sante) zonesDiv.appendChild(carteSante(z.sante, z.nom));
     const g = el('div', {class: 'grille deux'});     // par paires : croissance | inflation, bourse en or | actions ÷ obligations
-    if (z.quadrant) {
-      const q = carteGraph({titre: 'Quatre quadrants', series: [{data: [1]}], ...z.quadrant,
-        lecture: 'position du pays selon la règle croissance (horizontal) et la règle inflation (vertical), avec son parcours sur 12 mois'});
-      const dv = q.querySelector('.zone-graph'); enAttente.delete(dv); obs.unobserve(dv);
-      planifier(dv, () => optQuadrant([{nom: z.nom, couleur: z.couleur, trace: z.quadrant.trace}], false));
-      g.appendChild(q);
-    }
     z.graphiques.forEach(x => g.appendChild(x.absent ? carteAbsente(x) : carteGraph(x))); zonesDiv.appendChild(g);
   };
-  if (R.zones.length > 1) {
-    R.zones.forEach((z, k) => { const b = el('button', {}, `<span class="point" style="background:${z.couleur}"></span>${esc(z.nom)}`); b.onclick = () => afficher(z, b); puces.appendChild(b);
-      ouvrePays[z.cle] = () => { afficher(z, b); s.scrollIntoView({behavior: 'smooth'}); }; });
+  const tous = groupes.flatMap(G => G.zones);
+  let premier = null;
+  if (tous.length > 1) {
+    groupes.forEach(G => {
+      const ligne = el('div', {class: 'puces'});
+      if (groupes.length > 1) ligne.appendChild(el('span', {class: 'groupe-pays'}, esc(G.nom)));
+      G.zones.forEach(z => { const b = el('button', {}, `<span class="point" style="background:${z.couleur}"></span>${esc(z.nom)}`);
+        b.onclick = () => afficher(z, b); ligne.appendChild(b);
+        ouvrePays[z.cle] = () => { afficher(z, b); s.scrollIntoView({behavior: 'smooth'}); };
+        if (z.cle === defaut || (!premier && !tous.some(x => x.cle === defaut))) premier = premier || [z, b]; });
+      puces.appendChild(ligne);
+    });
     s.appendChild(puces);
   }
   s.appendChild(zonesDiv);
-  afficher(R.zones[0], puces.querySelector('button'));
+  if (premier) afficher(...premier); else if (tous.length) afficher(tous[0], null);
 }
 
 /* ---- cases vides et tableau des évolutions (identiques pour tous les pays) ---- */
@@ -634,7 +640,7 @@ function carteRegles(P) {
   return c;
 }
 /* ---- fiabilité ---- */
-fetchMonde().then(() => { vue(); D.regions.forEach(region); crypto(); themesSection(); portefeuille(); });
+fetchMonde().then(() => { vue(); if (R_MONDE.length) region('monde', 'Monde', R_MONDE, 'monde'); region('pays', 'Pays', R_PAYS, 'fr'); crypto(); themesSection(); portefeuille(); });
 function fetchMonde() { try { echarts.registerMap('monde', MONDE); } catch (e) { console.warn(e); } return Promise.resolve(); }
 </script>
 </body>

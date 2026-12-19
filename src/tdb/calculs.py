@@ -761,10 +761,20 @@ def monnaies(ctx: Contexte, zones: list, sante: dict) -> dict:
             "sources": sorted({s for x in [ctx.meta([("matieres", "or_usd"), ("changes", "usd")])] for s in x.get("sources", [])})}
 
 
-def mieux_geres(sante_tab: dict) -> list:
-    """Pays classés par note de santé (même calcul que les bilans de chaque pays)."""
-    return [{"nom": l["nom"], "cle": l["cle"], "note": l["note"], "etat": l["etat"], "niveau": l["niveau"]}
-            for l in sante_tab["lignes"] if l["note"] is not None]
+def mieux_geres(ctx: Contexte, sante_tab: dict) -> list:
+    """Pays classés par note de santé (même calcul que les bilans de chaque pays), avec leur taux d'État à 10 ans du jour."""
+    out = []
+    for l in sante_tab["lignes"]:
+        if l["note"] is None:
+            continue
+        t10 = ctx.s("taux10", l["cle"])
+        t10 = t10.dropna() if t10 is not None else None
+        m = ctx.meta([("taux10", l["cle"])]) if t10 is not None and len(t10) else {}
+        out.append({"nom": l["nom"], "cle": l["cle"], "note": l["note"], "etat": l["etat"], "niveau": l["niveau"],
+                    "taux10": round(float(t10.iloc[-1]), 2) if m and m.get("statut") != "rouge" else None,
+                    "taux10_date": t10.index[-1].strftime("%Y-%m-%d") if m and m.get("statut") != "rouge" else None,
+                    "taux10_statut": m.get("statut"), "taux10_sources": m.get("sources", [])})
+    return out
 
 
 def changements(ctx: Contexte, sig: dict, zones: list, pf: dict, sante: dict) -> dict:
@@ -841,16 +851,9 @@ def construire(cfg: dict, donnees: dict, evals: list, demo: bool, genere: str) -
     sante = {z["cle"]: bilan_sante(ctx, z, sig.get(z["cle"], {})) for z in zones}
     # Régions et zones
     regions = []
-    # matières premières et dollar = prix mondiaux : sur la page Monde ; cycle américain : sur la fiche États-Unis
-    mg = marches(ctx)
-    globaux = [g for g in mg if g["id"] in ("petrole", "or", "cuivre", "cuivre_or", "dollar")]
-    cycle_us = [g for g in mg if g not in globaux]
-    ze = zone_euro(ctx)
     if sig_monde:
         pm = page_monde(ctx, sig_monde)
-        # pages des pays : seulement les 4 graphiques des règles ; le reste (liquidité américaine et européenne,
-        # Hong Kong) rejoint la page Monde
-        pm["graphiques"] += globaux + cycle_us + ze + hongkong(ctx)
+        # pages des pays : seulement les 4 graphiques des règles ; M2, vélocité, M3 et Hong Kong retirés (19/12/2026)
         regions.append({"nom": "Monde", "zones": [pm]})
     for r in cfg["zones"]["regions"]:
         rz = []
@@ -861,7 +864,7 @@ def construire(cfg: dict, donnees: dict, evals: list, demo: bool, genere: str) -
         regions.append({"nom": r["nom"], "zones": rz})
 
     mon = monnaies(ctx, zones, sante)
-    geres = mieux_geres(sante_tableau(zones, sante))
+    geres = mieux_geres(ctx, sante_tableau(zones, sante))
     pf = portefeuille(ctx)
     pf_h = None
     if not pf.get("erreur"):
@@ -963,58 +966,6 @@ def emplacements(ctx: Contexte, z: dict, gs: list) -> list:
     out = [par_id.pop(f"{z['cle']}_{suf}", None) or {"id": f"{z['cle']}_{suf}", "titre": titre, "absent": _raison(ctx, z, besoins)}
            for suf, titre, besoins in EMPLACEMENTS]
     return out + list(par_id.values())     # graphiques propres à un pays (ex. cycle américain) à la fin
-
-
-def marches(ctx: Contexte) -> list:
-    gs = []
-    m2 = ctx.s("cycle_us", "m2")
-    if m2 is not None:
-        g = (m2 / m2.shift(12) - 1).dropna() * 100
-        gs.append(graphique("m2", "Masse monétaire M2 américaine, sur un an", [{"nom": "Croissance sur un an", "data": pts(g, 3)}], ctx,
-                            [("cycle_us", "m2")], unite="%", type_="regle", refs=[{"valeur": 0, "nom": ""}],
-                            lecture="la liquidité mondiale part en grande partie du dollar : une M2 qui se contracte précède souvent un resserrement des marchés"))
-    pib = ctx.s("cycle_us", "pib_nominal")
-    if pib is not None and m2 is not None:
-        m2t = m2.resample("QS").mean()
-        v = (pib / m2t.reindex(pib.index)).dropna()
-        if len(v):
-            gs.append(graphique("velocite", "Vélocité de la monnaie : PIB nominal ÷ M2", [{"nom": "Vélocité", "data": pts(v, 3)}], ctx,
-                                [("cycle_us", "pib_nominal"), ("cycle_us", "m2")], unite="",
-                                lecture="combien de fois un dollar circule dans l'année : une vélocité qui baisse signale des agents qui "
-                                        "thésaurisent, un risque de stagnation ; qui remonte, un appétit pour le risque et une pression inflationniste",
-                                note_calcul="MV = PQ : PIB nominal en rythme annuel divisé par la M2 moyenne du trimestre"))
-    return gs
-
-
-def hongkong(ctx: Contexte) -> list:
-    """Le « barrage de Hong Kong » : l'excédent commercial chinois stocké en dollars dans les banques de Hong Kong."""
-    du, dt = ctx.s("hongkong", "depots_usd"), ctx.s("hongkong", "depots_tous")
-    if du is None:
-        return []
-    series = [{"nom": "Dépôts en dollars", "data": pts(du / 7.8 / 1000, 1), "aire": True}]
-    gs = [graphique("hk_depots", "Dépôts en dollars dans les banques de Hong Kong", series, ctx, [("hongkong", "depots_usd")],
-                    unite="Md$",
-                    lecture="l'argent de l'excédent chinois tenu hors du continent : tant qu'il gonfle, la liquidité chinoise reste comprimée ; "
-                            "quand il reflue vers le continent (achat de yuans), il peut nourrir un fort rebond des actions asiatiques",
-                    note_calcul="millions de dollars de Hong Kong convertis au cours fixe d'environ 7,8 HK$ pour 1 $")]
-    if dt is not None:
-        part = (du / dt * 100).dropna()
-        gs.append(graphique("hk_part", "Part du dollar dans les dépôts à Hong Kong", [{"nom": "Part en dollars", "data": pts(part, 1)}],
-                            ctx, [("hongkong", "depots_usd"), ("hongkong", "depots_tous")], unite="%",
-                            lecture="une part qui baisse signale des dollars qui se convertissent en monnaie locale ou en yuans"))
-    return gs
-
-
-def zone_euro(ctx: Contexte) -> list:
-    """Liquidité de la zone euro (BCE) : même lecture que la M2 et le bilan de la Fed."""
-    gs = []
-    m3 = ctx.s("zone_euro", "m3")
-    if m3 is not None:
-        gs.append(graphique("m3", "Masse monétaire M3 de la zone euro, sur un an", [{"nom": "Croissance sur un an", "data": pts(m3, 3)}], ctx,
-                            [("zone_euro", "m3")], unite="%", type_="regle", refs=[{"valeur": 0, "nom": ""}],
-                            lecture="une création monétaire nettement plus rapide que la croissance de l'économie annonce de l'inflation ; "
-                                    "une contraction, un resserrement du crédit"))
-    return gs
 
 
 # importé en dernier : sante.py utilise les fonctions de ce module

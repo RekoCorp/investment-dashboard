@@ -205,17 +205,7 @@ themes:
 # Indicateurs américains de cycle, utiles au monde entier.
 cycle_us:
   m2: {nom: "Masse monétaire américaine (M2)", unite: "Md$", frequence: M, sources: [{type: fed_h6, serie: M2.M}, {type: fred, id: M2SL}]}
-  # vélocité de la monnaie = PIB nominal ÷ M2 (calculée ici avec la M2 officielle de la Fed) ; indicateur de Buffett = actions ÷ PIB
-  pib_nominal: {nom: PIB nominal États-Unis (rythme annuel), unite: "Md$", frequence: Q, publication: "chaque trimestre, environ 1 mois après sa fin (BEA, repris par FRED)", sources: [{type: fred, id: GDP}, {type: dbnomics, fournisseur: BEA, jeu: NIPA-T10105, serie: A191RC-Q, echelle: 0.001}]}   # BEA : millions de $
-
-# Liquidité de la zone euro (BCE, officiel).
-zone_euro:
-  m3: {nom: Masse monétaire M3 de la zone euro, sur un an, unite: "%", frequence: M, publication: "chaque mois, environ 4 semaines après sa fin (BCE)", sources: [{type: ecb_serie, flux: BSI, cle: M.U2.Y.V.M30.X.I.U2.2300.Z01.A}]}
-
-# Le « barrage de Hong Kong » : l'excédent chinois stocké en dollars hors du continent.
-hongkong:
-  depots_usd: {nom: Dépôts en dollars américains à Hong Kong, unite: "M HK$", frequence: M, publication: "chaque mois, environ 4 semaines après sa fin (HKMA)", sources: [{type: hkma, chemin: monthly-statistical-bulletin/banking/customer-deposits-by-currency, champ: deposits_usd}]}
-  depots_tous: {nom: Dépôts toutes monnaies à Hong Kong, unite: "M HK$", frequence: M, publication: "chaque mois, environ 4 semaines après sa fin (HKMA)", sources: [{type: hkma, chemin: monthly-statistical-bulletin/banking/customer-deposits-by-currency, champ: deposits_all}]}
+  # (la vélocité, la M3 de la zone euro et les dépôts de Hong Kong ont été retirés le 19/12/2026 ; la M2 reste pour la crypto)
 
 # Valeurs d'efficacité (transforment la ressource) contre valeurs de rareté (la possèdent) : ETF sectoriels américains, en dollars.
 styles:
