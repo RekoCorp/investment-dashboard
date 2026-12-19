@@ -1239,6 +1239,6 @@ def test_dette_detenue_par_l_etranger(monkeypatch):
 def test_secours_partout_ou_possible():
     """Redondance : FMI, BRI et puissance de calcul ont chacun une seconde source."""
     cfg = donnees.charger_config()
-    assert [s["type"] for s in cfg["series"]["fmi_dette"]["fr"]["sources"]] == ["imf_weo", "imf_weo_dbnomics"]
+    assert [s["type"] for s in cfg["series"]["fmi_dette"]["fr"]["sources"]] == ["imf_weo"]      # deux adresses officielles dans imf_weo
     assert [s["type"] for s in cfg["series"]["credit"]["fr"]["sources"]] == ["bis_credit", "bis_credit_dbnomics"]
     assert [s["type"] for s in cfg["series"]["bitcoin"]["hashrate"]["sources"]] == ["mempool_hashrate", "blockchain_info"]

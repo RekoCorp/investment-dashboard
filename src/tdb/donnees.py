@@ -31,8 +31,9 @@ def charger_config() -> dict:
     for nom, code in cfg["sante"]["fmi"].items():
         cfg["series"][f"fmi_{nom}"] = {
             z["cle"]: {"nom": f"{({'population': 'Population', 'recettes': 'Recettes publiques'}.get(nom) or cfg['sante']['indicateurs'][nom]['nom'])} {z['nom']} (FMI)", "frequence": "A", "publication": "chaque année (chiffres du FMI révisés en avril et en octobre)",
-                       "sources": [{"type": "imf_weo", "indicateur": code, "pays": z["iso3"]},
-                                   {"type": "imf_weo_dbnomics", "indicateur": code, "pays": z["iso3"]}]}
+                       # secours : l'API SDMX du FMI, dans imf_weo. La copie DBnomics (testée le 19/12/2026) est une
+                       # édition ancienne (Japon : solde public 4 fois plus élevé, population en millions) : écartée.
+                       "sources": [{"type": "imf_weo", "indicateur": code, "pays": z["iso3"]}]}
             for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3") and nom not in (z.get("fmi_sans") or [])}
     # indicateurs annuels de la Banque mondiale (groupes bm_*), même principe
     # la Banque mondiale ne publie pas tous les territoires (ex. Taïwan) : une zone peut s'en exclure (banque_mondiale: non)
