@@ -80,6 +80,9 @@ jobs:
       - name: Contrôler les sources de secours
         if: always()
         continue-on-error: true
+        env:
+          STOOQ_APIKEY: ${{ secrets.STOOQ_APIKEY }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}   # mêmes clés que la mise à jour : on teste le vrai chemin de secours
         run: python scripts/secours.py
 
       - name: Contrôler la page dans un vrai navigateur
