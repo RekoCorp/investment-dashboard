@@ -239,9 +239,9 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         emis = sum(210000 * 50 / 2 ** k for k in range(ere)) + reste * 50 / 2 ** ere
         ok(abs(tb["emis"] - emis) < 1, "bitcoins minés", f"affiché {tb['emis']} / recalculé {emis:.0f} (bloc {hh})")
         ok(18e6 < emis <= 21e6, "bitcoins minés : bornes", f"{emis:.0f}")
-        att = emis * float(d[("crypto", "btc")].dropna().iloc[-1]) / 1e12
-        ok(proche(tb["valeur"], att, 2e-3), "capitalisation du bitcoin", f"affiché {tb['valeur']} / recalculé {att:.3f} k Md$")
-        print(f"VAL | bitcoin/capitalisation | {tb['valeur']} k Md$ | {emis:.0f} BTC minés au bloc {hh}")
+        att = emis * float(d[("crypto", "btc")].dropna().iloc[-1]) / 1e9
+        ok(abs(tb["valeur"] - att) <= 0.5 + 1e-9, "capitalisation du bitcoin", f"affiché {tb['valeur']} / recalculé {att:.1f} Md$")
+        print(f"VAL | bitcoin/capitalisation | {tb['valeur']} Md$ | {emis:.0f} BTC minés au bloc {hh}")
 
     # 2k. bitcoin en onces d'or
     cr = next((g for g in p["crypto"]["graphiques"] if g["id"] == "cr_onces"), None)
@@ -344,7 +344,10 @@ def main() -> int:
     print(f"\nBILAN : {NB_OK} contrôles conformes, {len(PROBLEMES)} écarts")
     for x in PROBLEMES:
         print(f"  - {x}")
-    return 0
+    # un chiffre affiché qui ne se recalcule pas à l'identique bloque la publication : la page précédente reste en ligne
+    if PROBLEMES:
+        print("PUBLICATION BLOQUÉE : au moins un résultat affiché diffère de son recalcul indépendant")
+    return 1 if PROBLEMES else 0
 
 
 if __name__ == "__main__":

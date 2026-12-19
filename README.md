@@ -1,13 +1,13 @@
 # Investment Dashboard RekoCorp
 
-Un tableau de bord d'investissement de long terme, gratuit et mis à jour automatiquement. Il lit chaque jour ce que disent les marchés et les statistiques officielles, et n'en garde que les faits qui comptent sur 10 à 15 ans. Il ne fait **aucune prévision** : il mesure, il compare, il signale.
+Un tableau de bord d'investissement de long terme, gratuit, qui se met à jour tout seul. Il lit les marchés et les statistiques officielles 4 fois par jour et n'en garde que les faits utiles sur 10 à 15 ans. Il ne fait **aucune prévision** : il mesure, il compare, il signale.
 
 Trois principes :
-- **Des faits, pas des opinions** : des prix de marché et des statistiques publiques, avec leur source et leur date sous chaque graphique.
+- **Des faits, pas des opinions** : des prix de marché et des statistiques publiques. Chaque chiffre affiche sa source, sa date et son rythme de publication.
 - **Le long terme, pas le bruit** : les signaux comparent une moyenne sur 1 an à une moyenne sur 7 ans. Une séance agitée ne change rien.
-- **Fiable ou absent** : une donnée qui n'est plus à jour est retirée automatiquement plutôt qu'affichée comme actuelle.
+- **Fiable ou absent** : une donnée qui n'est plus à jour est retirée automatiquement, au lieu d'être affichée comme actuelle.
 
-Page publique du projet : https://reko-co.github.io/tableau-de-bord/
+Page publique : https://reko-co.github.io/tableau-de-bord/
 
 ---
 
@@ -15,102 +15,139 @@ Page publique du projet : https://reko-co.github.io/tableau-de-bord/
 
 | Partie | Contenu |
 |---|---|
-| **Vue d'ensemble** | Ce qui a changé : changements de cadran sur le dernier mois, plus fortes variations sur 7 jours et sur 1 mois · valeurs clés rangées par économie (taux à 10 ans, monnaie, inflation des États-Unis, de la zone euro, de la Suisse, du Japon, de la Chine et de l'Inde ; or et pétrole) · boussole des cadrans · carte du monde · historique des régimes · comparaison de pays |
-| **Monde** | Le cadran mondial (actions mondiales ÷ pétrole, or ÷ obligations d'État mondiales) · actions mondiales en onces d'or · valeurs d'efficacité ÷ valeurs de rareté (technologie ÷ énergie) |
-| **14 pays** | Asie-Pacifique : Japon, Chine, Inde, Corée du Sud, Australie · Amériques : États-Unis, Canada, Mexique · Europe : Allemagne, France, Italie, Espagne, Suisse, Royaume-Uni |
-| **Chaque pays** | Bilan de santé (note sur 100, plus de 20 indicateurs) · position dans les cadrans et parcours sur 12 mois · règle croissance · règle inflation · la bourse en onces d'or · actions ÷ obligations d'État |
-| **En plus** | États-Unis : masse monétaire M2, vélocité de la monnaie · zone euro : M3 · Chine : dépôts en dollars à Hong Kong |
-| **Cryptomonnaies** | Bitcoin, Ethereum, Solana en dollars · bitcoin face à ses deux planchers de long terme (moyenne sur 200 semaines, prix réalisé) · MVRV · puissance de calcul du réseau · bitcoin face à la M2 américaine |
-| **Hypercroissance** | 8 secteurs (IA, robots, métaux, spatial, réseau électrique, nucléaire, quantique, génomique) et le cuivre |
+| **Vue d'ensemble** | Ce qui a changé : changements de cadran sur le dernier mois ; plus fortes variations sur 7 jours et sur 1 mois (or, pétrole, cuivre, bourses, bitcoin). **Les cadrans** : la boussole de tous les pays, avec à côté ce que chaque cadran favorise, les pays qui y sont et la poche du portefeuille qui y correspond. **Classements** : pays par note de santé, avec leur taux d'État à 10 ans ; monnaies les plus robustes. Carte du monde et historique des régimes. |
+| **Monde** | Règle croissance et règle inflation mondiales, côte à côte. Actions mondiales en onces d'or et valeurs d'efficacité ÷ valeurs de rareté, côte à côte. |
+| **Pays** | Un pays à la fois, au choix parmi 14 (la France par défaut). Asie-Pacifique : Japon, Chine, Inde, Corée du Sud, Australie. Amériques : États-Unis, Canada, Mexique. Europe : Allemagne, France, Italie, Espagne, Suisse, Royaume-Uni. Pour chacun : bilan de santé, règle croissance, règle inflation, la bourse en onces d'or, actions ÷ obligations d'État. |
+| **Cryptomonnaies** | Capitalisation de tous les bitcoins minés · capitalisation totale des cryptomonnaies · bitcoin, ethereum et solana en dollars · cycles de 4 ans (halvings, sommets et creux passés, fenêtres si le cycle se répète) · deux planchers de long terme (moyenne sur 200 semaines, prix réalisé) · MVRV · puissance de calcul · bitcoin face à la M2 américaine |
+| **Hypercroissance** | 8 secteurs (IA, robots, métaux, spatial, réseau électrique, nucléaire, quantique, génomique) et le cuivre : 1 semaine, 1 mois, 1 an, 3 ans |
 | **Portefeuille** | Performance depuis le départ, rééquilibré ou non, volatilité, pertes maximales · vérification automatique des règles d'investissement |
+
+Couleurs des cadrans, partout dans la page : **récession inflationniste en rouge**, **boom inflationniste en jaune**, **boom déflationniste en vert**, **récession déflationniste en bleu**.
 
 ### La méthode des cadrans
 
 Deux ratios de prix de marché placent chaque économie dans l'un des quatre cadrans :
-- **Axe croissance** : actions ÷ énergie (pétrole Brent). Si les actions battent l'énergie, l'économie transforme efficacement la ressource en valeur.
-- **Axe inflation** : or ÷ obligations d'État (coupons réinvestis). Si l'or bat les obligations, la monnaie se déprécie.
+- **Croissance** : actions ÷ énergie (pétrole Brent). Si les actions battent l'énergie, l'économie transforme efficacement la ressource en valeur.
+- **Inflation** : or ÷ obligations d'État (coupons réinvestis). Si l'or bat les obligations, la monnaie se déprécie.
 
-Pour chaque ratio, la moyenne sur 1 an est comparée à la moyenne sur 7 ans. Le cadran ne change que si les moyennes se croisent : c'est le filtre anti-bruit. Les quatre cadrans sont : boom déflationniste, boom inflationniste, récession inflationniste et récession déflationniste.
+Pour chaque ratio, la moyenne sur 1 an est comparée à la moyenne sur 7 ans. Le cadran change seulement quand ces deux moyennes se croisent : c'est le filtre anti-bruit.
+
+| Cadran | Ce qu'il favorise (`config/reglages.yaml`) | Calculé à chaque relevé |
+|---|---|---|
+| Récession inflationniste | Énergie ; liquidités dans la monnaie la plus forte | La monnaie la plus robuste du moment |
+| Boom inflationniste | Or (réserve de valeur), métaux précieux, métaux industriels | — |
+| Récession déflationniste | Obligations d'un État sérieux ; mieux encore si sa monnaie est sous-évaluée | Les 3 pays les mieux notés ; parmi les 5 premiers, ceux dont la monnaie est sous-évaluée selon l'indice Big Mac |
+| Boom déflationniste | Valeurs de croissance : actions, ETF actions | — |
 
 ### Le bilan de santé de chaque pays
 
-Note sur 100 : chaque indicateur vaut 2 points s'il est « bien », 1 s'il est « moyen », 0 s'il est « mauvais ». La note est la part des points obtenus sur les indicateurs disponibles. Les seuils se règlent dans `config/sante.yaml`.
+Chaque indicateur compté vaut 2 points s'il est « bien », 1 s'il est « moyen » et 0 s'il est « mauvais ». La note sur 100 est la part des points obtenus sur les indicateurs disponibles. Les seuils diffèrent pour les pays avancés et les pays émergents ; ils se règlent dans `config/sante.yaml` (liste `affiches`).
 
-| Thème | Indicateurs |
+| | Indicateurs |
 |---|---|
-| Activité | croissance du PIB, croissance réelle par habitant sur 10 ans, chômage, indicateur avancé de l'OCDE |
-| Prix et taux | inflation, taux réel à long terme, taux court réel |
-| Solvabilité de l'État | dette publique, dette ÷ recettes de l'État, solde public, solde primaire, charge d'intérêts, trappe à dette r − g, multiplicateur de la dette sur 10 ans, poids de l'État, écart de taux face à l'Allemagne (zone euro) |
-| Équilibres | balance courante, monnaie sur 1 an, excès de crédit privé (BRI, seuil d'alerte de Bâle III) |
-| Structure | dépendants pour 100 actifs, autosuffisance énergétique, stabilité politique, antifragilité des obligations d'État |
-| Repère (hors note) | valorisation de la monnaie selon l'indice Big Mac |
+| **Comptés dans la note** | croissance réelle par habitant sur 10 ans · chômage · inflation · taux réel à 10 ans · trappe à dette r − g · dette ÷ recettes de l'État · solde primaire · poids de l'État · balance courante · autosuffisance énergétique · excès de crédit privé (BRI) · dépendants pour 100 actifs · stabilité politique · antifragilité des obligations d'État · écart de taux face à l'Allemagne (zone euro) |
+| **Affichés sans compter** | dette publique ÷ PIB · cadran du pays |
+
+### Les monnaies les plus robustes
+
+Le classement est calculé à chaque relevé, sans aucune saisie à la main. Chaque monnaie est classée sur 4 critères, et son rang final est la moyenne de ces 4 rangs :
+1. son pouvoir d'achat en or sur 10 ans, en % par an ;
+2. l'inflation ;
+3. le taux réel (taux à 10 ans moins inflation) ;
+4. la balance courante, en % du PIB.
+
+L'indice Big Mac est affiché pour information et ne compte pas. Pour l'euro, chaque critère est la moyenne de l'Allemagne, de la France, de l'Italie et de l'Espagne. Chaque chiffre a sa pastille de fiabilité ; au survol, on voit sa période, son rythme de publication et sa source.
+
+Limite : le classement ne mesure pas la libre circulation des capitaux. Une monnaie dont le change est contrôlé, comme le yuan, peut donc être bien classée.
+
+### Les chiffres du bitcoin
+
+- **Bitcoins minés** : la règle du protocole est appliquée à la hauteur actuelle de la chaîne (50 BTC par bloc au départ, divisés par deux tous les 210 000 blocs). La hauteur est lue chez Blockchain.com, puis chez mempool.space en secours.
+- **Capitalisation du bitcoin** : bitcoins minés × dernier cours.
+- **Capitalisation totale des cryptomonnaies** : jetons en circulation seulement, sans ceux qui restent à émettre (CoinGecko, puis CoinPaprika en secours). Les API gratuites ne donnent que la valeur du jour. L'historique se construit donc en mémoire, un point à chaque relevé, depuis décembre 2026.
 
 ---
 
-## Les sources (toutes gratuites, sans abonnement)
+## Les sources (toutes gratuites)
 
 | Donnée | Source principale | Secours |
 |---|---|---|
-| Change | BCE (cours de référence) | FRED ; Yahoo pour le dollar de Taïwan |
-| Taux d'État à 10 ans | Trésor américain, ministère des Finances du Japon, Banques d'Angleterre, du Canada et d'Australie, CNBC (cours quotidiens) | OCDE, Eurostat, Bundesbank, FRED |
-| Inflation | Instituts nationaux (BLS, ONS, ABS, Statistique Canada, e-Stat), Eurostat, OCDE | DBnomics, FMI |
-| Bourses, ETF, or, pétrole, cuivre | Yahoo | CNBC |
-| Données budgétaires et croissance | FMI (années passées seulement, jamais de prévision) | — |
-| Démographie, stabilité politique | Banque mondiale | DBnomics |
-| Crédit privé, taux directeurs | BRI | — |
+| Change | BCE (cours de référence) | FRED, BRI |
+| Taux d'État à 10 ans | Trésor américain, ministère des Finances du Japon, Banques d'Angleterre, du Canada et d'Australie, Eurostat, OCDE, CNBC (cours du jour) | FRED, OCDE, Eurostat, Bundesbank, DBnomics |
+| Inflation | Instituts nationaux (BLS, ONS, ABS, Statistique Canada, e-Stat), Eurostat, OCDE | FMI, DBnomics, OCDE, FRED |
+| Bourses, ETF, or, pétrole, cuivre | Yahoo | CNBC, Stooq, FRED, Gold API, EIA |
+| Données budgétaires, chômage, croissance | FMI : années passées seulement, jamais de prévision | deuxième adresse du FMI (API SDMX) |
+| Démographie, stabilité politique | Banque mondiale | DBnomics (démographie) |
+| Crédit privé | BRI | DBnomics |
 | Énergie | Energy Institute, via Our World in Data | deuxième adresse de la même publication |
-| Liquidité | Réserve fédérale (M2), BCE (M3), Autorité monétaire de Hong Kong | — |
-| Bitcoin (chaîne) | Coin Metrics, Blockchain.com | — |
+| Indice Big Mac | The Economist (données publiées sur GitHub) | — |
+| Masse monétaire M2 américaine | Réserve fédérale (H.6) | FRED |
+| Crypto : cours | Yahoo, Coinbase | Coinbase, Yahoo, FRED |
+| Crypto : chaîne du bitcoin | BGeometrics (MVRV), mempool.space (puissance de calcul), Blockchain.com (hauteur) | Blockchain.com, mempool.space |
+| Crypto : capitalisation totale | CoinGecko | CoinPaprika |
 
-Chaque graphique indique sa source, la date de la dernière donnée et son rythme de publication.
+Quand une source tombe, la suivante prend le relais. Si toutes échouent, la dernière valeur valide est gardée, avec une pastille orange, jusqu'à ce qu'elle devienne trop ancienne : elle est alors retirée.
 
 ---
 
 ## Fiabilité : ce qui est contrôlé à chaque relevé
 
-1. **Règle de sécurité** : une série trop ancienne par rapport à son rythme normal est retirée des graphiques et des calculs. Elle est alors listée en bas de la vue d'ensemble, avec la raison.
+1. **Règle de sécurité** : chaque rythme de publication a une fraîcheur exigée (`config/reglages.yaml`, `controles`). Au-delà, la pastille passe à l'orange. Plus tard encore, la série est retirée des graphiques et des calculs, et listée en bas de la vue d'ensemble avec la raison.
 2. **Pastilles** : verte = fiable · orange = à vérifier (secours utilisé, variation inhabituelle, désaccord entre deux sources) · rouge = retirée.
-3. **Vérificateur indépendant** (`scripts/verifier.py`) : il recalcule environ 1 800 résultats par une autre méthode (cadrans, notes de santé, r − g, écarts de taux, portefeuille…). Il contrôle aussi des bornes de plausibilité et repère les ruptures de niveau.
-4. **Contrôle des secours** (`scripts/secours.py`) : chaque source de secours est testée, pour savoir avant la panne si elle fonctionne.
-5. **Contrôle dans un vrai navigateur** (`scripts/controle_page.py`) : la page est ouverte sur ordinateur et sur téléphone. Le contrôle échoue s'il trouve une erreur JavaScript, une case vide ou une page sans graphique.
-6. **Relevé complet** des dernières valeurs dans le journal de chaque exécution, pour les comparer à des sources indépendantes.
+3. **Tests automatiques** (`tests/`, 95 tests) : calculs, formats des sources, page. Si un test échoue, rien n'est publié.
+4. **Vérificateur indépendant** (`scripts/verifier.py`) : environ 1 750 résultats sont recalculés par une autre méthode. Cela couvre les cadrans, les notes de santé, r − g, les écarts de taux, le portefeuille, les classements, la monnaie en or sur 10 ans, les bitcoins minés et la capitalisation. Le vérificateur contrôle aussi des bornes de plausibilité et repère les ruptures de niveau. **Un seul écart bloque la publication** : la page précédente reste en ligne, et le journal dit quel chiffre pose problème.
+5. **Contrôle des secours** (`scripts/secours.py`) : chaque source de secours est testée à chaque relevé, pour savoir avant la panne si elle fonctionne.
+6. **Contrôle dans un vrai navigateur** (`scripts/controle_page.py`) : la page est ouverte sur ordinateur et sur téléphone. Rien n'est publié en cas d'erreur JavaScript, de case vide ou de page sans graphique.
+7. **Relevé complet** : le journal de chaque exécution liste les dernières valeurs (lignes `VAL`, `CADRAN`, `PAYS`, `MONNAIE`, `DÉCISION`…), pour les comparer à des sources indépendantes.
 
 ---
 
-## Utiliser le projet : deux façons
+## Mise en route
 
 ### Option A : GitHub + cron-job.org (gratuit, sans serveur, recommandé)
 
 GitHub fait tourner le relevé et publie la page. cron-job.org lance le relevé aux heures choisies, car les tâches planifiées de GitHub sont souvent en retard ou sautées.
 
-1. **Copier le dépôt** : connectez-vous à GitHub, ouvrez ce dépôt et cliquez sur **Fork**. Le dépôt doit être public pour que GitHub Pages soit gratuit. La page ne contient que des données de marché et les pourcentages des poches, jamais de montants.
+1. **Copier le dépôt** : ouvrez ce dépôt sur GitHub et cliquez sur **Fork**. La copie doit être publique pour que GitHub Pages soit gratuit. La page ne contient que des données de marché et les pourcentages des poches, jamais de montants.
 2. **Activer les Actions** : onglet **Actions** de votre copie, puis « I understand my workflows, go ahead and enable them ».
 3. **Activer la page** : **Settings → Pages → Build and deployment → Source : GitHub Actions**.
-4. **Premier relevé** : **Actions → Investment Dashboard RekoCorp → Run workflow**. Comptez environ 10 minutes. La page est ensuite publiée sur `https://<votre-compte>.github.io/<nom-du-dépôt>/`.
-5. **Créer un jeton GitHub limité** : **Settings (du compte) → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+4. **Ajouter la clé FRED (recommandée, gratuite)** :
+   - créez-la sur https://fred.stlouisfed.org/docs/api/api_key.html ;
+   - puis **Settings → Secrets and variables → Actions → New repository secret**, nom `FRED_API_KEY`.
+
+   FRED sert de secours à une quarantaine de séries. Sans clé, ses fichiers publics répondent mal depuis GitHub, et ces secours ne servent à rien.
+5. **Premier relevé** : **Actions → Investment Dashboard RekoCorp → Run workflow**, branche `main`. Comptez 15 à 25 minutes. La page est ensuite publiée sur `https://<votre-compte>.github.io/<nom-du-dépôt>/`.
+6. **Créer un jeton GitHub limité** : **Settings (du compte) → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
    - Repository access : *Only select repositories*, votre copie seulement.
    - Permissions : *Actions : Read and write*, rien d'autre.
-   - Expiration : à votre choix. Sans expiration, le jeton ne s'arrête jamais. Avec une date, il faudra le renouveler.
-   - Ne collez jamais ce jeton ailleurs que dans l'en-tête de cron-job.org.
-6. **Programmer les relevés sur cron-job.org** (compte gratuit) → **Create cronjob** :
+   - Expiration : à votre choix. Avec une date, il faudra le renouveler avant, sinon les relevés s'arrêtent.
+   - Ce jeton ne doit aller que dans l'en-tête de cron-job.org, nulle part ailleurs.
+7. **Programmer les relevés sur cron-job.org** (compte gratuit) → **Create cronjob** :
    - URL : `https://api.github.com/repos/<votre-compte>/<nom-du-dépôt>/actions/workflows/mise-a-jour.yml/dispatches`
    - Exécution : chaque jour à **6 h, 11 h, 16 h et 19 h**, fuseau **Europe/Paris**.
    - Onglet **Advanced** :
      - méthode : **POST** ;
      - en-têtes : `Accept: application/vnd.github+json` et `Authorization: Bearer <votre jeton>` ;
      - corps : `{"ref":"main"}`.
-   - Activez « Notify on failure » si vous voulez un e-mail en cas d'échec.
-   - Une réponse **204 No Content** signifie que c'est réussi.
-7. **Si vous changez les heures**, reportez-les dans `config/reglages.yaml` (`releves_paris`). La page les affiche, et le rattrapage automatique s'en sert : toutes les 30 minutes, GitHub vérifie qu'aucun relevé prévu n'a été manqué.
+   - Cochez « Notify on failure » si vous voulez un e-mail en cas d'échec.
+   - Lancez un essai avec **Test run** : une réponse **204 No Content** signifie que c'est réussi.
+8. **Si vous changez les heures**, reportez-les dans `config/reglages.yaml` (`releves_paris`). La page les affiche, et le rattrapage s'en sert : toutes les 30 minutes, GitHub vérifie qu'aucun relevé prévu n'a été manqué et le relance si besoin.
 
-Clés facultatives, toutes gratuites, à ajouter dans **Settings → Secrets and variables → Actions** :
-- `FRED_API_KEY` (**recommandée**) : l'API officielle de FRED. FRED sert de secours à une trentaine de séries (taux, inflation, changes, crypto) ; sans clé, ses fichiers publics ne répondent souvent pas depuis GitHub, et ces secours sont alors inopérants. Clé gratuite, sans expiration : https://fred.stlouisfed.org/docs/api/api_key.html, puis dépôt GitHub > Settings > Secrets and variables > Actions > New repository secret, nom `FRED_API_KEY` ;
-- `STOOQ_APIKEY` : un secours supplémentaire pour quelques bourses ;
-- `IMF_SDMX_KEY` : seulement si le FMI se met à exiger une clé.
+Clés facultatives, au même endroit : `STOOQ_APIKEY` (un secours de plus pour quelques bourses), `IMF_SDMX_KEY` (seulement si le FMI se met à exiger une clé).
+
+**Ce qui se passe ensuite, sans rien faire** :
+- 4 relevés par jour, avec rattrapage automatique d'un relevé manqué ;
+- tests, vérification, contrôle des secours et contrôle de la page à chaque relevé ;
+- publication seulement si les tests, le vérificateur et le contrôle de la page sont bons : sinon, la page précédente reste en ligne (le relevé apparaît en rouge dans l'onglet Actions) ;
+- 3 tentatives de publication si GitHub Pages a un raté ;
+- les dernières données valides sont gardées d'un relevé à l'autre ;
+- Dependabot propose chaque mois la mise à jour des actions GitHub. Acceptez ces propositions : GitHub retire régulièrement les anciennes versions.
+
+**Suivre un relevé** : onglet **Actions**, puis le dernier passage. La fin du journal donne le bilan : séries fiables, à vérifier et retirées ; contrôles conformes et écarts ; secours opérationnels.
 
 ### Option B : votre propre serveur (indépendant de GitHub)
 
-La solution la plus simple et la plus fiable est un petit serveur Linux : un VPS à quelques euros par mois, un mini-PC ou un Raspberry Pi 4 ou 5. Il faut **Debian 12 ou plus récent, ou Ubuntu 24.04 ou plus récent** (Python 3.11 au minimum). Le serveur fait tout seul :
+Il faut un petit serveur Linux : un VPS à quelques euros par mois, un mini-PC ou un Raspberry Pi 4 ou 5. Système : **Debian 12 ou plus récent, ou Ubuntu 24.04 ou plus récent** (Python 3.11 au minimum). Le serveur fait tout seul :
 - les relevés à 6 h, 11 h, 16 h et 19 h, heure de Paris (minuterie systemd, qui rattrape un relevé manqué après une coupure) ;
 - la publication de la page avec Caddy, qui gère seul le certificat HTTPS si vous avez un nom de domaine.
 
@@ -123,17 +160,17 @@ bash /opt/investment-dashboard/deploiement/serveur/installer.sh mon-domaine.fr  
 
 - Suivre un relevé : `journalctl -u investment-dashboard -n 100`.
 - Lancer un relevé à la main : `systemctl start investment-dashboard`.
-- Mettre à jour le logiciel : relancez simplement `installer.sh`.
+- Mettre à jour le logiciel : relancez `installer.sh`.
 - Clés facultatives : une par ligne dans `/etc/investment-dashboard.env` (ex. `FRED_API_KEY=...`).
-- Les dernières données valides sont gardées dans `/opt/investment-dashboard/data`. Si une source tombe, le tableau de bord continue avec elles, sous la règle de sécurité.
+- Les dernières données valides sont gardées dans `/opt/investment-dashboard/data`.
 
-Sans serveur, sur un ordinateur allumé :
+Sur un simple ordinateur :
 ```bash
 pip install -r requirements.txt
 PYTHONPATH=src python -m tdb mettre-a-jour          # à planifier (cron, Planificateur de tâches)
 python -m http.server 8000 --directory site         # page sur http://localhost:8000
 ```
-La page existe aussi en un seul fichier, à ouvrir sans connexion : `site/tableau-de-bord-autonome.html`.
+La page existe aussi en un seul fichier, qu'on peut ouvrir sans connexion : `site/tableau-de-bord-autonome.html`.
 
 ---
 
@@ -141,14 +178,16 @@ La page existe aussi en un seul fichier, à ouvrir sans connexion : `site/tablea
 
 | Fichier | À quoi il sert |
 |---|---|
-| `config/portefeuille.yaml` | Vos ETF (ISIN), leurs parts en %, la date de départ, les mois de rééquilibrage. Jamais de montants. |
+| `config/portefeuille.yaml` | Vos ETF (ISIN), leurs parts en %, la date de départ, les mois de rééquilibrage, le cadran de chaque poche. Jamais de montants. |
 | `config/regles.yaml` | Vos règles d'investissement, écrites à froid. Celles qui sont mesurables sont vérifiées automatiquement. |
-| `config/zones.yaml` | Les pays suivis et leur région. Les poids du « Monde ». |
+| `config/zones.yaml` | Les pays suivis, leur région, les poids du « Monde ». |
 | `config/series.yaml` | Chaque donnée et ses sources, de la principale aux secours. |
-| `config/sante.yaml` | Les indicateurs du bilan de santé et leurs seuils. |
-| `config/reglages.yaml` | Les horaires des relevés, les durées des moyennes, la fraîcheur exigée de chaque rythme de publication. |
+| `config/sante.yaml` | Les indicateurs du bilan de santé, leurs seuils, ceux qui sont affichés (`affiches`). |
+| `config/reglages.yaml` | Les horaires des relevés, les durées des moyennes, ce que favorise chaque cadran, la fraîcheur exigée selon le rythme de publication. |
 
 **Ajouter un pays** : ajoutez ses séries dans `series.yaml` (bourse, change, taux à 10 ans, inflation), puis une ligne dans `zones.yaml`. Les données du FMI, de la Banque mondiale, de la BRI et de l'énergie sont ajoutées automatiquement à partir de son code pays (`iso3`).
+
+Toute modification envoyée sur `main` relance les tests, puis un relevé complet. Si un test échoue, la page en ligne ne change pas.
 
 ---
 
@@ -158,17 +197,18 @@ La page existe aussi en un seul fichier, à ouvrir sans connexion : `site/tablea
 PYTHONPATH=src python -m tdb mettre-a-jour   # récupère, contrôle et construit site/index.html
 PYTHONPATH=src python -m tdb construire      # reconstruit la page depuis les dernières données
 PYTHONPATH=src python -m tdb demo            # page avec des données simulées, sans réseau
-PYTHONPATH=src python -m tdb diagnostic      # teste chaque source
-python scripts/verifier.py                   # recalcul indépendant des résultats
+PYTHONPATH=src python -m tdb diagnostic      # teste chaque source une par une
+python scripts/verifier.py                   # recalcul indépendant (après un relevé réel)
+python scripts/secours.py                    # teste les sources de secours
 python -m pytest -q tests                    # tests
 ```
 
 ## Structure
 
 ```
-config/        ce qui se règle sans programmer : séries, pays, portefeuille, seuils, horaires
+config/        ce qui se règle sans programmer : séries, pays, portefeuille, seuils, horaires, cadrans
 src/tdb/       sources.py (une fonction par source) · donnees.py (secours, mémoire) · controles.py (pastilles)
-               calculs.py (cadrans, ratios, portefeuille) · sante.py (bilan des pays) · page.py
+               calculs.py (cadrans, classements, crypto, portefeuille) · sante.py (bilan des pays) · page.py
 templates/     la page (HTML et graphiques ECharts)
 assets/        ECharts et la carte du monde, inclus : aucun site extérieur n'est nécessaire pour afficher la page
 scripts/       vérificateur, contrôle des secours, contrôle dans un navigateur, rattrapage des relevés
@@ -179,10 +219,10 @@ AUDIT.md       journal des contrôles et des corrections
 
 ## Durabilité
 
-Les versions des bibliothèques sont figées (`requirements.txt`) : une mise à jour extérieure ne peut pas casser le tableau de bord par surprise. Chaque source est une petite fonction isolée, et une source qui disparaît ne retire que ses propres graphiques. Personne ne peut garantir qu'une source gratuite le restera. Comptez une ou deux petites réparations par an, et acceptez les mises à jour proposées par Dependabot.
+Les versions des bibliothèques sont figées (`requirements.txt`) : une mise à jour extérieure ne peut pas casser le tableau de bord par surprise. Chaque source est une petite fonction isolée. Une source qui disparaît ne retire que ses propres chiffres, et ses secours prennent le relais. Personne ne peut garantir qu'une source gratuite le restera : comptez une ou deux petites réparations par an. Le contrôle des secours et les pastilles orange le signalent à l'avance.
 
 ---
 
-*Données : FMI, Banque mondiale (CC BY 4.0), BRI, OCDE, Eurostat, BCE, Réserve fédérale, instituts statistiques nationaux, Energy Institute et Our World in Data (CC BY 4.0), Coin Metrics Community (CC BY-NC 4.0), Blockchain.com, The Economist (indice Big Mac), Yahoo et CNBC (cours de marché).*
+*Données : FMI, Banque mondiale (CC BY 4.0), BRI, OCDE, Eurostat, BCE, Réserve fédérale, instituts statistiques nationaux, Energy Institute et Our World in Data (CC BY 4.0), The Economist (indice Big Mac), BGeometrics, mempool.space, Blockchain.com, CoinGecko, CoinPaprika, Coinbase, Yahoo et CNBC (cours de marché).*
 
 *Outil personnel. Ce n'est pas un conseil en investissement. Les performances passées ne préjugent pas des performances futures.*

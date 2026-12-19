@@ -249,3 +249,12 @@ Le cadran du Brésil ne peut pas être fiable : le vrai taux à 10 ans n'est cot
 - Classement des pays : colonne « taux d'État à 10 ans » (dernier cours relevé, source et date au survol), contrôlée par le vérificateur.
 - Page Monde : M2 américaine, vélocité, M3 de la zone euro et dépôts de Hong Kong retirés, ainsi que les séries qui ne servaient qu'à eux (PIB nominal américain, M3, HKMA). La M2 reste relevée pour le graphique crypto « Bitcoin face à M2 ».
 - Une seule section « Pays » : boutons rangés par continent pour choisir n'importe quel pays ; la France s'ouvre par défaut.
+
+## 22. Audit final (19/12/2026, nuit)
+
+- Bitcoin : capitalisation de tous les bitcoins minés = règle du protocole appliquée à la hauteur de la chaîne × dernier cours. Contrôlée par le vérificateur (calcul indépendant des bitcoins émis, bornes 18 à 21 millions, capitalisation à 0,5 Md$ près). Premier relevé réel : 20 127 603 bitcoins au bloc 980 832.
+- Le premier relevé réel a trouvé un écart d'arrondi (0,95 affiché contre 0,946 recalculé, en milliers de milliards) : capitalisations désormais en milliards de dollars, sans décimale.
+- Le vérificateur bloque maintenant la publication au moindre écart (code de sortie 1).
+- Variations de la vue d'ensemble : ethereum et solana retirés (ils restent dans la section Cryptomonnaies).
+- Séries relevées mais plus affichées, retirées pour réduire les points de panne : taux à 3 mois (11 pays), indicateur avancé de l'OCDE (13), solde public du FMI.
+- README réécrit pour correspondre exactement au projet.

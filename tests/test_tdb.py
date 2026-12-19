@@ -942,7 +942,7 @@ def test_pages_allegees_du_18_decembre():
     ids = {g["id"] for g in p["crypto"]["graphiques"]}
     assert {"cr_prix", "cr_m2"} <= ids and not {"cr_vol", "cr_or_taux", "cr_corr", "cr_onces"} & ids
     assert next(g for g in p["crypto"]["graphiques"] if g["id"] == "cr_prix")["titre"] == "Cours en dollars"
-    assert [t["unite"] for t in p["crypto"]["tuiles"]] == ["k Md$", "k Md$", "$", "$", "$"]   # capitalisations bitcoin et totale, puis les cours
+    assert [t["unite"] for t in p["crypto"]["tuiles"]] == ["Md$", "Md$", "$", "$", "$"]   # capitalisations bitcoin et totale, puis les cours
 
 
 def test_allegement_long_terme_du_18_decembre_apres_midi():

@@ -560,22 +560,22 @@ def crypto(ctx: Contexte) -> dict:
     if h is not None and len(h.dropna()) and btc is not None and len(btc.dropna()):
         hd, bd = h.dropna(), btc.dropna()
         emis = bitcoins_emis(int(hd.iloc[-1]))
-        t_btc = tuile(ctx, "Bitcoin : capitalisation (tous les bitcoins minés × cours)", pd.Series(emis * bd.values / 1e12, index=bd.index),
-                      [("crypto", "btc"), ("bitcoin", "hauteur")], "k Md$", 2)
+        t_btc = tuile(ctx, "Bitcoin : capitalisation (tous les bitcoins minés × cours)", pd.Series(emis * bd.values / 1e9, index=bd.index),
+                      [("crypto", "btc"), ("bitcoin", "hauteur")], "Md$", 0)
         t_btc.update(emis=round(emis), hauteur=int(hd.iloc[-1]), date_hauteur=hd.index[-1].strftime("%Y-%m-%d"),
                      calcul="bitcoins minés (règle du protocole appliquée à la hauteur de la chaîne) × dernier cours ; "
                             "variations sur 1 mois et 1 an au nombre de bitcoins actuel")
         tuiles.insert(0, t_btc)
     capi = ctx.s("crypto", "capi_totale")
     if capi is not None and len(capi):
-        tuiles.insert(sum(1 for x in tuiles if x.get("emis")), tuile(ctx, "Capitalisation totale des cryptomonnaies", capi / 1e12, [("crypto", "capi_totale")],
-                               "k Md$", 2))
+        tuiles.insert(sum(1 for x in tuiles if x.get("emis")), tuile(ctx, "Capitalisation totale des cryptomonnaies", capi / 1e9, [("crypto", "capi_totale")],
+                               "Md$", 0))
         if capi.index.nunique() >= 2:      # l'historique se construit relevé après relevé
             gs.insert(1, graphique("cr_capi", "Capitalisation totale des cryptomonnaies",
-                                   [{"nom": "Toutes les cryptomonnaies", "data": pts(capi / 1e12, 4), "couleur": "texte"}],
-                                   ctx, [("crypto", "capi_totale")], unite="k Md$",
-                                   lecture="valeur de tous les jetons en circulation (pas ceux qui restent à émettre), en milliers de "
-                                           "milliards de dollars ; les API gratuites ne donnent que la valeur du jour : la courbe "
+                                   [{"nom": "Toutes les cryptomonnaies", "data": pts(capi / 1e9, 4), "couleur": "texte"}],
+                                   ctx, [("crypto", "capi_totale")], unite="Md$",
+                                   lecture="valeur de tous les jetons en circulation (pas ceux qui restent à émettre), en milliards de "
+                                           "dollars ; les API gratuites ne donnent que la valeur du jour : la courbe "
                                            "s'allonge à chaque relevé depuis décembre 2026"))
     btc_usd = ctx.s("crypto", "btc")
     m2 = ctx.s("cycle_us", "m2")
