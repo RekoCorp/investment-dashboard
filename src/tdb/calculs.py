@@ -467,7 +467,9 @@ def cycles_crypto(ctx: Contexte, prix: dict) -> dict | None:
             w = s[(s.index >= a) & (s.index < b)]
             if len(w) < 200 or w.index[0] > a + pd.Timedelta(days=120):     # cycle couvert en entier seulement
                 continue
-            ds, vs = w.idxmax(), float(w.max())
+            # sommet : dans les 60 premiers % du cycle (sinon la reprise qui précède le halving suivant passerait pour le sommet)
+            fen = w[w.index <= a + (b - a) * 0.6]
+            ds, vs = fen.idxmax(), float(fen.max())
             apres = w[w.index > ds]
             complet = b <= s.index[-1]
             e = {"halving": a.strftime("%Y-%m-%d"), "sommet": ds.strftime("%Y-%m-%d"), "v_sommet": vs, "complet": bool(complet)}
