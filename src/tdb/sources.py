@@ -879,7 +879,7 @@ def banque_mondiale(indicateur: str, pays: str, groupe: str = "", debut: str = "
             try:
                 js = _get(f"https://api.worldbank.org/v2/country/{liste}/indicator/{code}", lent=True, params=params).json()
             except (SourceError, ValueError) as e:
-                vus.append(f"{code} : {str(e)[:200]}")
+                vus.append(f"{code} : {str(e).rsplit(' : ', 1)[-1][:200]}")     # la raison, sans la longue adresse
                 continue
             if not (isinstance(js, list) and len(js) > 1 and js[1]):
                 vus.append(f"{code} : {str(js)[:80]}")
