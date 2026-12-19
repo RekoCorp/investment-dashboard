@@ -235,3 +235,11 @@ Restent : le taux à 10 ans de l'Indonésie (arrêté par l'OCDE en décembre 20
 ## 19. Brésil retiré (19/12/2026)
 
 Le cadran du Brésil ne peut pas être fiable : le vrai taux à 10 ans n'est coté gratuitement que depuis décembre 2025, et la règle d'inflation demande 7 ans d'historique (fiable vers 2032 au plus tôt). L'ETF IRFM11 n'a pas été retenu : non vérifiable depuis cette session, et un indice d'obligations à taux fixe toutes échéances n'est pas le taux à 10 ans. Le Brésil est retiré (zones, séries, poids du monde) ; les poids du monde se répartissent sur les 14 pays restants. Les sections précédentes qui le citent décrivent l'état d'alors.
+
+## 20. Vue d'ensemble refondue (19/12/2026, soir)
+
+- Cadrans : couleurs fixes partout (récession inflationniste rouge, boom inflationniste jaune, boom déflationniste vert, récession déflationniste bleu). Contenu de chaque cadran selon l'investisseur ; l'or passe en boom inflationniste seulement ; CEBL (actions Asie) en boom déflationniste.
+- La carte « Décision » et la boussole ne font plus qu'une. Deux lignes y sont calculées à chaque relevé : la monnaie la plus robuste (récession inflationniste) et les États les mieux gérés, avec ceux dont la monnaie est sous-évaluée selon l'indice Big Mac (récession déflationniste).
+- Nouveau tableau, entièrement calculé : pays classés par note de santé ; monnaies classées par la moyenne de leurs rangs sur 4 critères (pouvoir d'achat en or sur 10 ans, inflation, taux réel, balance courante). Contrôle indépendant : franc suisse en or sur 10 ans recalculé par le vérificateur.
+- Retirés : petites cases de la vue d'ensemble, « Tes poches face au cadran actuel », « Comparer des pays », quadrant de chaque pays. Pages des pays : seulement les 4 graphiques des règles, par paires. Liquidité américaine (M2, vélocité), M3 de la zone euro et Hong Kong passent sur la page Monde.
+- Crypto : capitalisation totale des cryptomonnaies (jetons en circulation), CoinGecko puis CoinPaprika en secours. Les API gratuites ne donnent que la valeur du jour : l'historique se construit en mémoire à chaque relevé. Bitcoin orange, ethereum bleu, solana violet.

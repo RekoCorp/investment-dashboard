@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 REGIMES = ["Boom déflationniste", "Boom inflationniste", "Récession inflationniste", "Récession déflationniste"]
+COULEURS_CRYPTO = {"btc": "#f7931a", "eth": "#2f6fdf", "sol": "#8e44ec"}     # bitcoin orange, ethereum bleu, solana violet
 COULEURS_ZONES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647", "#8a6d3b",
                   "#17becf", "#b5179e", "#7f7f00", "#3a0ca3", "#d62828", "#2a9d8f", "#e76f51", "#6c757d", "#9c6644",
                   "#4361ee", "#80b918"]
@@ -308,10 +309,8 @@ def page_monde(ctx: Contexte, sg: dict) -> dict:
                                  lecture="au-dessus de sa moyenne sur 7 ans : la technologie bat l'énergie, privilégier les entreprises qui "
                                          "transforment la ressource (croissance, désinflation) ; en dessous : celles qui la possèdent (inflation)",
                                  note_calcul="ETF technologie (XLK) divisé par ETF énergie (XLE), américains, en dollars"))
-    j = pd.concat([sg["croissance"], sg["inflation"]], axis=1, sort=True).dropna().tail(int(bb["trace_mois"]))
     return {"cle": "monde", "nom": "Monde", "couleur": "#2c2c2c", "regime": REGIMES[int(sg["regimes"].iloc[-1])],
-            "quadrant": {"trace": [[round(float(x), 2), round(float(y), 2), d.strftime("%m/%Y")] for d, (x, y) in j.iterrows()], **ctx.meta(cles)},
-            "sans_boussole": None, "graphiques": gs}
+            "quadrant": None, "sans_boussole": None, "graphiques": gs}
 
 
 # --- tuiles ---------------------------------------------------------------------------------------
@@ -542,14 +541,26 @@ def crypto(ctx: Contexte) -> dict:
         return {}
     cles = [("crypto", k) for k in eur]
     tuiles = [tuile(ctx, noms[k], s, [("crypto", k)], "$", 0 if s.iloc[-1] > 100 else 2) for k, s in eur.items()]
-    gs = [graphique("cr_prix", "Cours en dollars", [{"nom": noms[k], "data": pts(hebdo(s))} for k, s in eur.items()], ctx, cles, log=True)]
+    gs = [graphique("cr_prix", "Cours en dollars", [{"nom": noms[k], "data": pts(hebdo(s)), "couleur": COULEURS_CRYPTO[k]}
+                                                    for k, s in eur.items()], ctx, cles, log=True)]
+    capi = ctx.s("crypto", "capi_totale")
+    if capi is not None and len(capi):
+        tuiles.insert(0, tuile(ctx, "Capitalisation totale des cryptomonnaies", capi / 1e12, [("crypto", "capi_totale")],
+                               "k Md$", 2))
+        if capi.index.nunique() >= 2:      # l'historique se construit relevé après relevé
+            gs.insert(1, graphique("cr_capi", "Capitalisation totale des cryptomonnaies",
+                                   [{"nom": "Toutes les cryptomonnaies", "data": pts(capi / 1e12, 4), "couleur": "texte"}],
+                                   ctx, [("crypto", "capi_totale")], unite="k Md$",
+                                   lecture="valeur de tous les jetons en circulation (pas ceux qui restent à émettre), en milliers de "
+                                           "milliards de dollars ; les API gratuites ne donnent que la valeur du jour : la courbe "
+                                           "s'allonge à chaque relevé depuis décembre 2026"))
     btc_usd = ctx.s("crypto", "btc")
     m2 = ctx.s("cycle_us", "m2")
     if btc_usd is not None and m2 is not None:
         j = pd.concat([hebdo(btc_usd), hebdo(m2).reindex(hebdo(btc_usd).index, method="ffill")], axis=1, sort=True).dropna()
         if len(j) > 10:
             gs.append(graphique("cr_m2", "Bitcoin face à la masse monétaire américaine (M2)",
-                                [{"nom": "Bitcoin ($)", "data": pts(j.iloc[:, 0])},
+                                [{"nom": "Bitcoin ($)", "data": pts(j.iloc[:, 0]), "couleur": COULEURS_CRYPTO["btc"]},
                                  {"nom": "M2 américaine (milliers de milliards $)", "data": pts(j.iloc[:, 1] / 1000, 3), "axe": 2,
                                   "style": "pointille", "couleur": "texte"}],
                                 ctx, [("crypto", "btc"), ("cycle_us", "m2")], log=True, unite2="k Md$",
@@ -564,7 +575,7 @@ def crypto(ctx: Contexte) -> dict:
     if btc_usd is not None:
         h = hebdo(btc_usd)
         mm200 = h.rolling(200, min_periods=200).mean()
-        lignes = [{"nom": "Bitcoin", "data": pts(h)},
+        lignes = [{"nom": "Bitcoin", "data": pts(h), "couleur": COULEURS_CRYPTO["btc"]},
                   {"nom": "Moyenne sur 200 semaines", "data": pts(mm200), "style": "pointille", "couleur": "gris"}]
         cl = [("crypto", "btc")]
         if pr is not None:
@@ -605,7 +616,7 @@ def crypto(ctx: Contexte) -> dict:
                 pts_ev.append({"date": e["sommet"], "valeur": e["v_sommet"], "nom": "sommet"})
                 if "creux" in e:
                     pts_ev.append({"date": e["creux"], "valeur": e["v_creux"], "nom": f"creux {e['baisse']:.0f} %"})
-            series.append({"nom": noms[k], "data": pts(hebdo(s)), "points": pts_ev})
+            series.append({"nom": noms[k], "data": pts(hebdo(s)), "points": pts_ev, "couleur": COULEURS_CRYPTO[k]})
         lect = "lignes verticales : halvings du bitcoin ; ▲ sommet et ▼ creux de chaque cycle, lus dans les cours"
         if H:
             lect += (f" ; zones grisées : fenêtres du prochain creux et du prochain sommet si le cycle de 4 ans se répète, bornées par les "
@@ -662,7 +673,7 @@ def themes(ctx: Contexte, pf_hebdo: pd.Series | None) -> dict:
 
 
 # --- test de l'avance de la boussole ---------------------------------------------------------------
-def decision(ctx: Contexte, sig: dict, zones: list) -> dict:
+def decision(ctx: Contexte, sig: dict, zones: list, mon: dict | None = None, geres: list | None = None) -> dict:
     """Carte « Décision » : le cadran de chaque zone, ce que chaque cadran favorise historiquement, les poches concernées.
     Rien n'est prédit : c'est le cadran mesuré aujourd'hui, mis en face de faits de long terme."""
     def duree(r):       # mois consécutifs dans le cadran actuel
@@ -679,13 +690,81 @@ def decision(ctx: Contexte, sig: dict, zones: list) -> dict:
     actifs = ctx.cfg["reglages"].get("cadrans_actifs", {})
     for i, nom in enumerate(REGIMES):
         pays = [z["nom"] for z in zones if "regimes" in sig.get(z["cle"], {}) and int(sig[z["cle"]]["regimes"].iloc[-1]) == i]
-        out["cadrans"].append({"nom": nom, "actifs": actifs.get(nom, []), "pays": pays})
+        auto = []      # lignes calculées à chaque relevé à partir des classements (monnaies, pays les mieux gérés)
+        ml = [l for l in (mon or {}).get("lignes", []) if l.get("score") is not None]
+        if nom == "Récession inflationniste" and ml:
+            auto.append(f"Monnaie la plus robuste aujourd'hui : {ml[0]['nom']}" + (f", puis {ml[1]['nom']}" if len(ml) > 1 else ""))
+        if nom == "Récession déflationniste" and geres:
+            tete = geres[:3]
+            auto.append("États les mieux gérés aujourd'hui : " + ", ".join(f"{g['nom']} ({g['note']}/100)" for g in tete))
+            dev = {z["nom"]: z["devise"] for z in zones}
+            bm = {l["devise"]: l.get("bigmac") for l in (mon or {}).get("lignes", [])}
+            sous = [g["nom"] for g in geres[:5] if (bm.get(dev.get(g["nom"])) or 0) < -10]
+            if sous:
+                auto.append("Parmi les 5 mieux gérés, monnaie sous-évaluée (indice Big Mac) : " + ", ".join(sous))
+        out["cadrans"].append({"nom": nom, "actifs": actifs.get(nom, []), "auto": auto, "pays": pays})
     for p in ctx.cfg["portefeuille"].get("poches", []):
         zr = sig.get(p.get("zone"), {}).get("regimes")
         ref, cad = ("zone", REGIMES[int(zr.iloc[-1])]) if zr is not None and len(zr) else ("monde", out["monde"]["regime"] if out["monde"] else None)
         out["poches"].append({"nom": p["nom"], "cadrans": p.get("cadrans", []), "reference": ref, "cadran_actuel": cad,
                               "favorisee": cad in p.get("cadrans", []) if cad else None})
     return out
+
+
+NOMS_DEVISES = {"usd": "Dollar américain", "eur": "Euro", "jpy": "Yen", "cny": "Yuan", "inr": "Roupie indienne",
+                "krw": "Won coréen", "aud": "Dollar australien", "cad": "Dollar canadien", "mxn": "Peso mexicain",
+                "chf": "Franc suisse", "gbp": "Livre sterling"}
+
+
+def monnaies(ctx: Contexte, zones: list, sante: dict) -> dict:
+    """Classement des monnaies, entièrement calculé à partir des données relevées (rien de saisi à la main).
+    Quatre critères, chacun classé de la meilleure à la moins bonne monnaie ; le rang final est la moyenne des rangs :
+      - pouvoir d'achat en or sur 10 ans (l'étalon que la dette ne peut pas déprécier) ;
+      - inflation actuelle ; taux réel (taux à 10 ans moins inflation) ; balance courante (% du PIB).
+    L'indice Big Mac est affiché en information (sous-évaluée = monnaie bon marché), sans compter."""
+    oor = ctx.s("matieres", "or_usd")
+    par_dev: dict = {}
+    for z in zones:
+        par_dev.setdefault(z["devise"], []).append(z)
+    lignes = []
+    for dev, zs in par_dev.items():
+        def moy(cle_ind):
+            vs = []
+            for z in zs:
+                i = next((x for x in (sante.get(z["cle"]) or {}).get("indicateurs", []) if x["cle"] == cle_ind), None)
+                if i and i.get("valeur") is not None:
+                    vs.append(float(i["valeur"]))
+            return sum(vs) / len(vs) if vs else None
+        l = {"devise": dev, "nom": NOMS_DEVISES.get(dev, dev.upper()), "pays": [z["nom"] for z in zs],
+             "inflation": moy("inflation"), "taux_reel": moy("taux_reel"), "courant": moy("courant"), "or10": None, "bigmac": None}
+        lpu = ctx.local_par_usd(dev)
+        if oor is not None and lpu is not None:
+            o = (mensuel(oor) * mensuel(lpu).reindex(mensuel(oor).index, method="ffill")).dropna()   # once d'or en monnaie locale
+            if len(o) and o.index[0] <= o.index[-1] - pd.DateOffset(years=10):
+                debut = o[o.index <= o.index[-1] - pd.DateOffset(years=10)].iloc[-1]
+                l["or10"] = round(float(((debut / o.iloc[-1]) ** (1 / 10) - 1) * 100), 1)   # % par an, en or
+        bm = ctx.s("bigmac", zs[0]["cle"])
+        if bm is not None and len(bm.dropna()):
+            l["bigmac"] = round(float(bm.dropna().iloc[-1]), 0)
+        lignes.append(l)
+    criteres = [("or10", True), ("inflation", False), ("taux_reel", True), ("courant", True)]
+    for cle, haut in criteres:
+        vals = sorted([l[cle] for l in lignes if l[cle] is not None], reverse=haut)
+        for l in lignes:
+            if l[cle] is not None:
+                l[f"rang_{cle}"] = vals.index(l[cle]) + 1
+    for l in lignes:
+        rangs = [l[f"rang_{c}"] for c, _ in criteres if f"rang_{c}" in l]
+        l["score"] = round(sum(rangs) / len(rangs), 2) if len(rangs) >= 3 else None    # au moins 3 critères sur 4
+    lignes.sort(key=lambda l: (l["score"] is None, l["score"] or 0))
+    return {"lignes": lignes, "criteres": [c for c, _ in criteres],
+            "sources": sorted({s for x in [ctx.meta([("matieres", "or_usd"), ("changes", "usd")])] for s in x.get("sources", [])})}
+
+
+def mieux_geres(sante_tab: dict) -> list:
+    """Pays classés par note de santé (même calcul que les bilans de chaque pays)."""
+    return [{"nom": l["nom"], "cle": l["cle"], "note": l["note"], "etat": l["etat"], "niveau": l["niveau"]}
+            for l in sante_tab["lignes"] if l["note"] is not None]
 
 
 def changements(ctx: Contexte, sig: dict, zones: list, pf: dict, sante: dict) -> dict:
@@ -745,32 +824,6 @@ def construire(cfg: dict, donnees: dict, evals: list, demo: bool, genere: str) -
                           "approximation": z.get("approximation"), **ctx.meta(cles)})
         frise.append({"nom": z["nom"], "data": [[d.strftime("%Y-%m"), int(v)] for d, v in sg["regimes"].items()]})
 
-    # Tuiles
-    usd = ctx.s("changes", "usd")
-    or_eur = ctx.en_eur(ctx.s("matieres", "or_usd"), "USD") if ctx.s("matieres", "or_usd") is not None else None
-    T = lambda *a, **k: tuile(ctx, *a, **k)
-    # rangées par économie : son taux à 10 ans, sa monnaie face à l'euro, son inflation ; puis les matières premières
-    G = lambda groupe, *a, **k: dict(T(*a, **k), groupe=groupe)
-    tuiles = [
-        G("États-Unis", "Taux 10 ans États-Unis", ctx.s("taux10", "us"), [("taux10", "us")], "%", 2, True),
-        G("États-Unis", "Euro en dollars", usd, [("changes", "usd")], "$ pour 1 €", 3),
-        G("États-Unis", "Inflation États-Unis", ctx.s("inflation", "us"), [("inflation", "us")], "%", 1, True),
-        G("Zone euro", "Taux 10 ans France", ctx.s("taux10", "fr"), [("taux10", "fr")], "%", 2, True),
-        G("Zone euro", "Inflation zone euro", ctx.s("inflation", "ez"), [("inflation", "ez")], "%", 1, True),
-        G("Zone euro", "Inflation France", ctx.s("inflation", "fr"), [("inflation", "fr")], "%", 1, True),
-        G("Suisse", "Taux 10 ans Suisse", ctx.s("taux10", "ch"), [("taux10", "ch")], "%", 2, True),
-        G("Suisse", "Euro en francs suisses", ctx.s("changes", "chf"), [("changes", "chf")], "CHF pour 1 €", 3),
-        G("Suisse", "Inflation Suisse", ctx.s("inflation", "ch"), [("inflation", "ch")], "%", 1, True),
-        G("Japon", "Taux 10 ans Japon", ctx.s("taux10", "jp"), [("taux10", "jp")], "%", 2, True),
-        G("Japon", "Euro en yens", ctx.s("changes", "jpy"), [("changes", "jpy")], "JPY pour 1 €", 1),
-        G("Chine et Inde", "Euro en yuans", ctx.s("changes", "cny"), [("changes", "cny")], "CNY pour 1 €", 2),
-        G("Chine et Inde", "Inflation Chine", ctx.s("inflation", "cn"), [("inflation", "cn")], "%", 1, True),
-        G("Chine et Inde", "Inflation Inde", ctx.s("inflation", "in"), [("inflation", "in")], "%", 1, True),
-        G("Chine et Inde", "Euro en roupies", ctx.s("changes", "inr"), [("changes", "inr")], "INR pour 1 €", 2),
-        G("Matières premières", "Or", or_eur, [("matieres", "or_usd"), ("changes", "usd")], "€ / once", 0),
-        G("Matières premières", "Pétrole Brent", ctx.s("matieres", "brent_usd"), [("matieres", "brent_usd")], "$ / baril", 1),
-    ]
-
     # Performances boursières en euros, par zone
     perf = []
     for z in zones:
@@ -795,22 +848,20 @@ def construire(cfg: dict, donnees: dict, evals: list, demo: bool, genere: str) -
     ze = zone_euro(ctx)
     if sig_monde:
         pm = page_monde(ctx, sig_monde)
-        pm["graphiques"] += globaux
+        # pages des pays : seulement les 4 graphiques des règles ; le reste (liquidité américaine et européenne,
+        # Hong Kong) rejoint la page Monde
+        pm["graphiques"] += globaux + cycle_us + ze + hongkong(ctx)
         regions.append({"nom": "Monde", "zones": [pm]})
     for r in cfg["zones"]["regions"]:
         rz = []
         for z in [zz for zz in zones if zz["region"] == r["nom"]]:
             pz = page_zone(ctx, z, sig[z["cle"]])
             pz["sante"] = sante[z["cle"]]
-            if z["cle"] == "us":
-                pz["graphiques"] += cycle_us
-            elif z["devise"] == "eur":
-                pz["graphiques"] += ze
-            elif z["cle"] == "cn":
-                pz["graphiques"] += hongkong(ctx)
             rz.append(pz)
         regions.append({"nom": r["nom"], "zones": rz})
 
+    mon = monnaies(ctx, zones, sante)
+    geres = mieux_geres(sante_tableau(zones, sante))
     pf = portefeuille(ctx)
     pf_h = None
     if not pf.get("erreur"):
@@ -820,12 +871,13 @@ def construire(cfg: dict, donnees: dict, evals: list, demo: bool, genere: str) -
     out = {
         "meta": {"genere": genere, "demo": demo, "resume": None,
                  "releves_paris": ctx.cfg["reglages"].get("releves_paris", [])},
-        "tuiles": tuiles,
         "boussole": {"zones": pts_zones, "absentes": absentes, "regimes": REGIMES,
                      "reglages": {"courte": b["moyenne_courte_mois"], "longue": b["moyenne_longue_mois"], "marge": b["marge_bascule"],
                                   "limite": LIMITE_BOUSSOLE}},
         "frise": frise,
-        "decision": decision(ctx, sig, zones),
+        "decision": decision(ctx, sig, zones, mon, geres),
+        "monnaies": mon,
+        "mieux_geres": geres,
         "carte": [{"cle": z["cle"], "nom": z["nom"], "pays": z.get("pays", []),
                    "regime": next((p["regime"] for p in pts_zones if p["nom"] == z["nom"]), None),
                    "pourquoi": next((a["pourquoi"] for a in absentes if a["nom"] == z["nom"]), None)} for z in zones],
@@ -879,12 +931,7 @@ def page_zone(ctx: Contexte, z: dict, sg: dict) -> dict:
                                              "sur 7 ans : actions historiquement bon marché face aux obligations, opportunité de long terme",
                                      note_calcul="indice boursier (hors dividendes) ÷ indice obligataire d'État coupons réinvestis, en monnaie locale"))
     regime = REGIMES[int(sg["regimes"].iloc[-1])] if "regimes" in sg else None
-    quadrant = None
-    if "regimes" in sg:
-        j = pd.concat([sg["croissance"], sg["inflation"]], axis=1, sort=True).dropna().tail(int(ctx.cfg["reglages"]["boussole"]["trace_mois"]))
-        quadrant = {"trace": [[round(float(a), 2), round(float(c), 2), d.strftime("%m/%Y")] for d, (a, c) in j.iterrows()],
-                    **ctx.meta([("bourses", cle), ("matieres", "brent_usd"), ("matieres", "or_usd"), ("taux10", cle)])}
-    return {"cle": cle, "nom": z["nom"], "couleur": z["couleur"], "regime": regime, "quadrant": quadrant,
+    return {"cle": cle, "nom": z["nom"], "couleur": z["couleur"], "regime": regime, "quadrant": None,
             "sans_boussole": z.get("pourquoi") if "regimes" not in sg else None,
             "graphiques": emplacements(ctx, z, gs)}
 

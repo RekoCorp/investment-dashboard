@@ -8,7 +8,7 @@
 <style>
 :root{--fond:#f6f5f1;--carte:#ffffff;--texte:#1a1a1a;--texte2:#5f5f5a;--texte3:#8a8a84;--trait:#e4e2dc;--grille:#ecebe6;--axe:#c2c2bd;
 --vert:#0a8f20;--orange:#d98a00;--rouge:#d23a3b;--accent:#1f6fc5;--puce:#efeee9;
---r0:#00a886;--r1:#e09a00;--r2:#d8413f;--r3:#6a4ce2}
+--r0:#1e9e4a;--r1:#e8b400;--r2:#d8413f;--r3:#2f6fdf}
 @media (prefers-color-scheme:dark){:root{--fond:#141414;--carte:#1d1d1d;--texte:#ededed;--texte2:#a8a8a3;--texte3:#7d7d78;--trait:#2e2e2e;--grille:#2a2a2a;--axe:#474747;--puce:#262626;--accent:#5aa2ef}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
@@ -56,7 +56,8 @@ h3{font-size:15px;font-weight:600;margin:0}
 .puces button{border:1px solid var(--trait);background:var(--carte);color:var(--texte2);border-radius:99px;padding:5px 12px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .puces button.actif{border-color:var(--texte);color:var(--texte)}
 .regime{display:inline-flex;align-items:center;gap:5px;font-size:12px;border-radius:99px;padding:2px 9px;color:#fff;font-weight:500}
-.r0{background:var(--r0)}.r1{background:var(--r1)}.r2{background:var(--r2)}.r3{background:var(--r3)}.rn{background:var(--puce);color:var(--texte2)}
+.r0{background:var(--r0)}.r1{background:var(--r1);color:#2a2200}.r2{background:var(--r2)}.r3{background:var(--r3)}
+.r0t{color:var(--r0)}.r1t{color:#b38a00}.r2t{color:var(--r2)}.r3t{color:var(--r3)}.rn{background:var(--puce);color:var(--texte2)}
 .titre-zone{display:flex;align-items:center;gap:10px;margin:2px 4px 10px;flex-wrap:wrap}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th{text-align:left;font-weight:500;color:var(--texte3);font-size:11px;padding:6px 8px;border-bottom:1px solid var(--trait)}
@@ -107,6 +108,13 @@ table.sante td.note{font-weight:600;text-align:right}table.sante tr.lien{cursor:
 .dq.actuel{outline:2px solid var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
 .dq-t{font-weight:600;color:var(--c);margin-bottom:6px}.dq ul{margin:0 0 6px;padding-left:18px}.dq-p{font-size:12px;margin-top:4px}
 .dq-axe-y,.dq-axe-x{grid-column:1/-1;font-size:11px;opacity:.7}.dq-axe-x{text-align:right}
+.dq-auto{font-size:12px;margin:4px 0 0;font-weight:500}
+.dec-corps{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+.dec-corps>.carte{border:none;padding:0;background:none}
+@media (max-width:980px){.dec-corps{grid-template-columns:minmax(0,1fr)}}
+.grille.deux{grid-template-columns:repeat(2,minmax(0,1fr))}@media (max-width:900px){.grille.deux{grid-template-columns:minmax(0,1fr)}}
+.classements{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}@media (max-width:980px){.classements{grid-template-columns:minmax(0,1fr)}}
+.classements h4{margin:0 0 6px;font-size:13px}.classements a{color:inherit;text-decoration:none;border-bottom:1px dotted var(--texte3)}.rang{color:var(--texte3);width:22px}
 @media (max-width:640px){.dq-grille{grid-template-columns:1fr}}
 </style>
 </head>
@@ -151,7 +159,7 @@ const baseOpt = () => ({
   dataZoom: [{type: 'inside', filterMode: 'none'}, {type: 'slider', height: 16, bottom: 6, borderColor: C.grille, fillerColor: 'rgba(120,120,120,.12)',
     handleSize: 14, showDetail: false, dataBackground: {lineStyle: {color: C.axe}, areaStyle: {color: C.grille}}, textStyle: axeTexte}],
 });
-const couleur = (s, i) => s.couleur === 'texte' ? C.texte : s.couleur === 'gris' ? C.texte3 : s.couleur === 'danger' ? C.rouge : PAL[i % PAL.length];
+const couleur = (s, i) => s.couleur && s.couleur[0] === '#' ? s.couleur : s.couleur === 'texte' ? C.texte : s.couleur === 'gris' ? C.texte3 : s.couleur === 'danger' ? C.rouge : PAL[i % PAL.length];
 
 function optLigne(g) {
   const o = baseOpt();
@@ -301,22 +309,44 @@ function semaine() {
 }
 function carteDecision() {
   const X = D.decision, M = X.monde;
-  const ordre = ['Récession inflationniste', 'Boom inflationniste', 'Récession déflationniste', 'Boom déflationniste'];   // disposition des cadrans
+  const ordre = ['Récession inflationniste', 'Boom inflationniste', 'Récession déflationniste', 'Boom déflationniste'];   // même disposition que la boussole
   const c = el('div', {class: 'carte decision'});
   const tete = M ? `Le monde est en <b class="r${REGIME_IDX(M.regime)}t">${esc(M.regime)}</b> depuis ${M.mois} mois (${esc(M.depuis)})` : 'Cadran mondial indisponible';
   const cases = ordre.map(nom => {
-    const q = X.cadrans.find(x => x.nom === nom) || {actifs: [], pays: []}, i = REGIME_IDX(nom), actuel = M && M.regime === nom;
+    const q = X.cadrans.find(x => x.nom === nom) || {actifs: [], pays: [], auto: []}, i = REGIME_IDX(nom), actuel = M && M.regime === nom;
     const poches = X.poches.filter(p => (p.cadrans || []).includes(nom));
     return `<div class="dq${actuel ? ' actuel' : ''}" style="--c:${C.regimes[i]}"><div class="dq-t">${esc(nom)}${actuel ? ' · le monde aujourd\'hui' : ''}</div>
       <ul>${q.actifs.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
+      ${(q.auto || []).map(a => `<div class="dq-auto">→ ${esc(a)}</div>`).join('')}
       <div class="dq-p"><b>Pays aujourd'hui :</b> ${q.pays.length ? q.pays.map(esc).join(', ') : '—'}</div>
-      ${poches.length ? `<div class="dq-p"><b>Tes poches :</b> ${poches.map(p => esc(p.nom)).join(', ')}</div>` : ''}</div>`;
+      ${poches.length ? `<div class="dq-p"><b>Ta poche :</b> ${poches.map(p => esc(p.nom)).join(', ')}</div>` : ''}</div>`;
   }).join('');
-  const lignes = X.poches.map(p => `<div class="ligne"><span>${esc(p.nom)}</span><span>${p.cadran_actuel ? `cadran ${p.reference === 'zone' ? 'de sa zone' : 'mondial'} : ${esc(p.cadran_actuel)} · ` : ''}<b class="${p.favorisee ? 'hausse' : p.favorisee === false ? 'baisse' : ''}">${p.favorisee ? 'favorisée' : p.favorisee === false ? 'hors de ses cadrans' : '–'}</b></span></div>`).join('');
-  c.innerHTML = `<div class="entete"><h3>Décision : le cadran d'aujourd'hui et ce qu'il favorise</h3></div><p class="msg" style="margin:0 0 10px">${tete}</p>
-    <div class="dq-grille"><div class="dq-axe-y">Prix ↑</div>${cases}<div class="dq-axe-x">Activité économique →</div></div>
-    <div class="bloc" style="margin-top:12px"><h4>Tes poches face au cadran actuel</h4>${lignes}</div>
-    <div class="pied"><span class="point p-vert"></span>Cadrans mesurés sur les prix de marché (moyennes sur 1 an et sur 7 ans) · ce que chaque cadran favorise : régularités de long terme, pas une prévision · modifiable dans config/reglages.yaml et config/portefeuille.yaml</div>`;
+  c.innerHTML = `<div class="entete"><h3>Les cadrans : où en est le monde, et ce que chaque cadran favorise</h3></div><p class="msg" style="margin:0 0 10px">${tete}</p>`;
+  const corps = el('div', {class: 'dec-corps'});
+  corps.appendChild(carteBoussole());
+  corps.appendChild(el('div', {}, `<div class="dq-grille"><div class="dq-axe-y">Prix ↑</div>${cases}<div class="dq-axe-x">Activité économique →</div></div>`));
+  c.appendChild(corps);
+  c.appendChild(el('div', {class: 'pied'}, '<span class="point p-vert"></span>Cadrans mesurés sur les prix de marché (moyenne sur 1 an face à la moyenne sur 7 ans) · ce que chaque cadran favorise : régularités de long terme, pas une prévision · lignes « → » recalculées à chaque relevé · modifiable dans config/reglages.yaml et config/portefeuille.yaml'));
+  return c;
+}
+function carteClassements() {
+  const G = D.mieux_geres || [], Mo = (D.monnaies || {}).lignes || [];
+  if (!G.length && !Mo.length) return null;
+  const c = el('div', {class: 'carte', style: 'margin:12px 0'});
+  const pc = (v, d = 1, plus = true) => v == null ? '–' : (plus && v > 0 ? '+' : '') + NF(v, d);
+  const tg = `<div class="defile"><h4>Les pays les mieux gérés</h4><table><tr><th></th><th></th><th style="text-align:right">Note</th><th>État</th></tr>
+    ${G.map((g, k) => `<tr><td class="rang">${k + 1}</td><td><a href="#" data-pays="${esc(g.cle)}">${esc(g.nom)}</a></td><td class="n"><b class="n-${g.niveau}">${g.note}</b>/100</td><td class="n-${g.niveau}">${esc(g.etat)}</td></tr>`).join('')}</table>
+    <div class="pied">Note du bilan de santé de chaque pays (mêmes indicateurs, mêmes seuils)</div></div>`;
+  const tm = `<div class="defile"><h4>Les monnaies les plus robustes</h4><table><tr><th></th><th></th>
+    <th style="text-align:right" title="Pouvoir d'achat en or : variation par an sur 10 ans">En or, 10 ans</th><th style="text-align:right">Inflation</th>
+    <th style="text-align:right" title="Taux à 10 ans moins inflation">Taux réel</th><th style="text-align:right">Balance courante</th>
+    <th style="text-align:right" title="Indice Big Mac : négatif = monnaie sous-évaluée (information, ne compte pas)">Big Mac</th></tr>
+    ${Mo.map((m, k) => `<tr title="${esc(m.pays.join(', '))}"><td class="rang">${m.score == null ? '' : k + 1}</td><td>${esc(m.nom)}</td>
+      <td class="n ${m.or10 == null ? '' : m.or10 >= 0 ? 'hausse' : 'baisse'}">${pc(m.or10)} %/an</td><td class="n">${pc(m.inflation, 1, false)} %</td>
+      <td class="n">${pc(m.taux_reel)} pt</td><td class="n">${pc(m.courant)} %</td><td class="n">${m.bigmac == null ? '–' : pc(m.bigmac, 0) + ' %'}</td></tr>`).join('')}</table>
+    <div class="pied">Rang = moyenne des rangs sur 4 critères (or sur 10 ans, inflation, taux réel, balance courante en % du PIB) · euro : moyenne Allemagne, France, Italie, Espagne · recalculé à chaque relevé</div></div>`;
+  c.innerHTML = `<div class="entete"><h3>Classements : pays les mieux gérés et monnaies les plus robustes</h3></div><div class="classements">${tg}${tm}</div>`;
+  c.querySelectorAll('a[data-pays]').forEach(a => a.onclick = e => { e.preventDefault(); ouvrirPays(a.dataset.pays); });
   return c;
 }
 function vue() {
@@ -324,25 +354,9 @@ function vue() {
   s.appendChild(el('h3', {style: 'margin:0 4px 8px'}, 'Ce qui a changé'));
   s.appendChild(semaine());
   if (D.decision) s.appendChild(carteDecision());
-  let t = null, grp = null;
-  D.tuiles.forEach(x => {
-    if (!t || x.groupe !== grp) {     // une rangée par économie
-      grp = x.groupe;
-      if (grp) s.appendChild(el('h4', {class: 'groupe-tuiles'}, esc(grp)));
-      t = el('div', {class: 'tuiles'}); s.appendChild(t);
-    }
-    const fv = (v, niv) => v == null ? '–' : (v > 0 ? '+' : '') + NF(v, niv ? 2 : 1) + (niv ? ' pt' : ' %');
-    const cl = v => v == null ? '' : v > 0 ? 'hausse' : v < 0 ? 'baisse' : '';
-    t.appendChild(el('div', {class: 'tuile', title: `${(x.sources || []).join(', ')} · ${DF(x.date)}${x.notes && x.notes.length ? ' · ' + x.notes.join(' · ') : ''}`},
-      `<div class="t"><span>${esc(x.titre)}</span><span class="point p-${x.statut}"></span></div>
-       <div class="v">${x.valeur == null ? '–' : NF(x.valeur, x.dec)}<span class="u">${esc(x.unite)}</span></div>
-       <div class="d"><b>1 mois</b><span class="${cl(x.d1m)}">${fv(x.d1m, x.niveau)}</span><b>1 an</b><span class="${cl(x.d1a)}">${fv(x.d1a, x.niveau)}</span></div>
-       ${etincelle(x.spark, x.d1a == null || x.d1a >= 0)}
-       <div class="r">au ${DF(x.date)}${x.rythme ? ' · publiée ' + esc(x.rythme) : ''}</div>`));
-  });
+  const cl = carteClassements(); if (cl) s.appendChild(cl);
   const g = el('div', {class: 'grille large'}); s.appendChild(g);
-  g.appendChild(carteBoussole()); g.appendChild(carteMonde()); g.appendChild(carteFrise());
-  g.appendChild(carteComparer());
+  g.appendChild(carteMonde()); g.appendChild(carteFrise());
   const R = (D.qualite || []).filter(q => q.masquee);
   if (R.length) s.appendChild(el('p', {class: 'msg', style: 'margin:12px 4px 0'},
     `Retirées automatiquement (règle de sécurité : pas de réponse ou plus à jour) : ${R.map(q => `${esc(q.nom)} (${esc(q.masquee)})`).join(' · ')}`));
@@ -489,41 +503,6 @@ function carteBarres(b) {
   return c;
 }
 
-function carteComparer() {
-  const zs = D.regions.flatMap(r => r.zones);
-  const mesures = [['_rcroiss', 'Règle croissance'], ['_rinfl', 'Règle inflation'], ['_taux', 'Taux à 10 ans']];
-  const c = el('div', {class: 'carte'});
-  c.innerHTML = '<div class="entete"><h3>Comparer des pays</h3></div>';
-  const m = el('div', {class: 'puces', style: 'margin:6px 0 4px'}), p = el('div', {class: 'puces', style: 'margin:0 0 4px'});
-  c.appendChild(m); c.appendChild(p);
-  const div = el('div', {class: 'zone-graph'}); c.appendChild(div);
-  c.appendChild(el('div', {class: 'pied'}, 'Choisis une mesure puis jusqu\'à 5 pays · règles des cadrans : un point par mois · inflation et taux : au dernier chiffre publié'));
-  let mes = 0, choix = new Set(zs.filter(z => ['jp', 'us', 'fr'].includes(z.cle)).map(z => z.cle)), graph = null;
-  const serie = (z) => {
-    const g = z.graphiques.find(x => x.id === z.cle + mesures[mes][0]);
-    if (!g) return null;
-    let s = g.series[0];
-    if (mesures[mes][0] === '_bourse') s = g.series.find(x => x.nom === 'En euros') || g.series[0];
-    if (mesures[mes][0] === '_taux') s = g.series.find(x => x.nom === 'Taux à 10 ans');
-    return s ? {nom: z.nom, data: s.data, couleur: z.couleur} : null;
-  };
-  const opt = () => {
-    const g = {series: [...choix].map(k => serie(zs.find(z => z.cle === k))).filter(Boolean), refs: [], unite: mesures[mes][0] === '_bourse' ? '' : '%', log: mesures[mes][0] === '_bourse'};
-    if (mesures[mes][0] === '_bourse') g.series.forEach(x => { const b = x.data.find(d => d[0] >= '2016-01-01'); if (b) x.data = x.data.filter(d => d[0] >= b[0]).map(([t, v]) => [t, +(v / b[1] * 100).toFixed(2)]); });
-    const o = optLigne(g);
-    o.series.forEach((s, i) => { s.lineStyle.color = g.series[i].couleur; s.itemStyle.color = g.series[i].couleur; });
-    o.legend = {show: true, type: 'scroll', top: 0, left: 0, right: 0, itemWidth: 14, itemHeight: 3, icon: 'rect', textStyle: {color: C.texte2, fontSize: 11}};
-    o.grid.top = 30;
-    return o;
-  };
-  const maj = () => { if (graph) graph.setOption(opt(), true); };
-  mesures.forEach(([k, n], i) => { const b = el('button', {}, esc(n)); if (i === 0) b.classList.add('actif');
-    b.onclick = () => { mes = i; m.querySelectorAll('button').forEach((x, j) => x.classList.toggle('actif', j === i)); maj(); }; m.appendChild(b); });
-  zs.forEach(z => { const b = el('button', {}, `<span class="point" style="background:${z.couleur}"></span>${esc(z.nom)}`); if (choix.has(z.cle)) b.classList.add('actif');
-    b.onclick = () => { if (choix.has(z.cle)) choix.delete(z.cle); else if (choix.size < 5) choix.add(z.cle); b.classList.toggle('actif', choix.has(z.cle)); maj(); }; p.appendChild(b); });
-  planifier(div, opt, inst => { graph = inst; });
-  return c;
-}
 function region(R, i) {
   const s = section('region' + i, R.nom);
   const zonesDiv = el('div');
@@ -535,7 +514,7 @@ function region(R, i) {
     const st = z.sante && z.sante.note != null ? `<span class="regime" style="background:${NIV_COUL[z.sante.niveau]}22;color:${NIV_COUL[z.sante.niveau]}">santé ${z.sante.note}/100 · ${esc(z.sante.etat)}</span>` : '';
     zonesDiv.appendChild(el('div', {class: 'titre-zone'}, `<h3 style="font-size:16px">${esc(z.nom)}</h3>${reg}${st}`));
     if (z.sante) zonesDiv.appendChild(carteSante(z.sante, z.nom));
-    const g = el('div', {class: 'grille'});
+    const g = el('div', {class: 'grille deux'});     // par paires : croissance | inflation, bourse en or | actions ÷ obligations
     if (z.quadrant) {
       const q = carteGraph({titre: 'Quatre quadrants', series: [{data: [1]}], ...z.quadrant,
         lecture: 'position du pays selon la règle croissance (horizontal) et la règle inflation (vertical), avec son parcours sur 12 mois'});

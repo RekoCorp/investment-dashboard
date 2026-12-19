@@ -11,6 +11,6 @@ reequilibrage_mois: [4, 10]  # 1er avril et 1er octobre (ou le jour ouvré suiva
 
 poches:
   - {nom: Obligations d'État japonaises (XJSE), isin: LU0952581584, cnbc: XJSE-DE, ticker: XJSE.DE, part: 25, zone: jp, devise_exposition: jpy, couverture: non, cadrans: [Récession déflationniste]}
-  - {nom: Actions Asie émergente (CEBL), isin: IE00B5L8K969, cnbc: CEBL-DE, ticker: CEBL.DE, part: 25, zone: asie, cadrans: [Boom inflationniste]}
+  - {nom: Actions Asie émergente (CEBL), isin: IE00B5L8K969, cnbc: CEBL-DE, ticker: CEBL.DE, part: 25, zone: asie, cadrans: [Boom déflationniste]}
   - {nom: Actions énergie monde (WNRG), isin: IE00BYTRR863, cnbc: WNRG-MI, ticker: WNRG.AS, debut_cotation: 2016-05-03, part: 25, zone: monde, cadrans: [Récession inflationniste]}   # Euronext Amsterdam, en euros ; ETF lancé en avril 2016
-  - {nom: Or physique (XGDU), isin: DE000A2T0VU5, cnbc: XGDU-DE, ticker: XGDU.DE, debut_cotation: 2020-04-22, part: 25, zone: monde, cadrans: [Boom inflationniste, Récession inflationniste]}   # Xtrackers IE Physical Gold ETC, coté en euros sur Xetra
+  - {nom: Or physique (XGDU), isin: DE000A2T0VU5, cnbc: XGDU-DE, ticker: XGDU.DE, debut_cotation: 2020-04-22, part: 25, zone: monde, cadrans: [Boom inflationniste]}   # Xtrackers IE Physical Gold ETC, coté en euros sur Xetra

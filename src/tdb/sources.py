@@ -1104,6 +1104,31 @@ def hauteur_bitcoin(**_) -> pd.Series:
     raise SourceError("hauteur de la chaîne du bitcoin indisponible")
 
 
+def _point_du_jour(v, nom: str) -> pd.Series:
+    if v is None or not float(v) > 0:
+        raise SourceError(f"{nom} : valeur absente")
+    return pd.Series({pd.Timestamp.now(tz="UTC").tz_localize(None).normalize(): float(v)})
+
+
+def coingecko_global(**_) -> pd.Series:
+    """CoinGecko (gratuit, sans clé) : capitalisation totale de toutes les cryptomonnaies suivies, en dollars, calculée sur
+    les jetons en circulation (pas ceux qui restent à émettre). Une valeur par relevé ; l'historique s'allonge en mémoire."""
+    js = _get("https://api.coingecko.com/api/v3/global").json()
+    try:
+        return _point_du_jour(js["data"]["total_market_cap"]["usd"], "CoinGecko")
+    except (KeyError, TypeError) as e:
+        raise SourceError(f"CoinGecko global : format inattendu ({str(e)[:80]})")
+
+
+def coinpaprika_global(**_) -> pd.Series:
+    """CoinPaprika (gratuit, sans clé) : même mesure, calculée sur sa propre liste de cryptomonnaies."""
+    js = _get("https://api.coinpaprika.com/v1/global").json()
+    try:
+        return _point_du_jour(js["market_cap_usd"], "CoinPaprika")
+    except (KeyError, TypeError) as e:
+        raise SourceError(f"CoinPaprika global : format inattendu ({str(e)[:80]})")
+
+
 def mempool_hashrate(debut: str = "2010-01-01", **_) -> pd.Series:
     """mempool.space (gratuit, sans clé, logiciel libre) : puissance de calcul moyenne du réseau bitcoin, en TH/s
     (l'API la donne en H/s). Plus fraîche que Blockchain.com, qui publie avec 1 à 2 semaines de retard."""
@@ -1150,7 +1175,7 @@ def bis_eer(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
         return _bis_csv("WS_EER", f"M.N.B.{pays}", debut)
 
 
-SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc, "fed_h6": fed_h6, "owid_energie": owid_energie, "fed_ddp": fed_ddp, "bis_credit": bis_credit, "hkma": hkma, "coinmetrics": coinmetrics, "blockchain_info": blockchain_info, "bgeometrics": bgeometrics, "hauteur_bitcoin": hauteur_bitcoin, "mempool_hashrate": mempool_hashrate, "imf_weo_dbnomics": imf_weo_dbnomics, "bis_credit_dbnomics": bis_credit_dbnomics}
+SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc, "fed_h6": fed_h6, "owid_energie": owid_energie, "fed_ddp": fed_ddp, "bis_credit": bis_credit, "hkma": hkma, "coinmetrics": coinmetrics, "blockchain_info": blockchain_info, "bgeometrics": bgeometrics, "hauteur_bitcoin": hauteur_bitcoin, "mempool_hashrate": mempool_hashrate, "coingecko_global": coingecko_global, "coinpaprika_global": coinpaprika_global, "imf_weo_dbnomics": imf_weo_dbnomics, "bis_credit_dbnomics": bis_credit_dbnomics}
 
 
 def libelle(src: dict) -> str:
@@ -1173,6 +1198,8 @@ def libelle(src: dict) -> str:
         "imf_weo_dbnomics": f"FMI (WEO) {src.get('indicateur')} via DBnomics",
         "bis_credit_dbnomics": "BRI (crédit) via DBnomics",
         "mempool_hashrate": "mempool.space",
+        "coingecko_global": "CoinGecko",
+        "coinpaprika_global": "CoinPaprika",
         "stooq": f"Stooq {src.get('symbole')}",
         "bis_immo": "BRI (immobilier)",
         "tresor_us": "Trésor américain",

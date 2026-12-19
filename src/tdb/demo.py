@@ -193,6 +193,9 @@ def generer(cfg: dict, fin: pd.Timestamp | None = None, graine: int = 7) -> tupl
             elif cle == "recession":
                 s = pd.Series(((mois >= "2001-03-01") & (mois < "2001-12-01")) | ((mois >= "2008-01-01") & (mois < "2009-07-01"))
                               | ((mois >= "2020-03-01") & (mois < "2020-05-01")), index=mois).astype(float)
+            elif groupe == "crypto" and cle == "capi_totale":
+                dj = pd.date_range(fin - pd.Timedelta(days=20), fin, freq="D")
+                s = pd.Series(3.2e12 * np.exp(np.cumsum(rng.normal(0, 0.02, len(dj)))), index=dj)
             elif groupe == "crypto":
                 dj = pd.date_range(debut, fin, freq="D")
                 dep = {"btc": "2014-01-01", "eth": "2016-03-01", "sol": "2020-06-01"}[cle]

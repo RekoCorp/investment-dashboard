@@ -31,10 +31,11 @@ portefeuille:
 # Carte « Décision » de la vue d'ensemble : ce que chaque cadran favorise historiquement (des faits de long terme,
 # pas une prévision). Modifiable librement.
 cadrans_actifs:
-  Récession inflationniste: [Liquidités des pays à fort excédent commercial, "Énergie, sucre, denrées alimentaires"]
-  Boom inflationniste: ["Métaux industriels, métaux précieux", Valeurs décotées, Dette et actions des pays émergents, Financières]
-  Récession déflationniste: [Obligations du pays qui émet le placement sans risque, "Biens de consommation courante, santé, services aux collectivités"]
-  Boom déflationniste: [Valeurs de croissance, "Technologie, consommation discrétionnaire", "Capital-investissement, immobilier"]
+  # ce que chaque cadran favorise (choix de l'investisseur, 19/12/2026) ; les lignes « aujourd'hui » sont calculées à chaque relevé
+  Récession inflationniste: ["Énergie", "Liquidités dans la monnaie la plus forte"]
+  Boom inflationniste: ["Or : métal précieux, réserve de valeur", "Métaux précieux", "Métaux industriels"]
+  Récession déflationniste: ["Obligations d'un État sérieux : peu de rendement, mais aucun risque", "Encore mieux si sa monnaie est sous-évaluée"]
+  Boom déflationniste: ["Valeurs de croissance : actions, ETF actions"]
 
 # Cycles des cryptomonnaies : dates des « halvings » du bitcoin (la récompense des mineurs est divisée par deux tous les
 # 210 000 blocs, environ tous les 4 ans). Ce sont des faits ; le prochain est estimé à partir de la hauteur de la chaîne.

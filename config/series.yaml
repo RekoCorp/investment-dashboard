@@ -177,6 +177,11 @@ crypto:
   btc: {nom: Bitcoin, unite: "$", frequence: D, recoupement: oui, sources: [{type: yahoo, ticker: BTC-USD}, {type: coinbase, produit: BTC-USD}, {type: fred, id: CBBTCUSD}]}
   eth: {nom: Ethereum, unite: "$", frequence: D, recoupement: oui, sources: [{type: yahoo, ticker: ETH-USD}, {type: coinbase, produit: ETH-USD}, {type: fred, id: CBETHUSD}]}
   sol: {nom: Solana, unite: "$", frequence: D, recoupement: oui, sources: [{type: coinbase, produit: SOL-USD}, {type: yahoo, ticker: SOL-USD}]}
+  # capitalisation totale (jetons en circulation) : les API gratuites ne donnent que la valeur du jour ;
+  # chaque relevé ajoute un point en mémoire, l'historique se construit donc de lui-même à partir du 19/12/2026
+  capi_totale: {nom: "Capitalisation totale des cryptomonnaies", unite: "$", frequence: D, publication: "en continu (relevée à chaque mise à jour)",
+                prolonger_memoire_depuis: "2026-12-01", prolonger_avec_secours: oui,
+                sources: [{type: coingecko_global}, {type: coinpaprika_global}]}
 
 # La chaîne du bitcoin : ce que suivent les investisseurs de long terme (données publiques de la blockchain).
 bitcoin:

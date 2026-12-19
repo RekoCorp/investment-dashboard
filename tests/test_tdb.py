@@ -788,8 +788,7 @@ def test_secours_court_prolonge_la_memoire(monkeypatch):
 def test_vue_ensemble_et_monde_alleges():
     cfg, ev, p = _payload_demo()
     assert "barres" not in p and "avance" not in p
-    titres = [t["titre"] for t in p["tuiles"]]
-    assert not {"Dollar, indice large", "Indice de peur (VIX)", "Écart 10 ans - 2 ans É.-U."} & set(titres)
+    assert "tuiles" not in p                                                    # petites cases retirées (19/12, soir)
     monde = p["regions"][0]["zones"][0]
     ids = {g["id"] for g in monde["graphiques"]}
     assert not {"monde_bourse", "petrole", "or", "cuivre_or", "dollar"} & ids and {"monde_rcroiss", "monde_rinfl"} <= ids and "cuivre" not in ids
@@ -938,19 +937,16 @@ def test_fed_h6_lit_m2(monkeypatch):
 
 def test_pages_allegees_du_18_decembre():
     cfg, ev, p = _payload_demo()
-    titres = [t["titre"] for t in p["tuiles"]]
-    assert {"Taux 10 ans France", "Inflation France", "Inflation Chine", "Inflation Inde"} <= set(titres)
     monde = p["regions"][0]["zones"][0]
     assert "evolutions" not in monde
     ids = {g["id"] for g in p["crypto"]["graphiques"]}
     assert {"cr_prix", "cr_m2"} <= ids and not {"cr_vol", "cr_or_taux", "cr_corr", "cr_onces"} & ids
     assert next(g for g in p["crypto"]["graphiques"] if g["id"] == "cr_prix")["titre"] == "Cours en dollars"
-    assert all(t["unite"] == "$" for t in p["crypto"]["tuiles"])
+    assert [t["unite"] for t in p["crypto"]["tuiles"]] == ["k Md$", "$", "$", "$"]       # capitalisation totale, puis les cours
 
 
 def test_allegement_long_terme_du_18_decembre_apres_midi():
     cfg, ev, p = _payload_demo()
-    assert "Cuivre" not in [x["titre"] for x in p["tuiles"]]
     assert "cuivre" in {g["id"] for g in p["themes"]["graphiques"]}                       # le cuivre passe dans l'hypercroissance
     assert not {"th_recul", "th_courbes"} & {g["id"] for g in p["themes"]["graphiques"]}
     assert "cr_dd" not in {g["id"] for g in p["crypto"]["graphiques"]}
@@ -978,11 +974,13 @@ def test_indicateurs_long_terme_du_18_decembre_soir():
     cfg, ev, p = _payload_demo()
     zones = {z["cle"]: z for r in p["regions"] for z in r["zones"]}
     assert {"actions_or", "efficacite_rarete"} <= {g["id"] for g in zones["monde"]["graphiques"]}
-    assert "velocite" in {g["id"] for g in zones["us"]["graphiques"]}
+    assert "velocite" in {g["id"] for g in zones["monde"]["graphiques"]}             # liquidité : page Monde (19/12)
     assert not {"bilan_fed", "buffett", "chomage", "courbe", "vix", "us_monetaire"} & {g["id"] for g in zones["us"]["graphiques"]}
-    for k in ("fr", "de", "it"):
-        assert "m3" in {g["id"] for g in zones[k]["graphiques"]} and "bilan_bce" not in {g["id"] for g in zones[k]["graphiques"]}
-    assert "m3" not in {g["id"] for g in zones["jp"]["graphiques"]}
+    assert "m3" in {g["id"] for g in zones["monde"]["graphiques"]}
+    for k, z in zones.items():           # pages des pays : seulement les 4 graphiques des règles (19/12, soir)
+        if k != "monde":
+            assert {g["id"] for g in z["graphiques"]} <= {f"{k}_rcroiss", f"{k}_rinfl", f"{k}_bourse_or", f"{k}_actions_oblig"}, k
+            assert z["quadrant"] is None
     for k, z in zones.items():
         if k == "monde":
             continue
@@ -1034,8 +1032,7 @@ def test_grille_pays_du_18_decembre_nuit():
             continue
         assert -1 <= ind["antifragilite"]["valeur"] <= 1
         assert f"{k}_actions_oblig" in {g["id"] for g in z["graphiques"]}
-    assert {"hk_depots", "hk_part"} <= {g["id"] for g in zones["cn"]["graphiques"]}
-    assert "hk_depots" not in {g["id"] for g in zones["jp"]["graphiques"]}
+    assert {"hk_depots", "hk_part"} <= {g["id"] for g in zones["monde"]["graphiques"]}
     assert "suzerain" not in {g["id"] for g in zones["monde"]["graphiques"]}
     import json
     json.dumps(p, allow_nan=False)                     # aucune valeur non numérique dans la page
@@ -1189,7 +1186,24 @@ def test_carte_decision():
     assert X["monde"]["regime"] in calculs.REGIMES and X["monde"]["mois"] >= 1
     assert sum(len(c["pays"]) for c in X["cadrans"]) == len([z for r in p["regions"] for z in r["zones"] if z["cle"] != "monde" and z.get("regime")])
     assert len(X["poches"]) == 4 and all(po["cadrans"] for po in X["poches"])
-    assert "Euro en roupies" in [t["titre"] for t in p["tuiles"]]
+    cad = {po["nom"][-5:-1]: po["cadrans"] for po in X["poches"]}
+    assert cad == {"XJSE": ["Récession déflationniste"], "CEBL": ["Boom déflationniste"], "WNRG": ["Récession inflationniste"],
+                   "XGDU": ["Boom inflationniste"]}                                # l'or : boom inflationniste (19/12)
+    auto = {c["nom"]: c["auto"] for c in X["cadrans"]}
+    assert auto["Récession inflationniste"][0].startswith("Monnaie la plus robuste")
+    assert auto["Récession déflationniste"][0].startswith("États les mieux gérés")
+
+
+def test_classements_pays_et_monnaies():
+    cfg, ev, p = _payload_demo()
+    G, M = p["mieux_geres"], p["monnaies"]["lignes"]
+    assert [g["note"] for g in G] == sorted([g["note"] for g in G], reverse=True) and len(G) >= 10
+    assert {m["devise"] for m in M} == {"usd", "eur", "jpy", "cny", "inr", "krw", "aud", "cad", "mxn", "chf", "gbp"}
+    notes = [m["score"] for m in M if m["score"] is not None]
+    assert notes == sorted(notes) and len(notes) >= 8
+    assert all(m["or10"] is None or -30 < m["or10"] < 30 for m in M)
+    eur = next(m for m in M if m["devise"] == "eur")
+    assert eur["pays"] == ["Allemagne", "France", "Italie", "Espagne"]
 
 
 def test_hypercroissance_suivie_chaque_semaine():

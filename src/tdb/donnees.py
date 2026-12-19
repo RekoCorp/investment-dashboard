@@ -172,7 +172,7 @@ def recuperer_serie(groupe: str, cle: str, defn: dict, debut: str, tolerance: fl
                     s = pd.concat([avant, s])
                     etat["infos"].append(f"historique avant le {s.index[len(avant)]:%d/%m/%Y} : dernière mise à jour réussie")
         depuis = defn.get("prolonger_memoire_depuis")
-        if depuis and not etat["secours"] and len(s):
+        if depuis and (not etat["secours"] or _oui(defn.get("prolonger_avec_secours"))) and len(s):
             # source principale à historique court (environ 1 an) : l'historique s'allonge de mise à jour en mise à jour,
             # sans jamais reprendre ce qui est antérieur à `depuis` (ex. ancienne série d'une autre nature)
             ancien = lire(groupe, cle)

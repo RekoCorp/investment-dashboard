@@ -39,7 +39,7 @@ BORNES = {"bourses": (1e-3, 1e7), "changes": (1e-4, 1e6), "taux10": (-1.5, 30), 
           "taux3m": (-1.5, 40), "avance": (50, 130), "bigmac": (-90, 150),
           "fmi_croissance": (-25, 25), "fmi_chomage": (0, 40), "fmi_dette": (0, 300), "fmi_solde": (-30, 20),
           "fmi_courant": (-30, 40), "fmi_inflation": (-10, 100), "fmi_primaire": (-30, 20), "bm_stabilite": (-3, 3), "bm_dependance": (10, 150), "energie": (0, 1000), "fmi_depenses": (5, 80), "fmi_recettes": (5, 80), "fmi_population": (1e5, 2e9), "credit": (-80, 80), "bm_dette_etrangers": (0, 300), "bm_dette_totale": (0, 400), "hongkong": (1e4, 1e8), "styles": (0.1, 1e5),  "crypto": (1e-3, 1e7), "themes": (0.01, 1e5)}
-PAR_CLE = {("bitcoin", "mvrv"): (0.1, 20), ("bitcoin", "hashrate"): (0, 1e11), ("bitcoin", "hauteur"): (8e5, 3e6),
+PAR_CLE = {("crypto", "capi_totale"): (1e11, 1e14), ("bitcoin", "mvrv"): (0.1, 20), ("bitcoin", "hashrate"): (0, 1e11), ("bitcoin", "hauteur"): (8e5, 3e6),
            ("cycle_us", "m2"): (3000, 60000), ("cycle_us", "pib_nominal"): (5000, 1e5),
            ("zone_euro", "m3"): (-15, 30), ("matieres", "or_usd"): (250, 10000), ("matieres", "brent_usd"): (10, 250),
            ("matieres", "cuivre_usd"): (0.5, 20)}
@@ -213,11 +213,18 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         poids = sum(x["actuel"] for x in pf["derive"])
         ok(proche(poids, 100, 0.5, rel=False), "poids actuels du portefeuille", f"somme {poids:.2f} %")
 
-    # 2j. tuiles : or en euros = or en dollars ÷ (dollars pour 1 €)
-    t = {x["titre"]: x for x in p["tuiles"]}
+    # 2j. classements : pays par note décroissante ; franc suisse en or sur 10 ans, recalculé indépendamment
     o, fx = d[("matieres", "or_usd")], usd
-    att = o.iloc[-1] / dernier_avant(fx, o.index[-1])
-    ok(proche(t["Or"]["valeur"], att, 2e-3), "tuile or en euros", f"affiché {t['Or']['valeur']} / recalculé {att:.1f}")
+    notes = [g["note"] for g in p.get("mieux_geres", [])]
+    ok(notes == sorted(notes, reverse=True), "pays les mieux gérés : ordre", f"{notes}")
+    mch = next((m for m in (p.get("monnaies") or {}).get("lignes", []) if m["devise"] == "chf"), None)
+    if mch and mch.get("or10") is not None and ("changes", "chf") in d:
+        om = o.resample("ME").last()
+        chf_usd = (d[("changes", "chf")].resample("ME").last() / fx.resample("ME").last()).reindex(om.index, method="ffill")
+        oc = (om * chf_usd).dropna()
+        a = oc[oc.index <= oc.index[-1] - pd.DateOffset(years=10)].iloc[-1]
+        att = ((a / oc.iloc[-1]) ** 0.1 - 1) * 100
+        ok(proche(mch["or10"], att, 0.15, rel=False), "franc suisse en or sur 10 ans", f"affiché {mch['or10']} / recalculé {att:.2f}")
 
     # 2k. bitcoin en onces d'or
     cr = next((g for g in p["crypto"]["graphiques"] if g["id"] == "cr_onces"), None)
@@ -262,12 +269,14 @@ def releve_complet(affich: dict, p: dict) -> None:
         a = s[s.index <= s.index[-1] - pd.Timedelta(days=365)]
         v1 = f"{(s.iloc[-1] / a.iloc[-1] - 1) * 100:+.1f} %" if len(a) and a.iloc[-1] else "–"
         print(f"VAL | {g}/{k} | {s.iloc[-1]:.6g} | {s.index[-1]:%Y-%m-%d} | {v1}")
-    for t in p.get("tuiles", []):
-        print(f"TUILE | {t['titre']} | {t.get('valeur')} {t.get('unite', '')} | {t.get('date')} | 1 an {t.get('d1a')}")
-    for r in p["regions"]:
-        for z in r["zones"]:
-            q = (z.get("quadrant") or {}).get("trace") or [[None, None, None]]
-            print(f"CADRAN | {z['cle']} | {z.get('regime')} | croissance {q[-1][0]} · inflation {q[-1][1]} · {q[-1][2]}")
+    for z in p["boussole"]["zones"]:
+        q = z["trace"] or [[None, None, None]]
+        print(f"CADRAN | {z['nom']} | {z.get('regime')} | croissance {q[-1][0]} · inflation {q[-1][1]} · {q[-1][2]}")
+    for g in p.get("mieux_geres", []):
+        print(f"PAYS | {g['nom']} | {g['note']}/100 | {g['etat']}")
+    for m in (p.get("monnaies") or {}).get("lignes", []):
+        print(f"MONNAIE | {m['nom']} | rang moyen {m['score']} | or 10 ans {m['or10']} %/an | inflation {m['inflation']} | "
+              f"taux réel {m['taux_reel']} | courant {m['courant']} | Big Mac {m['bigmac']}")
     for f in p.get("frise", []):      # historique des régimes : premier mois, trous éventuels
         mois = pd.PeriodIndex([m for m, _ in f["data"]], freq="M")
         trous = [str(m) for m in pd.period_range(mois.min(), mois.max(), freq="M") if m not in set(mois)] if len(mois) else []
