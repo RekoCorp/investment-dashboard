@@ -238,7 +238,7 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         mq = bq.groupby(bq.index.to_period("M")).mean()
         mm = bm.groupby(bm.index.to_period("M")).mean()
         j = pd.concat([mm, mq], axis=1, join="inner").dropna()
-        j = j[j.index >= (aujourd_hui - pd.Timedelta(days=3 * 365)).to_period("M")]
+        j = j[j.index >= (pd.Timestamp.today() - pd.Timedelta(days=3 * 365)).to_period("M")]
         if len(j):
             e = (j.iloc[:, 0] / j.iloc[:, 1] - 1).abs()
             ok(e.max() < 0.08, "Brent mensuel face aux cours quotidiens", f"écart max {e.max():.1%} en {e.idxmax()} ({len(j)} mois)")
