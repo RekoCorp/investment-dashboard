@@ -33,7 +33,7 @@ portefeuille:
 cadrans_actifs:
   # ce que chaque cadran favorise (choix de l'investisseur, 19/12/2026) ; les lignes « aujourd'hui » sont calculées à chaque relevé
   Récession inflationniste: ["Énergie", "Liquidités dans la monnaie la plus forte"]
-  Boom inflationniste: ["Or : métal précieux, réserve de valeur", "Métaux précieux", "Métaux industriels"]
+  Boom inflationniste: ["Réserve de valeur : l'or, ou le bitcoin s'il résiste à l'informatique quantique"]
   Récession déflationniste: ["Obligations d'un État sérieux : peu de rendement, mais aucun risque", "Encore mieux si sa monnaie est sous-évaluée"]
   Boom déflationniste: ["Valeurs de croissance : actions, ETF actions"]
 

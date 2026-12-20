@@ -1242,6 +1242,44 @@ def test_cycles_crypto_sur_un_historique_connu():
     assert H["fenetre_sommet"][0] > H["prochain_halving"]
 
 
+def test_halving_futur_date_seul():
+    """Après 2028, aucune liste à tenir : le halving est daté au premier relevé où la chaîne dépasse le bloc 1 050 000."""
+    import numpy as np
+    from tdb import calculs
+    j = pd.date_range("2014-09-17", "2029-06-30", freq="D")
+    x = pd.Series(np.exp(np.linspace(np.log(400), np.log(90000), len(j))), index=j)
+    hauteur = pd.Series([1_049_990.0, 1_050_003.0, 1_062_000.0],
+                        index=pd.to_datetime(["2028-04-10", "2028-04-11", "2028-06-30"]))
+    class Ctx:
+        cfg = {"reglages": {"halvings_bitcoin": ["2012-11-28", "2016-07-09", "2020-05-11", "2024-04-20"]}}
+        def s(self, g, k):
+            return hauteur if (g, k) == ("bitcoin", "hauteur") else None
+    c = calculs.cycles_crypto(Ctx(), {"btc": x})
+    assert c["halvings"][-1] == "2028-04-11" and len(c["halvings"]) == 5
+    assert c["hypothese"] is None or c["hypothese"]["prochain_halving"].startswith("2032")
+
+
+def test_cadrans_et_classements_jamais_figes():
+    """Les lignes « aujourd'hui » des cadrans suivent les données : on change les notes, la ligne change."""
+    cfg, ev, p = _payload_demo()
+    X = p["decision"]
+    assert X["cadrans"][[c["nom"] for c in X["cadrans"]].index("Boom inflationniste")]["actifs"] == [
+        "Réserve de valeur : l'or, ou le bitcoin s'il résiste à l'informatique quantique"]
+    mon = {"lignes": [{"devise": "chf", "nom": "Franc suisse", "score": 1.5, "bigmac": 20},
+                      {"devise": "jpy", "nom": "Yen", "score": 2.0, "bigmac": -40}]}
+    geres = [{"nom": "Japon", "note": 90}, {"nom": "Suisse", "note": 80}, {"nom": "France", "note": 40}]
+    class Ctx:
+        cfg = None
+    from tdb import calculs
+    zones = [{"nom": "Japon", "devise": "jpy", "cle": "jp"}, {"nom": "Suisse", "devise": "chf", "cle": "ch"}, {"nom": "France", "devise": "eur", "cle": "fr"}]
+    ctx = calculs.Contexte.__new__(calculs.Contexte); ctx.cfg = cfg; ctx.d = {}; ctx.evals = {}
+    d = calculs.decision(ctx, {}, zones, mon, geres)
+    auto = {c["nom"]: c["auto"] for c in d["cadrans"]}
+    assert auto["Récession inflationniste"] == ["Monnaie la plus robuste aujourd'hui : Franc suisse, puis Yen"]
+    assert auto["Récession déflationniste"][0] == "États les mieux gérés aujourd'hui : Japon (90/100), Suisse (80/100), France (40/100)"
+    assert auto["Récession déflationniste"][1].endswith(": Japon")
+
+
 def test_dette_detenue_par_l_etranger(monkeypatch):
     """Banque mondiale, base trimestrielle : dates « 2025Q2 » lues comme le 1er avril 2025 ; part de la dette totale calculée."""
     from tdb import sources as S

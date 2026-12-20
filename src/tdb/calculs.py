@@ -461,8 +461,15 @@ def cycles_crypto(ctx: Contexte, prix: dict) -> dict | None:
     btc = prix.get("btc")
     if len(halv) < 2 or btc is None:
         return None
-    # prochain halving : blocs restants × 10 minutes ; à défaut, durée moyenne des cycles passés
     h = ctx.s("bitcoin", "hauteur")
+    # halvings postérieurs à la liste (2028, 2032…) : datés seuls, au premier relevé où la chaîne a franchi le bloc 210 000 × n
+    if h is not None and len(h.dropna()):
+        hd = h.dropna()
+        for n in range(len(halv) + 1, int(hd.max()) // 210_000 + 1):
+            passe = hd[hd >= 210_000 * n]
+            if len(passe) and passe.index[0] > halv[-1] + pd.Timedelta(days=1000):
+                halv.append(passe.index[0].normalize())
+    # prochain halving : blocs restants × 10 minutes ; à défaut, durée moyenne des cycles passés
     if h is not None and len(h):
         prochain_bloc = 210_000 * (int(h.iloc[-1]) // 210_000 + 1)
         prochain = h.index[-1] + pd.Timedelta(minutes=10 * (prochain_bloc - int(h.iloc[-1])))
@@ -570,13 +577,6 @@ def crypto(ctx: Contexte) -> dict:
     if capi is not None and len(capi):
         tuiles.insert(sum(1 for x in tuiles if x.get("emis")), tuile(ctx, "Capitalisation totale des cryptomonnaies", capi / 1e9, [("crypto", "capi_totale")],
                                "Md$", 0))
-        if capi.index.nunique() >= 2:      # l'historique se construit relevé après relevé
-            gs.insert(1, graphique("cr_capi", "Capitalisation totale des cryptomonnaies",
-                                   [{"nom": "Toutes les cryptomonnaies", "data": pts(capi / 1e9, 4), "couleur": "texte"}],
-                                   ctx, [("crypto", "capi_totale")], unite="Md$",
-                                   lecture="valeur de tous les jetons en circulation (pas ceux qui restent à émettre), en milliards de "
-                                           "dollars ; les API gratuites ne donnent que la valeur du jour : la courbe "
-                                           "s'allonge à chaque relevé depuis décembre 2026"))
     btc_usd = ctx.s("crypto", "btc")
     m2 = ctx.s("cycle_us", "m2")
     if btc_usd is not None and m2 is not None:

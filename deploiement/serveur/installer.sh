@@ -6,7 +6,7 @@ set -euo pipefail
 
 DOMAINE="${1:-}"
 DOSSIER=/opt/investment-dashboard
-DEPOT="${DEPOT:-https://github.com/reko-co/tableau-de-bord.git}"
+DEPOT="${DEPOT:-https://github.com/reko-co/investment-dashboard.git}"
 
 apt-get update
 apt-get install -y python3 python3-venv git caddy

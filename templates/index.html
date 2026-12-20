@@ -350,7 +350,7 @@ function carteClassements() {
       return `<tr><td class="rang">${m.score == null ? '' : k + 1}</td><td title="${esc(m.pays.join(', '))}">${esc(m.nom)}</td>
       <td class="n ${m.or10 == null ? '' : m.or10 >= 0 ? 'hausse' : 'baisse'}">${pc(m.or10)} %/an${pas('or10')}</td><td class="n">${pc(m.inflation, 1, false)} %${pas('inflation')}</td>
       <td class="n">${pc(m.taux_reel)} pt${pas('taux_reel')}</td><td class="n">${pc(m.courant)} %${pas('courant')}</td><td class="n">${m.bigmac == null ? '–' : pc(m.bigmac, 0) + ' %'}${pas('bigmac')}</td></tr>`; }).join('')}</table>
-    <div class="pied">Rang = moyenne des rangs sur 4 critères (or sur 10 ans, inflation, taux réel, balance courante en % du PIB) · euro : moyenne Allemagne, France, Italie, Espagne · recalculé à chaque relevé · pastille : vert = fiable, orange = à vérifier (période et source au survol)</div></div>`;
+    <div class="pied">Rang = moyenne des rangs sur 4 critères (or sur 10 ans, inflation, taux réel, balance courante en % du PIB) ${(() => { const e = Mo.find(m => m.devise === 'eur'); return e ? '· euro : moyenne ' + e.pays.map(esc).join(', ') + ' ' : ''; })()}· recalculé à chaque relevé · pastille : vert = fiable, orange = à vérifier (période et source au survol)</div></div>`;
   c.innerHTML = `<div class="entete"><h3>Classements : pays les mieux gérés et monnaies les plus robustes</h3></div><div class="classements">${tg}${tm}</div>`;
   c.querySelectorAll('a[data-pays]').forEach(a => a.onclick = e => { e.preventDefault(); ouvrirPays(a.dataset.pays); });
   return c;

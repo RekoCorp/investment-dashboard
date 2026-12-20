@@ -35,7 +35,7 @@ jobs:
     needs: besoin
     if: needs.besoin.outputs.lancer == 'oui'
     concurrency:
-      group: tableau-de-bord
+      group: investment-dashboard
       cancel-in-progress: false   # on n'interrompt jamais une mise à jour ; la limite de 45 minutes protège des blocages
     runs-on: ubuntu-latest
     timeout-minutes: 45          # filet de sécurité : jamais plus de 45 minutes
@@ -126,8 +126,8 @@ jobs:
           mois=$(date -u +%Y-%m)
           if [ "$(cat .derniere-execution 2>/dev/null)" != "$mois" ]; then
             echo "$mois" > .derniere-execution
-            git config user.name "tableau-de-bord"
-            git config user.email "tableau-de-bord@users.noreply.github.com"
+            git config user.name "investment-dashboard"
+            git config user.email "investment-dashboard@users.noreply.github.com"
             git add .derniere-execution
             git commit -m "Trace mensuelle $mois"
             git push

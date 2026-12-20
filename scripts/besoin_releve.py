@@ -13,7 +13,7 @@ import requests
 import yaml
 
 RATTRAPAGE = "7,37 * * * *"
-_depot = os.environ.get("GITHUB_REPOSITORY", "reko-co/tableau-de-bord").split("/")
+_depot = os.environ.get("GITHUB_REPOSITORY", "reko-co/investment-dashboard").split("/")
 SITE = os.environ.get("SITE_URL") or f"https://{_depot[0]}.github.io/{_depot[1]}/"   # marche aussi pour une copie du dépôt
 PARIS = ZoneInfo("Europe/Paris")
 

@@ -1,5 +1,10 @@
 # Investment Dashboard RekoCorp
 
+[![Relevé automatique](https://github.com/reko-co/investment-dashboard/actions/workflows/mise-a-jour.yml/badge.svg)](https://github.com/reko-co/investment-dashboard/actions/workflows/mise-a-jour.yml)
+[![Page en ligne](https://img.shields.io/badge/page-en%20ligne-2f6fdf)](https://reko-co.github.io/investment-dashboard/)
+![Python 3.13](https://img.shields.io/badge/python-3.13-1e9e4a)
+![Sources gratuites](https://img.shields.io/badge/sources-gratuites%20et%20publiques-e8b400)
+
 Un tableau de bord d'investissement de long terme, gratuit, qui se met à jour tout seul. Il lit les marchés et les statistiques officielles 4 fois par jour et n'en garde que les faits utiles sur 10 à 15 ans. Il ne fait **aucune prévision** : il mesure, il compare, il signale.
 
 Trois principes :
@@ -7,7 +12,7 @@ Trois principes :
 - **Le long terme, pas le bruit** : les signaux comparent une moyenne sur 1 an à une moyenne sur 7 ans. Une séance agitée ne change rien.
 - **Fiable ou absent** : une donnée qui n'est plus à jour est retirée automatiquement, au lieu d'être affichée comme actuelle.
 
-Page publique : https://reko-co.github.io/tableau-de-bord/
+Page publique : https://reko-co.github.io/investment-dashboard/
 
 ---
 
@@ -35,7 +40,7 @@ Pour chaque ratio, la moyenne sur 1 an est comparée à la moyenne sur 7 ans. Le
 | Cadran | Ce qu'il favorise (`config/reglages.yaml`) | Calculé à chaque relevé |
 |---|---|---|
 | Récession inflationniste | Énergie ; liquidités dans la monnaie la plus forte | La monnaie la plus robuste du moment |
-| Boom inflationniste | Or (réserve de valeur), métaux précieux, métaux industriels | — |
+| Boom inflationniste | Réserve de valeur : l'or, ou le bitcoin s'il résiste à l'informatique quantique | — |
 | Récession déflationniste | Obligations d'un État sérieux ; mieux encore si sa monnaie est sous-évaluée | Les 3 pays les mieux notés ; parmi les 5 premiers, ceux dont la monnaie est sous-évaluée selon l'indice Big Mac |
 | Boom déflationniste | Valeurs de croissance : actions, ETF actions | — |
 
@@ -64,7 +69,8 @@ Limite : le classement ne mesure pas la libre circulation des capitaux. Une monn
 
 - **Bitcoins minés** : la règle du protocole est appliquée à la hauteur actuelle de la chaîne (50 BTC par bloc au départ, divisés par deux tous les 210 000 blocs). La hauteur est lue chez Blockchain.com, puis chez mempool.space en secours.
 - **Capitalisation du bitcoin** : bitcoins minés × dernier cours.
-- **Capitalisation totale des cryptomonnaies** : jetons en circulation seulement, sans ceux qui restent à émettre (CoinGecko, puis CoinPaprika en secours). Les API gratuites ne donnent que la valeur du jour. L'historique se construit donc en mémoire, un point à chaque relevé, depuis décembre 2026.
+- **Capitalisation totale des cryptomonnaies** : jetons en circulation seulement, sans ceux qui restent à émettre (CoinGecko, puis CoinPaprika en secours), affichée à la valeur du jour.
+- **Halvings** : ceux de 2012 à 2024 sont dans `config/reglages.yaml`. Les suivants (2028, 2032…) sont datés automatiquement, au premier relevé où la chaîne franchit le bloc 210 000 × n. Le prochain halving est estimé à partir des blocs restants, à raison d'un bloc toutes les 10 minutes.
 
 ---
 
@@ -154,7 +160,7 @@ Il faut un petit serveur Linux : un VPS à quelques euros par mois, un mini-PC o
 ```bash
 # en root, sur le serveur
 apt-get install -y git
-git clone https://github.com/reko-co/tableau-de-bord.git /opt/investment-dashboard
+git clone https://github.com/reko-co/investment-dashboard.git /opt/investment-dashboard
 bash /opt/investment-dashboard/deploiement/serveur/installer.sh mon-domaine.fr   # ou sans argument : accès par l'adresse IP
 ```
 
