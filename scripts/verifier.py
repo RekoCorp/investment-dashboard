@@ -241,7 +241,10 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         j = j[j.index >= (pd.Timestamp.today() - pd.Timedelta(days=3 * 365)).to_period("M")]
         if len(j):
             e = (j.iloc[:, 0] / j.iloc[:, 1] - 1).abs()
-            ok(e.max() < 0.08, "Brent mensuel face aux cours quotidiens", f"écart max {e.max():.1%} en {e.idxmax()} ({len(j)} mois)")
+            # comptant (EIA) contre contrat à terme (Yahoo) : ils divergent en période de tension (avril 2026 : 14,5 %) ;
+            # on exige un accord d'ensemble et aucun mois aberrant
+            ok(e.median() < 0.04 and e.max() < 0.20, "Brent mensuel face aux cours quotidiens",
+               f"écart médian {e.median():.1%}, max {e.max():.1%} en {e.idxmax()} ({len(j)} mois)")
             print(f"VAL | matieres/brent_mensuel recoupé | écart médian {e.median():.1%}, max {e.max():.1%} sur {len(j)} mois")
 
     # 2j ter. baromètre de l'énergie : rang du cours du jour parmi les mois depuis 1987, en dollars d'aujourd'hui
