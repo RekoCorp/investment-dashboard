@@ -12,7 +12,7 @@ import time
 import pandas as pd
 import requests
 
-HEADERS = {"User-Agent": "investment-dashboard-personnel/1.0 (usage personnel, non commercial)"}
+HEADERS = {"User-Agent": "tableau-de-bord-personnel/1.0 (usage personnel, non commercial)"}
 TIMEOUT = (10, 40)   # 10 s pour se connecter, 40 s pour recevoir
 
 # Disjoncteur : un site qui ne répond pas (délai dépassé, connexion refusée) deux fois de suite est ignoré
