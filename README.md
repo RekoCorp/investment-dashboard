@@ -1,7 +1,7 @@
 # Investment Dashboard RekoCorp
 
-[![Relevé automatique](https://github.com/reko-co/investment-dashboard/actions/workflows/mise-a-jour.yml/badge.svg)](https://github.com/reko-co/investment-dashboard/actions/workflows/mise-a-jour.yml)
-[![Page en ligne](https://img.shields.io/badge/page-en%20ligne-2f6fdf)](https://reko-co.github.io/investment-dashboard/)
+[![Relevé automatique](https://github.com/RekoCorp/investment-dashboard/actions/workflows/mise-a-jour.yml/badge.svg)](https://github.com/RekoCorp/investment-dashboard/actions/workflows/mise-a-jour.yml)
+[![Page en ligne](https://img.shields.io/badge/page-en%20ligne-2f6fdf)](https://rekocorp.github.io/investment-dashboard/)
 ![Python 3.13](https://img.shields.io/badge/python-3.13-1e9e4a)
 ![Sources gratuites](https://img.shields.io/badge/sources-gratuites%20et%20publiques-e8b400)
 
@@ -12,7 +12,7 @@ Trois principes :
 - **Le long terme, pas le bruit** : les signaux comparent une moyenne sur 1 an à une moyenne sur 7 ans. Une séance agitée ne change rien.
 - **Fiable ou absent** : une donnée qui n'est plus à jour est retirée automatiquement, au lieu d'être affichée comme actuelle.
 
-Page publique : https://reko-co.github.io/investment-dashboard/
+Page publique : https://rekocorp.github.io/investment-dashboard/
 
 ---
 
@@ -160,7 +160,7 @@ Il faut un petit serveur Linux : un VPS à quelques euros par mois, un mini-PC o
 ```bash
 # en root, sur le serveur
 apt-get install -y git
-git clone https://github.com/reko-co/investment-dashboard.git /opt/investment-dashboard
+git clone https://github.com/RekoCorp/investment-dashboard.git /opt/investment-dashboard
 bash /opt/investment-dashboard/deploiement/serveur/installer.sh mon-domaine.fr   # ou sans argument : accès par l'adresse IP
 ```
 
