@@ -73,7 +73,7 @@ def integrite(d: dict, evals: list, raccords: set = frozenset()) -> None:
         if len(recent) > 3 and g != "etf":
             trou = recent.index.to_series().diff().dt.days.max()
             ok(trou <= TROU_MAX.get(f, 999), nom, f"trou de {trou:.0f} jours sur les 2 dernières années (fréquence {f})")
-        if g in ("bourses", "crypto", "themes", "etf") or (g, k) in PAR_CLE and g == "matieres":
+        if (g in ("bourses", "crypto", "themes", "etf") or (g, k) in PAR_CLE and g == "matieres") and f == "D":   # mensuel : recoupé plus bas
             r = np.log(s[s > 0]).diff().dropna()
             r = r[r.index >= aujourd_hui - pd.Timedelta(days=365 * 3)]
             if len(r):
@@ -230,6 +230,19 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         a = oc[oc.index <= oc.index[-1] - pd.DateOffset(years=10)].iloc[-1]
         att = ((a / oc.iloc[-1]) ** 0.1 - 1) * 100
         ok(proche(mch["or10"], att, 0.15, rel=False), "franc suisse en or sur 10 ans", f"affiché {mch['or10']} / recalculé {att:.2f}")
+
+    # 2j ter. Brent mensuel recoupé avec la moyenne des cours quotidiens (autre source), mois par mois sur 3 ans
+    if ("matieres", "brent_mensuel") in d and ("matieres", "brent_usd") in d:
+        bm = d[("matieres", "brent_mensuel")].dropna()
+        bq = d[("matieres", "brent_usd")].dropna()
+        mq = bq.groupby(bq.index.to_period("M")).mean()
+        mm = bm.groupby(bm.index.to_period("M")).mean()
+        j = pd.concat([mm, mq], axis=1, join="inner").dropna()
+        j = j[j.index >= (aujourd_hui - pd.Timedelta(days=3 * 365)).to_period("M")]
+        if len(j):
+            e = (j.iloc[:, 0] / j.iloc[:, 1] - 1).abs()
+            ok(e.max() < 0.08, "Brent mensuel face aux cours quotidiens", f"écart max {e.max():.1%} en {e.idxmax()} ({len(j)} mois)")
+            print(f"VAL | matieres/brent_mensuel recoupé | écart médian {e.median():.1%}, max {e.max():.1%} sur {len(j)} mois")
 
     # 2j ter. baromètre de l'énergie : rang du cours du jour parmi les mois depuis 1987, en dollars d'aujourd'hui
     E = p.get("energie")
