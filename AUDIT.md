@@ -264,3 +264,9 @@ Le cadran du Brésil ne peut pas être fiable : le vrai taux à 10 ans n'est cot
 - Compte GitHub renommé RekoCorp, dépôt investment-dashboard : liens, badge, page et script d'installation à jour dans les trois projets (investment-dashboard, Investment-Simulator, ETF-Base).
 - Baromètre de l'énergie sous les cadrans : cours du Brent du jour situé parmi les moyennes mensuelles depuis 1987 en dollars d'aujourd'hui (25e, 75e, 90e centiles), et en or. Nouvelles séries : Brent mensuel (EIA, FMI via DBnomics, FMI via FRED) et indice des prix américain (FRED, BLS). Recalcul indépendant dans le vérificateur.
 - Grille des cadrans : colonne de gauche (décroissance) marquée « partie antifragile », colonne de droite (croissance) « partie fragile » ; sur téléphone, la mention suit le nom de chaque cadran.
+
+## 24. Bugs d'affichage de la partie Pays (20/12/2026)
+
+- Lignes du bilan de santé écrasées (14 px de haut, textes superposés) : le baromètre de l'énergie réutilisait le nom de style « jauge », déjà pris par ces lignes. Styles du baromètre renommés (« baro »). Le contrôle dans le navigateur mesure désormais la hauteur des lignes du bilan et des cases des cadrans, et bloque la publication en dessous de 60 px.
+- Menu : la section en cours était parfois fausse (« Monde » affiché dans la partie Pays), surtout après un changement de pays. Calcul refait à partir de la position des sections à l'écran.
+- Texte de la dette publique : renvoi à une ligne supprimée (« voir la ligne suivante ») corrigé.

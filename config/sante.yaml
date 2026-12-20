@@ -70,7 +70,7 @@ indicateurs:
     unite: "% PIB"
     dec: 0
     informatif: oui   # affichée ; la note juge déjà sa charge (dette ÷ recettes, r − g, solde primaire)
-    pourquoi: "Plus la dette est lourde, moins l'État a de marge en cas de crise. Mais toute dette n'est pas mauvaise : tout dépend de qui la détient (voir la ligne suivante) et de ce qu'elle finance."
+    pourquoi: "Plus la dette est lourde, moins l'État a de marge en cas de crise. Mais toute dette n'est pas mauvaise : tout dépend de qui la détient (ses propres épargnants ou des étrangers) et de ce qu'elle finance."
     avance:   {echelle: [0, 250], bandes: [[0, 60, bien], [60, 90, moyen], [90, 999, mauvais]]}
     emergent: {echelle: [0, 150], bandes: [[0, 50, bien], [50, 70, moyen], [70, 999, mauvais]]}
   dette_etrangers:

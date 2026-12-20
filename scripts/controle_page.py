@@ -42,6 +42,13 @@ async def main() -> int:
             tuiles = await pg.locator(".tuile .r").count()
             print(f"[{nom}] rythme affiché : {avec} pieds de graphique sur {pieds} (les autres le disent en texte) · {tuiles} tuiles datées")
             bilan[nom] = (graphiques, vides)
+            # mise en page : les lignes du bilan de santé et les cases des cadrans ne doivent pas être écrasées
+            # (un style partagé par erreur les réduisait à 14 px de haut, illisibles)
+            h = await pg.evaluate("""() => { const v = s => [...document.querySelectorAll(s)].map(e => e.offsetHeight).filter(x => x > 0);
+                const a = v('.jauges .jauge'), b = v('.dq'); return [a.length ? Math.min(...a) : null, b.length ? Math.min(...b) : null]; }""")
+            print(f"[{nom}] hauteur minimale : ligne du bilan de santé {h[0]} px · case des cadrans {h[1]} px")
+            if h[0] is not None and h[0] < 60 or h[1] is not None and h[1] < 60:
+                erreurs.append(f"{nom} : mise en page écrasée (ligne du bilan {h[0]} px, case des cadrans {h[1]} px)")
             print(f"[{nom}] en-tête : {entete}")
             print(f"[{nom}] sections : {sections}")
             print(f"[{nom}] bandeau données simulées : {'OUI' if demo else 'non'} · graphiques dessinés (dernière fiche ouverte) : {graphiques} · cases vides : {vides}")

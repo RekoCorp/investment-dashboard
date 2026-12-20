@@ -110,10 +110,10 @@ table.sante td.note{font-weight:600;text-align:right}table.sante tr.lien{cursor:
 .dq-axe-y,.dq-axe-x{grid-column:1/-1;font-size:11px;opacity:.7}.dq-axe-x{text-align:right}
 .dq-auto{font-size:12px;margin:4px 0 0;font-weight:500}
 .dq-cote{font-size:12px;color:var(--texte2);padding:0 2px}
-.jauge-cadre{position:relative;margin:24px 0 6px}.jauge{height:14px;border-radius:7px;overflow:hidden;display:flex}.jauge>div{height:14px}
-.jauge-repere{position:absolute;top:-20px;transform:translateX(-50%);font-size:11px;font-weight:600;white-space:nowrap}
-.jauge-repere::after{content:'';position:absolute;left:50%;top:15px;width:3px;height:20px;background:var(--texte);transform:translateX(-50%);border-radius:2px}
-.jauge-leg{display:flex;font-size:11px;color:var(--texte3)}.jauge-leg span{text-align:center;display:block}
+.baro-cadre{position:relative;margin:24px 0 6px}.baro{height:14px;border-radius:7px;overflow:hidden;display:flex}.baro>div{height:14px}
+.baro-repere{position:absolute;top:-20px;transform:translateX(-50%);font-size:11px;font-weight:600;white-space:nowrap}
+.baro-repere::after{content:'';position:absolute;left:50%;top:15px;width:3px;height:20px;background:var(--texte);transform:translateX(-50%);border-radius:2px}
+.baro-leg{display:flex;font-size:11px;color:var(--texte3)}.baro-leg span{text-align:center;display:block}
 .dec-corps{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
 .dec-corps>.carte{border:none;padding:0;background:none}
 @media (max-width:980px){.dec-corps{grid-template-columns:minmax(0,1fr)}}
@@ -297,8 +297,14 @@ const menu = document.getElementById('menu');
 sections.forEach(([id, nom]) => menu.appendChild(el('a', {href: '#' + id}, esc(nom))));
 const M = document.getElementById('contenu');
 const section = (id, titre) => { const s = el('section', {id}); s.appendChild(el('h2', {}, esc(titre))); M.appendChild(s); return s; };
-{ const o = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) menu.querySelectorAll('a').forEach(a => a.classList.toggle('actif', a.getAttribute('href') === '#' + e.target.id)); }), {rootMargin: '-40% 0px -55% 0px'});
-  setTimeout(() => document.querySelectorAll('section').forEach(s => o.observe(s)), 0); }
+{ // section en cours = la dernière dont le haut a passé 40 % de l'écran (fiable même quand une section change de hauteur)
+  let attente = false;
+  const marquer = () => { attente = false; const lim = innerHeight * 0.4; let cur = null;
+    document.querySelectorAll('section').forEach(s => { if (s.getBoundingClientRect().top <= lim) cur = s.id; });
+    if (!cur) { const p = document.querySelector('section'); cur = p && p.id; }
+    menu.querySelectorAll('a').forEach(a => a.classList.toggle('actif', a.getAttribute('href') === '#' + cur)); };
+  window.addEventListener('scroll', () => { if (!attente) { attente = true; requestAnimationFrame(marquer); } }, {passive: true});
+  window.addEventListener('resize', marquer); setTimeout(marquer, 0); }
 
 /* ---- vue d'ensemble ---- */
 function etincelle(v, hausse) {
@@ -353,9 +359,9 @@ function carteEnergie() {
   const corps = el('div', {class: 'dec-corps'});
   corps.appendChild(el('div', {}, `
     <div style="font-size:15px;margin-top:6px">Brent : <b>${NF(E.prix, 1)} $</b> le baril au ${DF(E.date)} · <b class="n-${E.niveau === 'vert' ? 'bien' : E.niveau === 'texte' ? 'moyen' : 'mauvais'}">${esc(E.zone)}</b></div>
-    <div class="jauge-cadre"><div class="jauge">${seg.map(([w, n, col]) => `<div style="flex:0 0 ${w}%;background:${col}" title="${esc(n)}"></div>`).join('')}</div>
-      <div class="jauge-repere" style="left:${Math.min(99, Math.max(1, E.rang))}%">${E.rang} %</div></div>
-    <div class="jauge-leg">${seg.map(([w, n]) => `<span style="flex:0 0 ${w}%">${esc(n)}</span>`).join('')}</div>
+    <div class="baro-cadre"><div class="baro">${seg.map(([w, n, col]) => `<div style="flex:0 0 ${w}%;background:${col}" title="${esc(n)}"></div>`).join('')}</div>
+      <div class="baro-repere" style="left:${Math.min(99, Math.max(1, E.rang))}%">${E.rang} %</div></div>
+    <div class="baro-leg">${seg.map(([w, n]) => `<span style="flex:0 0 ${w}%">${esc(n)}</span>`).join('')}</div>
     <p class="msg" style="margin:10px 0 0">En dollars d'aujourd'hui, le baril est plus cher que <b>${E.rang} %</b> des mois depuis ${esc(E.depuis)}.
       Repères : bon marché sous ${NF(E.seuils['25'], 0)} $, cher au-dessus de ${NF(E.seuils['75'], 0)} $, très cher au-dessus de ${NF(E.seuils['90'], 0)} $.
       Moyenne : ${NF(E.moyenne, 0)} $ ; plus haut : ${NF(E.max, 0)} $ (${esc(E.date_max)}) ; plus bas : ${NF(E.min, 0)} $ (${esc(E.date_min)}).</p>${O}`));
