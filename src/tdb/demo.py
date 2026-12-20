@@ -96,7 +96,14 @@ def generer(cfg: dict, fin: pd.Timestamp | None = None, graine: int = 7) -> tupl
     for groupe, items in cfg["series"].items():
         for cle, defn in items.items():
             f = defn.get("frequence", "D")
-            if groupe in NIVEAUX:
+            if (groupe, cle) == ("matieres", "brent_mensuel"):     # moyennes mensuelles depuis 1987, raccordées au cours du jour
+                m87 = pd.date_range("1987-01-31", fin, freq="ME")
+                s = pd.Series(np.exp(np.cumsum(rng.normal(0.003, 0.08, len(m87)))), index=m87)
+                s = s / s.iloc[-1] * FIN["brent_usd"]
+            elif (groupe, cle) == ("cycle_us", "prix_conso"):
+                m87 = pd.date_range("1987-01-31", fin, freq="ME")
+                s = pd.Series(110 * np.exp(np.arange(len(m87)) * 0.0022), index=m87)
+            elif groupe in NIVEAUX:
                 s0, vol, dr = NIVEAUX[groupe][cle]
                 s = _marche(rng, jd, s0, vol, dr, 252)
                 cible = FIN_BOURSES[cle] if groupe == "bourses" else FIN[cle]

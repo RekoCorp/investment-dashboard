@@ -1310,3 +1310,27 @@ def test_bitcoins_emis_et_capitalisation():
     assert tb["emis"] and tb["hauteur"] and "minés" in tb["titre"]
     noms = {v["nom"] for k in ("variations", "variations_mois") for v in p["changements"][k]}
     assert not {"Ethereum", "Solana"} & noms                                     # seulement dans la section Cryptomonnaies
+
+
+def test_barometre_energie_sur_un_historique_connu():
+    """Prix constant de 50 $ en dollars d'aujourd'hui, sauf la dernière année : le cours du jour de 120 $ est « très cher »."""
+    from tdb import calculs
+    m = pd.date_range("1987-01-31", "2026-11-30", freq="ME")
+    cpi = pd.Series(np.linspace(110, 330, len(m)), index=m)
+    brent_m = 50 * cpi / cpi.iloc[-1]                         # 50 $ constants en dollars d'aujourd'hui
+    j = pd.date_range("2000-01-01", "2026-12-18", freq="D")
+    brent_j = pd.Series(50.0, index=j); brent_j.iloc[-1] = 120.0
+    or_j = pd.Series(1000.0, index=j)
+    d = {("matieres", "brent_mensuel"): brent_m, ("cycle_us", "prix_conso"): cpi, ("matieres", "brent_usd"): brent_j,
+         ("matieres", "or_usd"): or_j}
+    class Ctx(calculs.Contexte):
+        def __init__(self): pass
+        def s(self, g, k): return d.get((g, k))
+        def meta(self, cles): return {"statut": "vert", "sources": ["essai"], "date": "2026-12-18"}
+    E = calculs.barometre_energie(Ctx())
+    assert E["zone"] == "Très cher" and E["rang"] == 100 and E["seuils"]["25"] == 50.0
+    assert E["or"]["barils_par_once"] == round(1000 / 120, 1)
+    brent_j.iloc[-1] = 30.0
+    E = calculs.barometre_energie(Ctx())
+    assert E["zone"] == "Bon marché" and E["rang"] == 0
+    assert E["graphique"]["series"][0]["data"][-1] == ["2026-12-18", 30.0]

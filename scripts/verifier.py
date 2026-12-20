@@ -39,7 +39,7 @@ BORNES = {"bourses": (1e-3, 1e7), "changes": (1e-4, 1e6), "taux10": (-1.5, 30), 
           "taux3m": (-1.5, 40), "avance": (50, 130), "bigmac": (-90, 150),
           "fmi_croissance": (-25, 25), "fmi_chomage": (0, 40), "fmi_dette": (0, 300), "fmi_solde": (-30, 20),
           "fmi_courant": (-30, 40), "fmi_inflation": (-10, 100), "fmi_primaire": (-30, 20), "bm_stabilite": (-3, 3), "bm_dependance": (10, 150), "energie": (0, 1000), "fmi_depenses": (5, 80), "fmi_recettes": (5, 80), "fmi_population": (1e5, 2e9), "credit": (-80, 80), "bm_dette_etrangers": (0, 300), "bm_dette_totale": (0, 400), "hongkong": (1e4, 1e8), "styles": (0.1, 1e5),  "crypto": (1e-3, 1e7), "themes": (0.01, 1e5)}
-PAR_CLE = {("crypto", "capi_totale"): (1e11, 1e14), ("bitcoin", "mvrv"): (0.1, 20), ("bitcoin", "hashrate"): (0, 1e11), ("bitcoin", "hauteur"): (8e5, 3e6),
+PAR_CLE = {("crypto", "capi_totale"): (1e11, 1e14), ("matieres", "brent_mensuel"): (5, 250), ("cycle_us", "prix_conso"): (90, 600), ("bitcoin", "mvrv"): (0.1, 20), ("bitcoin", "hashrate"): (0, 1e11), ("bitcoin", "hauteur"): (8e5, 3e6),
            ("cycle_us", "m2"): (3000, 60000), ("cycle_us", "pib_nominal"): (5000, 1e5),
            ("zone_euro", "m3"): (-15, 30), ("matieres", "or_usd"): (250, 10000), ("matieres", "brent_usd"): (10, 250),
            ("matieres", "cuivre_usd"): (0.5, 20)}
@@ -230,6 +230,20 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         a = oc[oc.index <= oc.index[-1] - pd.DateOffset(years=10)].iloc[-1]
         att = ((a / oc.iloc[-1]) ** 0.1 - 1) * 100
         ok(proche(mch["or10"], att, 0.15, rel=False), "franc suisse en or sur 10 ans", f"affiché {mch['or10']} / recalculé {att:.2f}")
+
+    # 2j ter. baromètre de l'énergie : rang du cours du jour parmi les mois depuis 1987, en dollars d'aujourd'hui
+    E = p.get("energie")
+    if E and ("matieres", "brent_mensuel") in d and ("cycle_us", "prix_conso") in d:
+        bm = d[("matieres", "brent_mensuel")].dropna().groupby(pd.Grouper(freq="ME")).mean().dropna()
+        cp = d[("cycle_us", "prix_conso")].dropna().groupby(pd.Grouper(freq="ME")).mean().dropna()
+        cp = cp.reindex(bm.index.union(cp.index)).ffill().reindex(bm.index)
+        reel = (bm * float(d[("cycle_us", "prix_conso")].dropna().iloc[-1]) / cp).dropna()
+        jour = float(d[("matieres", "brent_usd")].dropna().iloc[-1])
+        rg = (reel < jour).mean() * 100
+        ok(abs(E["rang"] - rg) <= 1, "baromètre de l'énergie : rang", f"affiché {E['rang']} / recalculé {rg:.1f} (cours {jour})")
+        ok(abs(E["prix"] - jour) < 0.01, "baromètre de l'énergie : cours", f"affiché {E['prix']} / série {jour}")
+        print(f"VAL | energie/barometre | Brent {jour} $ | plus cher que {rg:.0f} % des mois depuis {reel.index[0]:%Y} | {E['zone']} | "
+              f"seuils {E['seuils']} | en or {E.get('or')}")
 
     # 2j bis. capitalisation du bitcoin = bitcoins émis (somme géométrique, calcul indépendant) × dernier cours
     tb = next((x for x in (p.get("crypto") or {}).get("tuiles", []) if x.get("emis")), None)

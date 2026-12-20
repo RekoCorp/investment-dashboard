@@ -258,3 +258,9 @@ Le cadran du Brésil ne peut pas être fiable : le vrai taux à 10 ans n'est cot
 - Variations de la vue d'ensemble : ethereum et solana retirés (ils restent dans la section Cryptomonnaies).
 - Séries relevées mais plus affichées, retirées pour réduire les points de panne : taux à 3 mois (11 pays), indicateur avancé de l'OCDE (13), solde public du FMI.
 - README réécrit pour correspondre exactement au projet.
+
+## 23. Baromètre de l'énergie, fragile et antifragile, compte RekoCorp (20/12/2026)
+
+- Compte GitHub renommé RekoCorp, dépôt investment-dashboard : liens, badge, page et script d'installation à jour dans les trois projets (investment-dashboard, Investment-Simulator, ETF-Base).
+- Baromètre de l'énergie sous les cadrans : cours du Brent du jour situé parmi les moyennes mensuelles depuis 1987 en dollars d'aujourd'hui (25e, 75e, 90e centiles), et en or. Nouvelles séries : Brent mensuel (EIA, FMI via DBnomics, FMI via FRED) et indice des prix américain (FRED, BLS). Recalcul indépendant dans le vérificateur.
+- Grille des cadrans : colonne de gauche (décroissance) marquée « partie antifragile », colonne de droite (croissance) « partie fragile » ; sur téléphone, la mention suit le nom de chaque cadran.

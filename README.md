@@ -20,7 +20,7 @@ Page publique : https://rekocorp.github.io/investment-dashboard/
 
 | Partie | Contenu |
 |---|---|
-| **Vue d'ensemble** | Ce qui a changé : changements de cadran sur le dernier mois ; plus fortes variations sur 7 jours et sur 1 mois (or, pétrole, cuivre, bourses, bitcoin). **Les cadrans** : la boussole de tous les pays, avec à côté ce que chaque cadran favorise, les pays qui y sont et la poche du portefeuille qui y correspond. **Classements** : pays par note de santé, avec leur taux d'État à 10 ans ; monnaies les plus robustes. Carte du monde et historique des régimes. |
+| **Vue d'ensemble** | Ce qui a changé : changements de cadran sur le dernier mois ; plus fortes variations sur 7 jours et sur 1 mois (or, pétrole, cuivre, bourses, bitcoin). **Les cadrans** : la boussole de tous les pays, avec à côté ce que chaque cadran favorise, les pays qui y sont et la poche du portefeuille qui y correspond. **Classements** : pays par note de santé, avec leur taux d'État à 10 ans ; monnaies les plus robustes. **Baromètre de l'énergie** : le pétrole est-il cher ? Le cours du Brent du jour situé dans son histoire depuis 1987, en dollars d'aujourd'hui et en or, avec l'historique en graphique. Carte du monde et historique des régimes. |
 | **Monde** | Règle croissance et règle inflation mondiales, côte à côte. Actions mondiales en onces d'or et valeurs d'efficacité ÷ valeurs de rareté, côte à côte. |
 | **Pays** | Un pays à la fois, au choix parmi 14 (la France par défaut). Asie-Pacifique : Japon, Chine, Inde, Corée du Sud, Australie. Amériques : États-Unis, Canada, Mexique. Europe : Allemagne, France, Italie, Espagne, Suisse, Royaume-Uni. Pour chacun : bilan de santé, règle croissance, règle inflation, la bourse en onces d'or, actions ÷ obligations d'État. |
 | **Cryptomonnaies** | Capitalisation de tous les bitcoins minés · capitalisation totale des cryptomonnaies · bitcoin, ethereum et solana en dollars · cycles de 4 ans (halvings, sommets et creux passés, fenêtres si le cycle se répète) · deux planchers de long terme (moyenne sur 200 semaines, prix réalisé) · MVRV · puissance de calcul · bitcoin face à la M2 américaine |
@@ -37,12 +37,18 @@ Deux ratios de prix de marché placent chaque économie dans l'un des quatre cad
 
 Pour chaque ratio, la moyenne sur 1 an est comparée à la moyenne sur 7 ans. Le cadran change seulement quand ces deux moyennes se croisent : c'est le filtre anti-bruit.
 
+Dans la grille des cadrans, la colonne de gauche (décroissance : les récessions) est la **partie antifragile**, celle des placements qui tiennent quand l'économie se contracte. La colonne de droite (croissance : les booms) est la **partie fragile**, celle des placements qui ont besoin de la croissance.
+
 | Cadran | Ce qu'il favorise (`config/reglages.yaml`) | Calculé à chaque relevé |
 |---|---|---|
 | Récession inflationniste | Énergie ; liquidités dans la monnaie la plus forte | La monnaie la plus robuste du moment |
 | Boom inflationniste | Réserve de valeur : l'or, ou le bitcoin s'il résiste à l'informatique quantique | — |
 | Récession déflationniste | Obligations d'un État sérieux ; mieux encore si sa monnaie est sous-évaluée | Les 3 pays les mieux notés ; parmi les 5 premiers, ceux dont la monnaie est sous-évaluée selon l'indice Big Mac |
 | Boom déflationniste | Valeurs de croissance : actions, ETF actions | — |
+
+### Le baromètre de l'énergie
+
+L'économie, c'est de l'énergie transformée, et cette énergie reste d'abord le pétrole. Le baromètre compare le cours du Brent du jour à toutes les moyennes mensuelles depuis 1987, exprimées en dollars d'aujourd'hui grâce à l'indice des prix américain. Sous le 25e centile de cette histoire, le pétrole est bon marché ; jusqu'au 75e, il est dans la normale ; jusqu'au 90e, il est cher ; au-delà, très cher. Une seconde mesure, indépendante de l'inflation, dit combien de barils achète une once d'or. Sources : EIA et FMI (prix mensuels), BLS et Réserve fédérale (indice des prix), cours du jour du Brent.
 
 ### Le bilan de santé de chaque pays
 
@@ -88,6 +94,8 @@ Limite : le classement ne mesure pas la libre circulation des capitaux. Une monn
 | Énergie | Energy Institute, via Our World in Data | deuxième adresse de la même publication |
 | Indice Big Mac | The Economist (données publiées sur GitHub) | — |
 | Masse monétaire M2 américaine | Réserve fédérale (H.6) | FRED |
+| Pétrole, moyennes mensuelles depuis 1987 | EIA (via FRED) | FMI (via DBnomics et FRED) |
+| Indice des prix américain (niveau) | BLS (via FRED) | BLS (API officielle) |
 | Crypto : cours | Yahoo, Coinbase | Coinbase, Yahoo, FRED |
 | Crypto : chaîne du bitcoin | BGeometrics (MVRV), mempool.space (puissance de calcul), Blockchain.com (hauteur) | Blockchain.com, mempool.space |
 | Crypto : capitalisation totale | CoinGecko | CoinPaprika |
@@ -101,7 +109,7 @@ Quand une source tombe, la suivante prend le relais. Si toutes échouent, la der
 1. **Règle de sécurité** : chaque rythme de publication a une fraîcheur exigée (`config/reglages.yaml`, `controles`). Au-delà, la pastille passe à l'orange. Plus tard encore, la série est retirée des graphiques et des calculs, et listée en bas de la vue d'ensemble avec la raison.
 2. **Pastilles** : verte = fiable · orange = à vérifier (secours utilisé, variation inhabituelle, désaccord entre deux sources) · rouge = retirée.
 3. **Tests automatiques** (`tests/`, 95 tests) : calculs, formats des sources, page. Si un test échoue, rien n'est publié.
-4. **Vérificateur indépendant** (`scripts/verifier.py`) : environ 1 750 résultats sont recalculés par une autre méthode. Cela couvre les cadrans, les notes de santé, r − g, les écarts de taux, le portefeuille, les classements, la monnaie en or sur 10 ans, les bitcoins minés et la capitalisation. Le vérificateur contrôle aussi des bornes de plausibilité et repère les ruptures de niveau. **Un seul écart bloque la publication** : la page précédente reste en ligne, et le journal dit quel chiffre pose problème.
+4. **Vérificateur indépendant** (`scripts/verifier.py`) : environ 1 750 résultats sont recalculés par une autre méthode. Cela couvre les cadrans, les notes de santé, r − g, les écarts de taux, le portefeuille, les classements, la monnaie en or sur 10 ans, les bitcoins minés et la capitalisation. Le baromètre de l'énergie est recalculé lui aussi. Le vérificateur contrôle aussi des bornes de plausibilité et repère les ruptures de niveau. **Un seul écart bloque la publication** : la page précédente reste en ligne, et le journal dit quel chiffre pose problème.
 5. **Contrôle des secours** (`scripts/secours.py`) : chaque source de secours est testée à chaque relevé, pour savoir avant la panne si elle fonctionne.
 6. **Contrôle dans un vrai navigateur** (`scripts/controle_page.py`) : la page est ouverte sur ordinateur et sur téléphone. Rien n'est publié en cas d'erreur JavaScript, de case vide ou de page sans graphique.
 7. **Relevé complet** : le journal de chaque exécution liste les dernières valeurs (lignes `VAL`, `CADRAN`, `PAYS`, `MONNAIE`, `DÉCISION`…), pour les comparer à des sources indépendantes.

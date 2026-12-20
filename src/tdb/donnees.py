@@ -267,7 +267,8 @@ def tout_recuperer(cfg: dict) -> tuple[dict, list]:
                      for src in defn.get("sources", []) if src["type"] == "oecd"])
     for groupe, items in cfg["series"].items():
         for cle, defn in items.items():
-            s, e = recuperer_serie(groupe, cle, defn, debut, tol, cfg["reglages"]["controles"].get("fraicheur_jours"))
+            s, e = recuperer_serie(groupe, cle, defn, str(defn.get("debut", debut)), tol,     # « debut » : historique plus long
+                                   cfg["reglages"]["controles"].get("fraicheur_jours"))
             print(f"  {'ok ' if s is not None and not e['messages'] else '!! '}{groupe}/{cle} : {e['source']} {'; '.join(e['messages'])}")
             if s is not None:
                 donnees[(groupe, cle)] = s

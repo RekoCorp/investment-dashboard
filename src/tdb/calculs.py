@@ -734,6 +734,52 @@ def decision(ctx: Contexte, sig: dict, zones: list, mon: dict | None = None, ger
     return out
 
 
+ZONES_ENERGIE = [(25, "Bon marché", "vert"), (75, "Dans la normale", "texte"), (90, "Cher", "orange"), (101, "Très cher", "rouge")]
+
+
+def barometre_energie(ctx: Contexte) -> dict | None:
+    """Le pétrole est-il cher ? Prix du Brent du jour situé dans son histoire depuis 1987.
+    - en dollars d'aujourd'hui : moyennes mensuelles corrigées de l'inflation américaine (indice des prix), comparées au
+      dernier cours ; rang centile = part des mois où le baril était moins cher qu'aujourd'hui ;
+    - en or (barils pour une once) : même rang, sans passer par l'inflation (mesure indépendante, depuis 2000).
+    Zones : sous le 25e centile bon marché, jusqu'au 75e dans la normale, jusqu'au 90e cher, au-delà très cher."""
+    bm, cpi, bj = ctx.s("matieres", "brent_mensuel"), ctx.s("cycle_us", "prix_conso"), ctx.s("matieres", "brent_usd")
+    if bm is None or cpi is None or bj is None or not len(bm.dropna()) or not len(bj.dropna()):
+        return None
+    bm, cpi, bj = mensuel(bm.dropna()), mensuel(cpi.dropna()), bj.dropna()
+    cpi = cpi.reindex(bm.index.union(cpi.index)).ffill()           # derniers mois pas encore publiés : dernier indice connu
+    reel = (bm * float(cpi.iloc[-1]) / cpi.reindex(bm.index)).dropna()
+    if len(reel) < 240:
+        return None
+    jour, date = float(bj.iloc[-1]), bj.index[-1]
+    rang = float((reel < jour).mean() * 100)
+    zone = next((z for z in ZONES_ENERGIE if rang < z[0]), ZONES_ENERGIE[-1])
+    seuils = {q: float(np.percentile(reel, q)) for q in (25, 75, 90)}
+    out = {"prix": round(jour, 2), "date": date.strftime("%Y-%m-%d"), "rang": round(rang), "zone": zone[1], "niveau": zone[2],
+           "seuils": {str(q): round(v, 1) for q, v in seuils.items()}, "depuis": reel.index[0].strftime("%Y"),
+           "moyenne": round(float(reel.mean()), 1), "max": round(float(reel.max()), 1), "date_max": reel.idxmax().strftime("%m/%Y"),
+           "min": round(float(reel.min()), 1), "date_min": reel.idxmin().strftime("%m/%Y"),
+           **ctx.meta([("matieres", "brent_usd"), ("matieres", "brent_mensuel"), ("cycle_us", "prix_conso")])}
+    oor = ctx.s("matieres", "or_usd")
+    if oor is not None and len(oor.dropna()):
+        om = mensuel(oor.dropna())
+        bo = (mensuel(bj) / om).dropna()                            # once d'or par baril
+        if len(bo) >= 120:
+            ojour = jour / float(oor.dropna().iloc[-1])
+            out["or"] = {"barils_par_once": round(1 / ojour, 1), "rang": round(float((bo < ojour).mean() * 100)),
+                         "depuis": bo.index[0].strftime("%Y"), "moyenne_barils": round(float((1 / bo).mean()), 1)}
+    out["graphique"] = graphique(
+        "energie_histoire", "Pétrole Brent depuis 1987, en dollars d'aujourd'hui",
+        [{"nom": "Brent, dollars d'aujourd'hui", "data": pts(pd.concat([reel[reel.index < date], pd.Series([jour], index=[date])]).sort_index())},
+         {"nom": "Brent, dollars de l'époque", "data": pts(bm), "couleur": "gris"}],
+        ctx, [("matieres", "brent_mensuel"), ("cycle_us", "prix_conso"), ("matieres", "brent_usd")], unite="$",
+        refs=[{"valeur": round(seuils[25], 1), "nom": "bon marché en dessous"}, {"valeur": round(seuils[75], 1), "nom": "cher au-dessus"},
+              {"valeur": round(seuils[90], 1), "nom": "très cher au-dessus"}],
+        lecture="moyennes mensuelles corrigées de l'inflation américaine, dernier point : cours du jour ; lignes : 25e, 75e et "
+                "90e centiles de toute l'histoire depuis 1987")
+    return out
+
+
 NOMS_DEVISES = {"usd": "Dollar américain", "eur": "Euro", "jpy": "Yen", "cny": "Yuan", "inr": "Roupie indienne",
                 "krw": "Won coréen", "aud": "Dollar australien", "cad": "Dollar canadien", "mxn": "Peso mexicain",
                 "chf": "Franc suisse", "gbp": "Livre sterling"}
@@ -916,6 +962,7 @@ def construire(cfg: dict, donnees: dict, evals: list, demo: bool, genere: str) -
                                   "limite": LIMITE_BOUSSOLE}},
         "frise": frise,
         "decision": decision(ctx, sig, zones, mon, geres),
+        "energie": barometre_energie(ctx),
         "monnaies": mon,
         "mieux_geres": geres,
         "carte": [{"cle": z["cle"], "nom": z["nom"], "pays": z.get("pays", []),

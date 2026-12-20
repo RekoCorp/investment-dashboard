@@ -30,6 +30,17 @@ matieres:
       - {type: cnbc, symbole: "@LCO.1"}     # secours : même contrat à terme, environ 2 ans d'historique
       - {type: eia, serie: RBRTEd}        # secours officiel : Brent au comptant, 1 à 2 jours de décalage
       - {type: fred, id: DCOILBRENTEU}
+  # baromètre de l'énergie : prix mensuel du Brent depuis 1987, pour situer le prix du jour dans son histoire
+  brent_mensuel:
+    nom: Pétrole Brent, moyenne mensuelle
+    unite: $ / baril
+    frequence: M
+    debut: 1987-01-01
+    publication: "chaque mois (moyenne du mois, Agence américaine de l'énergie et FMI)"
+    sources:
+      - {type: fred, id: MCOILBRENTEU}                                           # EIA, depuis mai 1987
+      - {type: dbnomics, fournisseur: IMF, jeu: PCPS, serie: M.W00.POILBRE.USD}  # FMI, prix des matières premières
+      - {type: fred, id: POILBREUSDM}                                            # FMI, recopié par FRED
   or_usd:
     nom: Or
     unite: $ / once
@@ -175,6 +186,9 @@ themes:
 
 # Indicateurs américains de cycle, utiles au monde entier.
 cycle_us:
+  # indice des prix américain (niveau, pas glissement) : sert à exprimer le pétrole en dollars d'aujourd'hui
+  prix_conso: {nom: "Indice des prix à la consommation, États-Unis", unite: "indice", frequence: M, debut: 1987-01-01,
+               sources: [{type: fred, id: CPIAUCSL}, {type: bls, serie: CUUR0000SA0}]}
   m2: {nom: "Masse monétaire américaine (M2)", unite: "Md$", frequence: M, sources: [{type: fed_h6, serie: M2.M}, {type: fred, id: M2SL}]}
   # (la vélocité, la M3 de la zone euro et les dépôts de Hong Kong ont été retirés le 19/12/2026 ; la M2 reste pour la crypto)
 
