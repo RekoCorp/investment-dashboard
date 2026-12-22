@@ -191,8 +191,8 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
             if dev != "eur":
                 fx = loc_par_eur(dev).reindex(s.index.union(loc_par_eur(dev).index)).ffill().reindex(s.index)
                 s = (s / fx).dropna()
-            prix[po["nom"]] = s.resample("W-FRI").last()
-        df = pd.DataFrame(prix).ffill().dropna()
+            prix[po["nom"]] = s                       # cours quotidiens, comme la page
+        df = pd.DataFrame(prix).sort_index().ffill().dropna()
         df = df[df.index >= pd.Timestamp(pc["debut"])]
         w = np.array([po["part"] for po in pc["poches"]]) / 100
         u = w * 100 / df.iloc[0].values
@@ -212,6 +212,32 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
             ok(proche(aff[po["nom"]], att, 0.3, rel=False), f"poche {po['nom']}", f"affiché {aff[po['nom']]:.2f} / recalculé {att:.2f}")
         poids = sum(x["actuel"] for x in pf["derive"])
         ok(proche(poids, 100, 0.5, rel=False), "poids actuels du portefeuille", f"somme {poids:.2f} %")
+        # suivi année par année : les années s'enchaînent jusqu'au total ; hors inflation et en or suivent leur formule ;
+        # chaque ETF de comparaison est recalculé depuis sa propre série
+        S = pf.get("suivi")
+        if S:
+            T = S["total"]
+            ok(proche(T["perf"], perf_rb, 0.3, rel=False), "suivi : total = portefeuille rééquilibré", f"{T['perf']} / {perf_rb:.2f}")
+            chaine = np.prod([1 + l["perf"] / 100 for l in S["lignes"] if l["perf"] is not None]) * 100 - 100
+            ok(proche(chaine, T["perf"], 0.05, rel=False), "suivi : années enchaînées = total", f"{chaine:.2f} / {T['perf']}")
+            for l in S["lignes"] + [T]:
+                if l["perf"] is not None and l["inflation"] is not None:
+                    r = ((1 + l["perf"] / 100) / (1 + l["inflation"] / 100) - 1) * 100
+                    ok(proche(l["reel"], r, 0.02, rel=False), f"suivi : hors inflation {l['nom']}", f"{l['reel']} / {r:.2f}")
+                print(f"SUIVI | {l['nom']} | {l['perf']} % | inflation {l['inflation']} % ({l['periode_inflation']}) | "
+                      f"hors inflation {l['reel']} % | en or {l['en_or']} % | {l['refs']}")
+            cur = S["lignes"][-1]
+            for ref in pc.get("comparaison") or []:
+                k = "".join(ch for ch in str(ref["ticker"]).lower() if ch.isalnum())
+                if ("comparaison", k) not in d or cur["refs"].get(k) is None:
+                    continue
+                s = d[("comparaison", k)].dropna()
+                if ref.get("devise", "EUR").upper() != "EUR":
+                    fx = loc_par_eur(ref["devise"].lower())
+                    s = (s / fx.reindex(s.index.union(fx.index)).ffill().reindex(s.index)).dropna()
+                a = s[s.index <= pd.Timestamp(cur["du"])].iloc[-1]
+                att = (s.iloc[-1] / a - 1) * 100
+                ok(proche(cur["refs"][k], att, 0.05, rel=False), f"suivi : {ref['nom']} depuis le 1er janvier", f"{cur['refs'][k]} / {att:.2f}")
 
     # 2j. classements : pays par note décroissante ; franc suisse en or sur 10 ans, recalculé indépendamment
     o, fx = d[("matieres", "or_usd")], usd

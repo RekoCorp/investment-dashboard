@@ -289,3 +289,14 @@ Corrigé :
 
 Vérifié sans correction nécessaire : pannes passagères de CNBC (Italie) et de Statistique Canada sur un seul relevé, reprises au suivant par les secours et la mémoire ; aucun texte défectueux ni erreur JavaScript ; tableaux larges défilant normalement sur téléphone.
 - CNBC : réponses vides ou HTTP 503 passagères (5 secours en échec sur un relevé) : un second essai après 3 secondes.
+
+## 27. Téléphone, variations sur 1 an, suivi du portefeuille (22/12/2026)
+
+- Cadrans : la grille 2 × 2 reste en place sur téléphone (en plus compact), au lieu d'une liste.
+- Vue d'ensemble : plus fortes variations sur 1 an, en plus de 7 jours et 1 mois.
+- Portefeuille :
+  - résumé (date de départ, depuis le 1er janvier, depuis le début, en or) ;
+  - tableau année par année : une ligne par année civile, ajoutée seule le 1er janvier, l'année en cours depuis la clôture du 31 décembre, et un total, avec la performance nominale, l'inflation du pays choisi (`inflation_pays`), la performance hors inflation et en or, et les 5 ETF de comparaison (VOO, VTI, QQQ, IWDA, VWCE, dividendes réinvestis, en euros) ;
+  - graphique de l'année en cours, à partir de 0 %, face à ces ETF.
+- Une seule simulation quotidienne sert désormais au graphique, aux statistiques et au suivi : avant, les statistiques reposaient sur des cours hebdomadaires et donnaient un chiffre un peu différent (+33,0 % contre +32,2 % sur les données de démonstration). Le vérificateur recalcule le portefeuille en quotidien et contrôle l'enchaînement des années, la formule hors inflation et chaque ETF de comparaison.
+- Nouvelles séries : indice des prix (niveau) du pays choisi (OCDE, DBnomics, FRED) et ETF de comparaison (Yahoo, CNBC).

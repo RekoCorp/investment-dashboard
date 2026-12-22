@@ -70,7 +70,28 @@ def charger_config() -> dict:
                    "fraicheur_jours": 1100, "masquer_jours": 1300,
                    "sources": [{"type": "owid_energie", "iso3": z["iso3"], "url": 0}, {"type": "owid_energie", "iso3": z["iso3"], "url": 1}]}
         for r in cfg["zones"]["regions"] for z in r["zones"] if z.get("iso3")}
+    # suivi du portefeuille : ETF de comparaison et indice des prix du pays choisi (générés depuis portefeuille.yaml)
+    pf = cfg["portefeuille"]
+    cfg["series"]["comparaison"] = {
+        _cle_ticker(c["ticker"]): {"nom": c["nom"], "frequence": "D", "devise": c.get("devise", "EUR"),
+                                   "publication": "chaque jour ouvré (cours de clôture, dividendes réinvestis)",
+                                   "sources": [{"type": "yahoo", "ticker": c["ticker"], "ajuste": True}]
+                                   + ([{"type": "cnbc", "symbole": c["cnbc"]}] if c.get("cnbc") else [])}
+        for c in pf.get("comparaison") or []}
+    zp = next((z for r in cfg["zones"]["regions"] for z in r["zones"] if z["cle"] == pf.get("inflation_pays", "fr")), None)
+    if zp and zp.get("iso3"):
+        i3 = zp["iso3"]
+        cfg["series"]["prix_indice"] = {zp["cle"]: {
+            "nom": f"Indice des prix à la consommation {zp['nom']}", "unite": "indice", "frequence": "M", "debut": "1999-01-01",
+            "publication": "chaque mois, vers le milieu du mois suivant (institut national, repris par l'OCDE)",
+            "sources": [{"type": "oecd", "dataflow": "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", "cle": f"{i3}.M.N.CPI.IX._T.N._Z"},
+                        {"type": "dbnomics", "fournisseur": "OECD", "jeu": "DSD_PRICES@DF_PRICES_ALL", "serie": f"{i3}.M.N.CPI.IX._T.N._Z"},
+                        {"type": "fred", "id": f"{i3}CPIALLMINMEI"}]}}
     return cfg
+
+
+def _cle_ticker(t: str) -> str:
+    return "".join(ch for ch in str(t).lower() if ch.isalnum())
 
 
 def _oui(v) -> bool:

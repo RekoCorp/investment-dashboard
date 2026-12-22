@@ -1350,3 +1350,25 @@ def test_variation_inhabituelle_oubliee_apres_quelques_publications():
     assert controles.sauts(recent, "bourses", 6, fenetre_jours=f)
     assert controles.sauts(ancien, "bourses", 6, fenetre_jours=f) == []
     assert controles.FENETRE_SAUTS["M"] > 60 and controles.FENETRE_SAUTS["A"] > 400   # séries lentes : 2 à 3 publications
+
+
+def test_suivi_portefeuille_annee_par_annee():
+    """Une ligne par année civile, l'année en cours depuis le 1er janvier, un total ; tout s'enchaîne."""
+    cfg, ev, p = _payload_demo()
+    P = p["portefeuille"]
+    S = P["suivi"]
+    fin = pd.Timestamp(S["lignes"][-1]["au"])
+    debut = pd.Timestamp(P["debut_config"])
+    assert [l["nom"][:4] for l in S["lignes"]] == [str(a) for a in range(debut.year, fin.year + 1)]
+    assert S["lignes"][-1]["en_cours"] and S["lignes"][-1]["du"] == f"{fin.year - 1}-12-31"
+    chaine = np.prod([1 + l["perf"] / 100 for l in S["lignes"]]) * 100 - 100
+    assert abs(chaine - S["total"]["perf"]) < 0.05                          # les années s'enchaînent jusqu'au total
+    rb = next(l for l in P["tableau"] if l["nom"] == "Rééquilibré")
+    assert abs(rb["perf"] - S["total"]["perf"]) < 0.01                      # un seul chiffre, une seule simulation
+    for l in S["lignes"] + [S["total"]]:
+        assert abs(l["reel"] - ((1 + l["perf"] / 100) / (1 + l["inflation"] / 100) - 1) * 100) < 0.02
+        assert set(l["refs"]) == {"voo", "vti", "qqq", "iwdaas", "vwcede"}
+    g = S["graphique_annee"]
+    assert g["series"][0]["data"][0][1] == 0.0 and len(g["series"]) == 6      # tout part de 0 %
+    assert cfg["series"]["prix_indice"]["fr"]["sources"][0]["cle"] == "FRA.M.N.CPI.IX._T.N._Z"
+    assert cfg["series"]["comparaison"]["voo"]["sources"][0] == {"type": "yahoo", "ticker": "VOO", "ajuste": True}

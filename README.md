@@ -20,12 +20,12 @@ Page publique : https://rekocorp.github.io/investment-dashboard/
 
 | Partie | Contenu |
 |---|---|
-| **Vue d'ensemble** | Ce qui a changé : changements de cadran sur le dernier mois ; plus fortes variations sur 7 jours et sur 1 mois (or, pétrole, cuivre, bourses, bitcoin). **Les cadrans** : la boussole de tous les pays, avec à côté ce que chaque cadran favorise, les pays qui y sont et la poche du portefeuille qui y correspond. **Classements** : pays par note de santé, avec leur taux d'État à 10 ans ; monnaies les plus robustes. **Baromètre de l'énergie** : le pétrole est-il cher ? Le cours du Brent du jour situé dans son histoire depuis 1987, en dollars d'aujourd'hui et en or, avec l'historique en graphique. Carte du monde et historique des régimes. |
+| **Vue d'ensemble** | Ce qui a changé : changements de cadran sur le dernier mois ; plus fortes variations sur 7 jours, sur 1 mois et sur 1 an (or, pétrole, cuivre, bourses, bitcoin). **Les cadrans** : la boussole de tous les pays, avec à côté ce que chaque cadran favorise, les pays qui y sont et la poche du portefeuille qui y correspond. **Classements** : pays par note de santé, avec leur taux d'État à 10 ans ; monnaies les plus robustes. **Baromètre de l'énergie** : le pétrole est-il cher ? Le cours du Brent du jour situé dans son histoire depuis 1987, en dollars d'aujourd'hui et en or, avec l'historique en graphique. Carte du monde et historique des régimes. |
 | **Monde** | Règle croissance et règle inflation mondiales, côte à côte. Actions mondiales en onces d'or et valeurs d'efficacité ÷ valeurs de rareté, côte à côte. |
 | **Pays** | Un pays à la fois, au choix parmi 14 (la France par défaut). Asie-Pacifique : Japon, Chine, Inde, Corée du Sud, Australie. Amériques : États-Unis, Canada, Mexique. Europe : Allemagne, France, Italie, Espagne, Suisse, Royaume-Uni. Pour chacun : bilan de santé, règle croissance, règle inflation, la bourse en onces d'or, actions ÷ obligations d'État. |
 | **Cryptomonnaies** | Capitalisation de tous les bitcoins minés · capitalisation totale des cryptomonnaies · bitcoin, ethereum et solana en dollars · cycles de 4 ans (halvings, sommets et creux passés, fenêtres si le cycle se répète) · deux planchers de long terme (moyenne sur 200 semaines, prix réalisé) · MVRV · puissance de calcul · bitcoin face à la M2 américaine |
 | **Hypercroissance** | 8 secteurs (IA, robots, métaux, spatial, réseau électrique, nucléaire, quantique, génomique) et le cuivre : 1 semaine, 1 mois, 1 an, 3 ans |
-| **Portefeuille** | Performance depuis le départ, rééquilibré ou non, volatilité, pertes maximales · vérification automatique des règles d'investissement |
+| **Portefeuille** | Date de départ et résultats clés (depuis le 1er janvier, depuis le début, en or) · tableau **année par année** (une ligne s'ajoute seule chaque 1er janvier) : performance, inflation du pays choisi, performance hors inflation, performance en or, et les 5 ETF de comparaison · graphique depuis le début et graphique de l'année en cours face aux ETF les plus détenus au monde · rééquilibré ou non, volatilité, pertes maximales · vérification automatique des règles d'investissement |
 
 Couleurs des cadrans, partout dans la page : **récession inflationniste en rouge**, **boom inflationniste en jaune**, **boom déflationniste en vert**, **récession déflationniste en bleu**.
 
@@ -89,6 +89,8 @@ Limite : le classement ne mesure pas la libre circulation des capitaux. Une monn
 | Inflation | Instituts nationaux (BLS, ONS, ABS, Statistique Canada, e-Stat), Eurostat, OCDE | FMI, DBnomics, OCDE, FRED |
 | Bourses, ETF, or, pétrole, cuivre | Yahoo | CNBC, Stooq, FRED, Gold API, EIA |
 | Données budgétaires, chômage, croissance | FMI : années passées seulement, jamais de prévision | deuxième adresse du FMI (API SDMX) |
+| Indice des prix du pays du portefeuille (niveau) | OCDE | DBnomics (copie OCDE), FRED |
+| ETF de comparaison (VOO, VTI, QQQ, IWDA, VWCE) | Yahoo, dividendes réinvestis | CNBC (ETF américains) |
 | Démographie, stabilité politique | Banque mondiale | DBnomics (démographie) |
 | Crédit privé | BRI | DBnomics |
 | Énergie | Energy Institute, via Our World in Data | deuxième adresse de la même publication |
@@ -188,11 +190,39 @@ La page existe aussi en un seul fichier, qu'on peut ouvrir sans connexion : `sit
 
 ---
 
+## Suivre son propre portefeuille
+
+Tout se règle dans `config/portefeuille.yaml`, sans toucher au code :
+
+```yaml
+nom: Mon portefeuille
+debut: 2025-01-01            # le jour où ce portefeuille a commencé
+reequilibrage_mois: [4, 10]  # les mois où l'on revient aux parts d'origine
+inflation_pays: fr           # le pays dont l'inflation sert au calcul « hors inflation » (fr, de, us, gb, ch, jp…)
+poches:                      # ses ETF : nom, isin, ticker Yahoo, part en % (les parts font 100)
+  - {nom: Or physique (XGDU), isin: DE000A2T0VU5, ticker: XGDU.DE, part: 25, zone: monde}
+comparaison:                 # les ETF de référence (ticker Yahoo, devise de cotation)
+  - {nom: "S&P 500 (Vanguard VOO)", ticker: VOO, devise: USD}
+```
+
+- **Année par année** : chaque année civile depuis `debut` a sa ligne, et l'année en cours repart de 0 % à la clôture du 31 décembre. Le 1er janvier, une nouvelle ligne s'ajoute toute seule. Les années passées sont recalculées à l'identique à chaque relevé, à partir des cours historiques.
+- **Changer de portefeuille** : modifiez les poches et mettez la nouvelle date dans `debut`. Le suivi repart de cette date.
+- **Seulement des pourcentages** : aucun montant n'est demandé ni affiché.
+- **Les 5 ETF de comparaison** : ce sont les plus détenus au monde, un par grand indice. VOO (S&P 500) est le n° 1 mondial ; les n° 2 et 3, IVV et SPY, suivent le même indice. S'y ajoutent VTI (marché américain entier), QQQ (Nasdaq 100), IWDA (MSCI World, n° 1 en Europe) et VWCE (FTSE All-World). Leurs cours sont corrigés des dividendes et convertis en euros au cours de la BCE.
+
+### « Hors inflation », « en or » : quelle inflation ?
+
+- **Hors inflation** : (1 + performance) ÷ (1 + inflation) − 1. L'inflation est celle de l'indice officiel des prix à la consommation du pays choisi (OCDE, d'après l'institut national), du dernier mois connu avant la période au dernier mois publié.
+- **Limite connue de l'indice officiel** : il mesure le prix d'un panier de consommation courante. Il ne compte ni le prix de l'immobilier à l'achat, ni celui des actifs (actions, or), et ses corrections de qualité sont discutées. Beaucoup estiment donc que l'inflation « vécue » est plus forte.
+- **En or** : pour une mesure qui ne dépend d'aucun indice officiel, le tableau donne aussi la performance mesurée en or. C'est ce que le portefeuille a gagné face à l'once d'or en euros, une réserve de valeur que la création monétaire ne peut pas déprécier.
+
+Les deux colonnes ensemble encadrent la réalité : l'indice officiel est l'estimation basse de l'inflation, l'or une mesure de la dépréciation de la monnaie elle-même.
+
 ## Personnaliser
 
 | Fichier | À quoi il sert |
 |---|---|
-| `config/portefeuille.yaml` | Vos ETF (ISIN), leurs parts en %, la date de départ, les mois de rééquilibrage, le cadran de chaque poche. Jamais de montants. |
+| `config/portefeuille.yaml` | Vos ETF (ISIN), leurs parts en %, la date de départ, les mois de rééquilibrage, le pays de l'inflation, les ETF de comparaison, le cadran de chaque poche. Jamais de montants. |
 | `config/regles.yaml` | Vos règles d'investissement, écrites à froid. Celles qui sont mesurables sont vérifiées automatiquement. |
 | `config/zones.yaml` | Les pays suivis, leur région, les poids du « Monde ». |
 | `config/series.yaml` | Chaque donnée et ses sources, de la principale aux secours. |

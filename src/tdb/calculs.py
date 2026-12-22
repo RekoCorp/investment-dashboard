@@ -338,7 +338,7 @@ def tuile(ctx: Contexte, titre: str, s: pd.Series | None, cles: list, unite: str
 
 # --- portefeuille ---------------------------------------------------------------------------------
 def simuler(prix: pd.DataFrame, poids: np.ndarray, mois_reeq: list[int], reequilibrer: bool = True):
-    """Simulation hebdomadaire, base 100. Rééquilibrage la première semaine qui suit le 1er des mois indiqués."""
+    """Simulation base 100 au rythme des cours fournis (quotidiens). Rééquilibrage le premier jour de cotation qui suit le 1er des mois indiqués."""
     valeurs, poids_hist = [], []
     unites = poids * 100 / prix.iloc[0].values
     deja = set()
@@ -355,7 +355,7 @@ def simuler(prix: pd.DataFrame, poids: np.ndarray, mois_reeq: list[int], reequil
     return pd.Series(valeurs, index=prix.index), pd.DataFrame(poids_hist, index=prix.index, columns=prix.columns)
 
 
-def stats(v: pd.Series) -> dict:
+def stats(v: pd.Series, periodes_par_an: int = 52) -> dict:
     r = np.log(v).diff().dropna()
     ans = (v.index[-1] - v.index[0]).days / 365.25
     dd = v / v.cummax() - 1
@@ -363,7 +363,7 @@ def stats(v: pd.Series) -> dict:
     debut_dd = v[:fin_dd].idxmax()
     return {"perf": (v.iloc[-1] / v.iloc[0] - 1) * 100,
             "par_an": ((v.iloc[-1] / v.iloc[0]) ** (1 / ans) - 1) * 100 if ans > 0.5 else None,
-            "vol": float(r.std() * math.sqrt(52) * 100), "perte_max": float(dd.min() * 100),
+            "vol": float(r.std() * math.sqrt(periodes_par_an) * 100), "perte_max": float(dd.min() * 100),
             "perte_max_periode": f"{debut_dd:%m/%Y} – {fin_dd:%m/%Y}"}
 
 
@@ -403,13 +403,14 @@ def portefeuille(ctx: Contexte) -> dict:
             continue
         s_eur = ctx.en_eur(s, e.get("devise", "EUR"))
         if s_eur is not None:
-            cols[p["nom"]] = hebdo(s_eur)
+            cols[p["nom"]] = s_eur
     if len(cols) < len(poches):
         manquantes = [p["nom"] for p in poches if p["nom"] not in cols]
         return {"erreur": "Poches sans données : " + ", ".join(manquantes)}
-    prix_tout = pd.DataFrame(cols).ffill().dropna()
+    # cours quotidiens (jours ouvrés) : une seule simulation sert au graphique, aux statistiques et au suivi annuel
+    prix_tout = pd.DataFrame(cols).sort_index().ffill().dropna()
     prix = prix_tout[prix_tout.index >= debut]
-    if len(prix) < 8:
+    if len(prix) < 20:
         return {"erreur": "Pas encore assez d'historique depuis la date de départ."}
     poids = np.array([p["part"] for p in poches], float) / 100
     mois = list(pf.get("reequilibrage_mois", [4, 10]))
@@ -417,23 +418,114 @@ def portefeuille(ctx: Contexte) -> dict:
     v_bh, _ = simuler(prix, poids, mois, False)
     meta_cles = cles + [("changes", "usd")]
 
-    lignes = [{"nom": n, "data": pts(base100(prix[n]))} for n in prix.columns]
-    lignes.append({"nom": "Portefeuille rééquilibré", "data": pts(v), "epais": True, "couleur": "texte"})
-    lignes.append({"nom": "Jamais rééquilibré", "data": pts(v_bh), "style": "pointille", "couleur": "gris"})
+    lignes = [{"nom": n, "data": pts(hebdo(base100(prix[n])))} for n in prix.columns]
+    lignes.append({"nom": "Portefeuille rééquilibré", "data": pts(hebdo(v)), "epais": True, "couleur": "texte"})
+    lignes.append({"nom": "Jamais rééquilibré", "data": pts(hebdo(v_bh)), "style": "pointille", "couleur": "gris"})
     g_perf = graphique("pf_perf", "Le portefeuille et ses poches, base 100", lignes, ctx, meta_cles,
                        refs=[{"valeur": 100, "nom": "départ"}])
     derive = [{"nom": p["nom"], "objectif": p["part"], "actuel": round(float(w[p["nom"]].iloc[-1] * 100), 1)}
               for p in poches]
-    s_rb, s_bh = stats(v), stats(v_bh)
+    s_rb, s_bh = stats(v, 252), stats(v_bh, 252)
     us = getattr(ctx, "sig", {}).get("us", {})
     tableau = [{"nom": "Rééquilibré", **s_rb}, {"nom": "Jamais rééquilibré", **s_bh}] + \
-              [{"nom": n, **stats(prix[n])} for n in prix.columns]
-    return {"graphiques": [g_perf], "derive": derive, "tableau": tableau,
+              [{"nom": n, **stats(prix[n], 252)} for n in prix.columns]
+    suivi = suivi_portefeuille(ctx, v, debut)          # année par année, année en cours : la même simulation quotidienne
+    return {"graphiques": [g_perf], "derive": derive, "tableau": tableau, "suivi": suivi,
+            "debut_config": debut.strftime("%Y-%m-%d"), "reequilibrage_mois": mois,
             "noms": list(prix.columns),
             "debut": prix.index[0].strftime("%d/%m/%Y"), "fin": prix.index[-1].strftime("%d/%m/%Y"),
             "effet_reequilibrage": round(float(v.iloc[-1] - v_bh.iloc[-1]), 1),
             "regles": verifier_regles(ctx, derive, mois),
             "regime_actuel": REGIMES[int(us["regimes"].iloc[-1])] if "regimes" in us else None}
+
+
+def _valeur_au(s: pd.Series, d: pd.Timestamp) -> tuple[float, pd.Timestamp] | None:
+    """Dernière valeur connue au plus tard à la date d (clôture du dernier jour ouvré)."""
+    w = s[s.index <= d]
+    return (float(w.iloc[-1]), w.index[-1]) if len(w) else None
+
+
+def suivi_portefeuille(ctx: Contexte, v: pd.Series, debut: pd.Timestamp) -> dict:
+    """Suivi année par année du portefeuille rééquilibré (série quotidienne v), sans aucune saisie :
+    - une ligne par année civile depuis le départ (la première commence au départ), l'année en cours « depuis le 1er janvier »,
+      et une ligne « depuis le début » ; une nouvelle année s'ajoute seule le 1er janvier ;
+    - nominal en euros, hors inflation (indice des prix du pays choisi, du dernier mois connu avant la période au dernier
+      mois publié de la période), en or (once en euros), et les ETF de comparaison sur la même période.
+    Les années passées se recalculent à l'identique à chaque relevé : les cours passés ne changent pas."""
+    pf = ctx.cfg["portefeuille"]
+    pays = pf.get("inflation_pays", "fr")
+    ipc = ctx.s("prix_indice", pays)
+    ipc = ipc.dropna() if ipc is not None else None
+    oor = ctx.s("matieres", "or_usd")
+    or_eur = ctx.en_eur(oor.dropna(), "USD") if oor is not None else None
+    refs = []
+    for c in pf.get("comparaison") or []:
+        k = "".join(ch for ch in str(c["ticker"]).lower() if ch.isalnum())
+        s = ctx.s("comparaison", k)
+        if s is not None and len(s.dropna()):
+            se = ctx.en_eur(s.dropna(), c.get("devise", "EUR"))
+            if se is not None and len(se):
+                refs.append({"nom": c["nom"], "cle": k, "s": se})
+    fin = v.index[-1]
+
+    def perf(s, a, b):
+        x, y = _valeur_au(s, a), _valeur_au(s, b)
+        if x is None or y is None or x[1] < a - pd.Timedelta(days=10):      # la série doit exister au début de la période
+            return None
+        return (y[0] / x[0] - 1) * 100
+
+    def inflation(a, b):
+        if ipc is None or not len(ipc):
+            return None, None
+        m0 = (a - pd.Timedelta(days=1)).to_period("M").to_timestamp()      # dernier mois complet avant la période
+        x = ipc[ipc.index <= m0]
+        y = ipc[ipc.index <= b.to_period("M").to_timestamp()]
+        if not len(x) or not len(y) or x.index[-1] < m0 - pd.DateOffset(months=2):
+            return None, None
+        return (float(y.iloc[-1]) / float(x.iloc[-1]) - 1) * 100, f"{x.index[-1]:%m/%Y} → {y.index[-1]:%m/%Y}"
+
+    def ligne(nom, a, b, en_cours=False):
+        n = perf(v, a, b)
+        i, per = inflation(a, b)
+        o = perf(or_eur, a, b) if or_eur is not None else None
+        l = {"nom": nom, "du": a.strftime("%Y-%m-%d"), "au": min(b, fin).strftime("%Y-%m-%d"), "en_cours": en_cours,
+             "perf": None if n is None else round(n, 2), "inflation": None if i is None else round(i, 2), "periode_inflation": per,
+             "reel": None if n is None or i is None else round(((1 + n / 100) / (1 + i / 100) - 1) * 100, 2),
+             "en_or": None if n is None or o is None else round(((1 + n / 100) / (1 + o / 100) - 1) * 100, 2),
+             "refs": {r["cle"]: (None if (x := perf(r["s"], a, b)) is None else round(x, 2)) for r in refs}}
+        return l
+
+    lignes = []
+    for an in range(debut.year, fin.year + 1):
+        a = debut if an == debut.year else pd.Timestamp(an - 1, 12, 31)
+        b = pd.Timestamp(an, 12, 31)
+        nom = (f"{an} (depuis le 1er janvier)" if an == fin.year else str(an)) if an > debut.year or debut <= pd.Timestamp(an, 1, 5) \
+            else f"{an} (depuis le {debut:%d/%m})"
+        lignes.append(ligne(nom, a, b, en_cours=an == fin.year))
+    total = ligne(f"Depuis le début ({debut:%d/%m/%Y})", debut, fin)
+    ans = (fin - debut).days / 365.25
+    if ans >= 1 and total["perf"] is not None:
+        total["par_an"] = round(((1 + total["perf"] / 100) ** (1 / ans) - 1) * 100, 2)
+        if total["reel"] is not None:
+            total["reel_par_an"] = round(((1 + total["reel"] / 100) ** (1 / ans) - 1) * 100, 2)
+    # graphique de l'année en cours : tout repart de 0 % à la clôture du 31 décembre (ou au départ du portefeuille)
+    a = max(debut, pd.Timestamp(fin.year - 1, 12, 31))
+    series = []
+    for nom, s, extra in [("Mon portefeuille (rééquilibré)", v, {"epais": True, "couleur": "texte"})] + \
+                         [(r["nom"], r["s"], {}) for r in refs]:
+        x = _valeur_au(s, a)
+        if x is None:
+            continue
+        w = s[s.index >= x[1]]
+        series.append({"nom": nom, "data": pts((w / x[0] - 1) * 100), **extra})
+    cles = [("prix_indice", pays), ("matieres", "or_usd"), ("changes", "usd")] + [("comparaison", r["cle"]) for r in refs]
+    nom_pays = next((z["nom"] for r in ctx.cfg["zones"]["regions"] for z in r["zones"] if z["cle"] == pays), pays)
+    g_an = graphique("pf_annee", f"Année {fin.year} : mon portefeuille face aux ETF les plus détenus au monde", series, ctx,
+                     cles, unite="%", refs=[{"valeur": 0, "nom": f"1er janvier {fin.year}" if a.year < fin.year else "départ"}],
+                     lecture=f"performance depuis la clôture du {a:%d/%m/%Y}, en euros, dividendes réinvestis ; "
+                             "les ETF américains sont convertis en euros au cours de la BCE")
+    return {"lignes": lignes, "total": total, "refs": [{"nom": r["nom"], "cle": r["cle"]} for r in refs],
+            "pays_inflation": nom_pays, "graphique_annee": g_an, **ctx.meta(cles)}
 
 
 def _pc(x: float) -> str:
@@ -866,8 +958,8 @@ def mieux_geres(ctx: Contexte, sante_tab: dict) -> list:
 
 
 def changements(ctx: Contexte, sig: dict, zones: list, pf: dict, sante: dict) -> dict:
-    """Ce qui a changé : cadrans sur le dernier mois (les règles sont mensuelles), plus fortes variations sur 7 jours et sur 1 mois."""
-    out = {"regimes": [], "variations": [], "variations_mois": []}
+    """Ce qui a changé : cadrans sur le dernier mois (les règles sont mensuelles), plus fortes variations sur 7 jours, 1 mois et 1 an."""
+    out = {"regimes": [], "variations": [], "variations_mois": [], "variations_an": []}
     for z in ([{"cle": "monde", "nom": "Monde"}] if "monde" in sig else []) + zones:
         r = sig.get(z["cle"], {}).get("regimes")
         if r is not None and len(r) > 1 and r.iloc[-1] != r.iloc[-2]:
@@ -877,7 +969,7 @@ def changements(ctx: Contexte, sig: dict, zones: list, pf: dict, sante: dict) ->
             ("Pétrole Brent", ctx.s("matieres", "brent_usd")), ("Cuivre", ctx.s("matieres", "cuivre_usd"))]
     cand += [(f"Bourse {z['nom']}", ctx.s("bourses", z["cle"])) for z in zones]
     cand += [("Bitcoin", ctx.s("crypto", "btc"))]          # ethereum et solana : seulement dans la section Cryptomonnaies
-    for cle, jours in (("variations", 7), ("variations_mois", 30)):
+    for cle, jours in (("variations", 7), ("variations_mois", 30), ("variations_an", 365)):
         for nom, s in cand:
             if s is None or len(s) < 10:
                 continue
@@ -969,6 +1061,7 @@ def construire(cfg: dict, donnees: dict, evals: list, demo: bool, genere: str) -
         "decision": decision(ctx, sig, zones, mon, geres),
         "energie": barometre_energie(ctx),
         "monnaies": mon,
+        "portefeuille_nom": cfg["portefeuille"].get("nom"),
         "mieux_geres": geres,
         "carte": [{"cle": z["cle"], "nom": z["nom"], "pays": z.get("pays", []),
                    "regime": next((p["regime"] for p in pts_zones if p["nom"] == z["nom"]), None),

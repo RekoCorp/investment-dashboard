@@ -120,9 +120,14 @@ table.sante td.note{font-weight:600;text-align:right}table.sante tr.lien{cursor:
 .grille.deux{grid-template-columns:repeat(2,minmax(0,1fr))}@media (max-width:900px){.grille.deux{grid-template-columns:minmax(0,1fr)}}
 .classements{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}@media (max-width:980px){.classements{grid-template-columns:minmax(0,1fr)}}
 .choix-pays{margin-bottom:10px}.choix-pays .puces{margin:0 0 6px;align-items:center}.groupe-pays{font-size:12px;color:var(--texte3);min-width:110px}
+.pf-chiffres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.pf-chiffres b{font-size:22px;display:block;margin:2px 0}
+@media (max-width:640px){.pf-chiffres{grid-template-columns:1fr 1fr}.pf-chiffres b{font-size:18px}}
 .classements h4{margin:0 0 6px;font-size:13px}.classements a{color:inherit;text-decoration:none;border-bottom:1px dotted var(--texte3)}.rang{color:var(--texte3);width:22px}
-@media (max-width:640px){.dq-grille{grid-template-columns:1fr}.dq-cote{display:none}}
-.dq-tag{display:none;font-weight:400}@media (max-width:640px){.dq-tag{display:inline}}
+/* téléphone : on garde la grille 2 × 2 (gauche = décroissance, droite = croissance ; haut = prix qui montent), en plus compact */
+@media (max-width:640px){.dq-grille{gap:6px}.dq{padding:7px 8px;font-size:11.5px;line-height:1.35;overflow-wrap:anywhere}
+  .dq-t{font-size:12px;margin-bottom:4px}.dq ul{padding-left:14px;margin-bottom:4px}.dq-p,.dq-auto{font-size:11px}
+  .dq-cote{font-size:11px}}
+.dq-tag{display:none}
 </style>
 </head>
 <body>
@@ -319,8 +324,9 @@ function semaine() {
   const reg = (W.regimes || []).map(r => `<div class="ligne"><span>${esc(r.nom)}</span><span><span class="regime r${REGIME_IDX(r.avant)}" style="opacity:.55">${esc(r.avant)}</span> → <span class="regime r${REGIME_IDX(r.apres)}">${esc(r.apres)}</span></span></div>`);
   const vars = (W.variations || []).map(v => `<div class="ligne"><span>${esc(v.nom)}</span><b class="${v.v >= 0 ? 'hausse' : 'baisse'}">${v.v > 0 ? '▲ +' : '▼ '}${NF(v.v, 1)} %</b></div>`);
   const mois = (W.variations_mois || []).map(v => `<div class="ligne"><span>${esc(v.nom)}</span><b class="${v.v >= 0 ? 'hausse' : 'baisse'}">${v.v > 0 ? '▲ +' : '▼ '}${NF(v.v, 1)} %</b></div>`);
+  const an = (W.variations_an || []).map(v => `<div class="ligne"><span>${esc(v.nom)}</span><b class="${v.v >= 0 ? 'hausse' : 'baisse'}">${v.v > 0 ? '▲ +' : '▼ '}${NF(v.v, 1)} %</b></div>`);
   return el('div', {class: 'semaine'}, bloc('Changements de cadran sur le dernier mois', reg) + bloc('Plus fortes variations sur 7 jours', vars) +
-    bloc('Plus fortes variations sur 1 mois', mois));
+    bloc('Plus fortes variations sur 1 mois', mois) + bloc('Plus fortes variations sur 1 an', an));
 }
 function carteDecision() {
   const X = D.decision, M = X.monde;
@@ -661,16 +667,43 @@ function portefeuille() {
   const s = section('portefeuille', 'Portefeuille');
   const P = D.portefeuille;
   if (P.erreur) { s.appendChild(el('div', {class: 'carte vide'}, esc(P.erreur))); return; }
-  const tab = el('div', {class: 'carte defile'});
   const pc = v => v == null ? '–' : (v > 0 ? '+' : '') + NF(v, 1) + ' %';
+  const S = P.suivi;
+  const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  if (S) {
+    const cur = S.lignes[S.lignes.length - 1], T = S.total, cl = v => v == null ? '' : v >= 0 ? 'hausse' : 'baisse';
+    const res = el('div', {class: 'carte', style: 'margin-bottom:12px'});
+    res.innerHTML = `<div class="entete"><h3>${esc(D.portefeuille_nom || 'Mon portefeuille')} : commencé le ${DF(P.debut_config)}</h3></div>
+      <div class="pf-chiffres">
+        <div><div class="msg">Depuis le 1er janvier</div><b class="${cl(cur.perf)}">${pc(cur.perf)}</b><div class="msg">hors inflation ${pc(cur.reel)}</div></div>
+        <div><div class="msg">Depuis le début</div><b class="${cl(T.perf)}">${pc(T.perf)}</b><div class="msg">${T.par_an != null ? pc(T.par_an) + ' par an · ' : ''}hors inflation ${pc(T.reel)}</div></div>
+        <div><div class="msg">Mesuré en or, depuis le début</div><b class="${cl(T.en_or)}">${pc(T.en_or)}</b><div class="msg">ce que le portefeuille gagne face à l'once d'or</div></div>
+      </div>
+      <div class="pied">Rééquilibré en ${P.reequilibrage_mois.map(m => MOIS[m - 1]).join(' et ')} · en euros, hors frais et fiscalité · inflation : ${esc(S.pays_inflation)} · données au ${DF(cur.au)}</div>`;
+    s.appendChild(res);
+    const an = el('div', {class: 'carte defile', style: 'margin-bottom:12px'});
+    const R = S.refs;
+    const tr = (l, gras) => `<tr style="${gras ? 'font-weight:600' : ''}"><td>${esc(l.nom)}</td><td class="n ${cl(l.perf)}">${pc(l.perf)}</td>
+      <td class="n" title="indice des prix ${esc(l.periode_inflation || '')}">${pc(l.inflation)}</td><td class="n ${cl(l.reel)}">${pc(l.reel)}</td>
+      <td class="n ${cl(l.en_or)}">${pc(l.en_or)}</td>${R.map(r => `<td class="n">${pc(l.refs[r.cle])}</td>`).join('')}</tr>`;
+    an.innerHTML = `<div class="entete"><h3>Année par année</h3></div>
+      <table><tr><th></th><th style="text-align:right">Mon portefeuille</th><th style="text-align:right">Inflation ${esc(S.pays_inflation)}</th>
+        <th style="text-align:right">Hors inflation</th><th style="text-align:right">En or</th>${R.map(r => { const m = r.nom.match(/\(([^)]*)\)/), c = m ? m[1].split(' ').pop() : r.nom;
+          return `<th style="text-align:right" title="${esc(r.nom)}">${esc(c)}</th>`; }).join('')}</tr>
+      ${S.lignes.map(l => tr(l, l.en_cours)).join('')}${tr(T, true)}</table>
+      <div class="pied"><span class="point p-${S.statut}"></span>Une ligne par année civile, ajoutée seule le 1er janvier ; l'année en cours repart de 0 % à la clôture du 31 décembre · hors inflation = (1 + performance) ÷ (1 + inflation) − 1, avec l'indice des prix officiel du dernier mois publié (période au survol) · en or = face à l'once d'or en euros · ETF de comparaison : ${R.map(r => esc(r.nom)).join(', ')} ; dividendes réinvestis, en euros · tout se règle dans config/portefeuille.yaml</div>`;
+    s.appendChild(an);
+  }
+  const tab = el('div', {class: 'carte defile'});
   tab.innerHTML = `<div class="entete"><h3>Du ${P.debut} au ${P.fin}</h3></div>
     <table><tr><th></th><th style="text-align:right">Performance</th><th style="text-align:right">Par an</th><th style="text-align:right">Volatilité</th><th style="text-align:right">Perte max.</th><th>Période de la perte</th></tr>
     ${P.tableau.map((l, i) => `<tr style="${i < 2 ? 'font-weight:500' : ''}"><td>${esc(l.nom)}</td><td class="n">${pc(l.perf)}</td><td class="n">${pc(l.par_an)}</td><td class="n">${NF(l.vol, 1)} %</td><td class="n">${NF(l.perte_max, 1)} %</td><td>${esc(l.perte_max_periode)}</td></tr>`).join('')}</table>
     <div class="pied">Effet du rééquilibrage depuis le départ : ${P.effet_reequilibrage > 0 ? '+' : ''}${NF(P.effet_reequilibrage, 1)} point${Math.abs(P.effet_reequilibrage) >= 2 ? 's' : ''} de base 100 · hors frais et fiscalité · cours des ETF publiés chaque jour ouvré</div>`;
   s.appendChild(tab);
-  const g = el('div', {class: 'grille'}); s.appendChild(g);
+  const g = el('div', {class: 'grille deux'}); s.appendChild(g);
   g.style.marginTop = '12px';
   g.appendChild(carteGraph(P.graphiques[0]));
+  if (S && S.graphique_annee) g.appendChild(carteGraph(S.graphique_annee));
   g.appendChild(carteRegles(P));
 }
 function carteRegles(P) {

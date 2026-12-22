@@ -5,9 +5,30 @@
 # devise_exposition + couverture: non : ETF non couvert contre le change ; le tableau de bord sépare alors
 #   la performance de l'actif dans sa monnaie et l'effet de cette monnaie face à l'euro.
 
+#
+# ── Pour suivre TON portefeuille ─────────────────────────────────────────────────────────────────────────
+# 1. debut : la date où tu as commencé ce portefeuille (le suivi part de là, et chaque année civile s'ajoute
+#    seule au tableau « année par année » ; l'année en cours repart de 0 % le 1er janvier).
+# 2. poches : remplace les lignes par tes ETF (nom, isin, ticker Yahoo, part en %). Les parts font 100.
+# 3. reequilibrage_mois : les mois où tu remets les parts d'origine (ici avril et octobre).
+# 4. inflation_pays : le pays dont l'inflation sert à calculer la performance « hors inflation »
+#    (code de config/zones.yaml : fr, de, it, es, us, gb, ch, jp, ca, au…).
+# 5. comparaison : les ETF de référence (ticker Yahoo et devise de cotation). Tout est converti en euros.
+# Si tu changes de portefeuille, change aussi « debut » : le suivi repart de cette date.
+
 nom: Mon portefeuille
-debut: 2025-01-01            # date de départ de la simulation (base 100) : mets la date de ton premier achat si tu veux
+debut: 2025-01-01            # date de départ de ce portefeuille : mets la date de ton premier achat
 reequilibrage_mois: [4, 10]  # 1er avril et 1er octobre (ou le jour ouvré suivant)
+inflation_pays: fr           # performance « hors inflation » : indice des prix à la consommation de ce pays
+
+# Les ETF les plus détenus au monde, un par grand indice (les n° 2 et 3 mondiaux, IVV et SPY, suivent le même
+# S&P 500 que VOO : inutile de les comparer trois fois). Cours corrigés des dividendes, convertis en euros.
+comparaison:
+  - {nom: "S&P 500 (Vanguard VOO)", ticker: VOO, devise: USD, cnbc: VOO}                       # n° 1 mondial
+  - {nom: "Marché américain entier (Vanguard VTI)", ticker: VTI, devise: USD, cnbc: VTI}
+  - {nom: "Nasdaq 100 (Invesco QQQ)", ticker: QQQ, devise: USD, cnbc: QQQ}
+  - {nom: "MSCI World (iShares IWDA)", ticker: IWDA.AS, devise: EUR}                          # n° 1 en Europe
+  - {nom: "FTSE All-World (Vanguard VWCE)", ticker: VWCE.DE, devise: EUR}
 
 poches:
   - {nom: Obligations d'État japonaises (XJSE), isin: LU0952581584, cnbc: XJSE-DE, ticker: XJSE.DE, part: 25, zone: jp, devise_exposition: jpy, couverture: non, cadrans: [Récession déflationniste]}

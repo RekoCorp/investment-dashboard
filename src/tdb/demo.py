@@ -100,6 +100,12 @@ def generer(cfg: dict, fin: pd.Timestamp | None = None, graine: int = 7) -> tupl
                 m87 = pd.date_range("1987-01-31", fin, freq="ME")
                 s = pd.Series(np.exp(np.cumsum(rng.normal(0.003, 0.08, len(m87)))), index=m87)
                 s = s / s.iloc[-1] * FIN["brent_usd"]
+            elif groupe == "comparaison":
+                dj = pd.bdate_range(debut, fin)
+                s = pd.Series(100 * np.exp(np.cumsum(rng.normal(0.0003, 0.011, len(dj)))), index=dj)
+            elif groupe == "prix_indice":
+                m99 = pd.date_range("1999-01-01", fin, freq="MS")
+                s = pd.Series(80 * np.exp(np.arange(len(m99)) * 0.0016), index=m99)
             elif (groupe, cle) == ("cycle_us", "prix_conso"):
                 m87 = pd.date_range("1987-01-31", fin, freq="ME")
                 s = pd.Series(110 * np.exp(np.arange(len(m87)) * 0.0022), index=m87)
