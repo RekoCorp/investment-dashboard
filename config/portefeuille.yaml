@@ -27,8 +27,8 @@ comparaison:
   - {nom: "S&P 500 (Vanguard VOO)", ticker: VOO, devise: USD, cnbc: VOO}                       # n° 1 mondial
   - {nom: "Marché américain entier (Vanguard VTI)", ticker: VTI, devise: USD, cnbc: VTI}
   - {nom: "Nasdaq 100 (Invesco QQQ)", ticker: QQQ, devise: USD, cnbc: QQQ}
-  - {nom: "MSCI World (iShares IWDA)", ticker: IWDA.AS, devise: EUR}                          # n° 1 en Europe
-  - {nom: "FTSE All-World (Vanguard VWCE)", ticker: VWCE.DE, devise: EUR}
+  - {nom: "MSCI World (iShares IWDA)", ticker: IWDA.AS, devise: EUR, cnbc: IWDA-NL}            # n° 1 en Europe
+  - {nom: "FTSE All-World (Vanguard VWCE)", ticker: VWCE.DE, devise: EUR, cnbc: VWCE-DE}
 
 poches:
   - {nom: Obligations d'État japonaises (XJSE), isin: LU0952581584, cnbc: XJSE-DE, ticker: XJSE.DE, part: 25, zone: jp, devise_exposition: jpy, couverture: non, cadrans: [Récession déflationniste]}

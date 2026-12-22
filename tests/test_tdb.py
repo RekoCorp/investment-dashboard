@@ -1401,3 +1401,18 @@ def test_suivi_depart_un_jour_ferie_et_inflation_chainee():
     assert abs(chaine.loc["2025-12-01"] / chaine.loc["2024-12-01"] - ipc.loc["2025-12-01"] / ipc.loc["2024-12-01"]) < 1e-12
     cfg = donnees.charger_config()
     assert [s["type"] for s in cfg["series"]["prix_indice"]["fr"]["sources"]][:3] == ["eurostat"] * 3
+
+
+def test_complement_des_derniers_jours():
+    """Yahoo figé au 17/12, CNBC au 21/12 : les jours manquants sont ajoutés au niveau de Yahoo, si les deux évoluent ensemble."""
+    from tdb import donnees
+    j = pd.bdate_range("2026-10-01", "2026-12-21")
+    rng = np.random.default_rng(3)
+    vrai = pd.Series(100 * np.exp(np.cumsum(rng.normal(0, 0.01, len(j)))), index=j)
+    yahoo = vrai[vrai.index <= "2026-12-17"]
+    cnbc = vrai * 0.97                                             # autre place de cotation : niveau un peu différent
+    s, info = donnees.completer_recent(yahoo, cnbc, "CNBC")
+    assert s.index[-1] == pd.Timestamp("2026-12-21") and abs(s.iloc[-1] / vrai.iloc[-1] - 1) < 1e-9 and "complétés" in info
+    autre = pd.Series(100 * np.exp(np.cumsum(rng.normal(0, 0.01, len(j)))), index=j)   # autre produit : refusé
+    s2, info2 = donnees.completer_recent(yahoo, autre, "CNBC")
+    assert s2.index[-1] == pd.Timestamp("2026-12-17") and "non repris" in info2

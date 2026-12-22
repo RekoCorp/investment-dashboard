@@ -75,6 +75,7 @@ def charger_config() -> dict:
     cfg["series"]["comparaison"] = {
         _cle_ticker(c["ticker"]): {"nom": c["nom"], "frequence": "D", "devise": c.get("devise", "EUR"),
                                    "publication": "chaque jour ouvré (cours de clôture, dividendes réinvestis)",
+                                   "completer_recent": True,     # Yahoo en retard : derniers jours repris de CNBC
                                    "sources": [{"type": "yahoo", "ticker": c["ticker"], "ajuste": True}]
                                    + ([{"type": "cnbc", "symbole": c["cnbc"]}] if c.get("cnbc") else [])}
         for c in pf.get("comparaison") or []}
@@ -141,6 +142,23 @@ def _ecart_median(a: pd.Series, b: pd.Series) -> float | None:
     return float(np.median(np.abs(j.iloc[:, 0] / j.iloc[:, 1] - 1)))
 
 
+def completer_recent(s: pd.Series, r: pd.Series, nom: str) -> tuple[pd.Series, str | None]:
+    """La source principale a répondu mais s'arrête quelques jours trop tôt (ex. Yahoo et les ETF européens, figés
+    du 18 au 22/12/2026) : on ajoute les jours manquants d'une seconde source, ramenés au niveau de la première.
+    Seulement si les deux évoluent ensemble sur les 20 derniers jours communs (rapport stable à 0,5 % près) :
+    sinon ce n'est pas le même produit, et on n'ajoute rien."""
+    if r is None or not len(r) or not len(s) or r.index[-1] <= s.index[-1]:
+        return s, None
+    commun = pd.concat([s, r], axis=1, join="inner").dropna().tail(20)
+    if len(commun) < 10:
+        return s, None
+    q = commun.iloc[:, 0] / commun.iloc[:, 1]
+    if float(q.std() / q.mean()) > 0.005:
+        return s, f"{nom} : jours récents non repris (évolution différente de la source principale)"
+    neuf = r[r.index > s.index[-1]] * float(q.iloc[-5:].median())
+    return pd.concat([s, neuf]), f"jours du {neuf.index[0]:%d/%m} au {neuf.index[-1]:%d/%m/%Y} complétés par {nom} (source principale en retard)"
+
+
 def recuperer_serie(groupe: str, cle: str, defn: dict, debut: str, tolerance: float,
                     fraicheur: dict | None = None) -> tuple[pd.Series | None, dict]:
     """fraicheur : jours au-delà desquels une source « en retard » cède la place à la suivante (par fréquence)."""
@@ -181,6 +199,17 @@ def recuperer_serie(groupe: str, cle: str, defn: dict, debut: str, tolerance: fl
         i, src, s = resultats[0]
         etat["source"] = S.libelle(src)
         etat["secours"] = i > 0
+        if _oui(defn.get("completer_recent")) and i == 0 and len(s) and \
+                s.index[-1] < pd.Timestamp.today().normalize() - pd.offsets.BDay(1):
+            for src2 in defn.get("sources", [])[1:]:
+                try:
+                    p2 = {k: v for k, v in src2.items() if k not in ("type", "echelle", "glissement_annuel", "chainer_mensuel")}
+                    s, info = completer_recent(s, _appliquer(src2, S.SOURCES[src2["type"]](debut=debut, **p2)), S.libelle(src2))
+                    if info:
+                        etat["infos"].append(info)
+                        break
+                except Exception as e:
+                    etat["infos"].append(f"{S.libelle(src2)} (complément) : échec ({str(e)[:100]})")
         if etat["secours"]:
             etat["messages"].append("source principale indisponible, source de secours utilisée")
         h = defn.get("historique")
@@ -260,6 +289,14 @@ def recuperer_etf(poche: dict, debut: str) -> tuple[pd.Series | None, dict]:
             s = s[s.index >= pd.Timestamp(str(poche["debut_cotation"]))]
         etat["source"] = f"Yahoo {ticker} ({devise})"
         etat["devise"] = devise
+        if poche.get("cnbc") and devise.upper() == "EUR" and len(s) and \
+                s.index[-1] < pd.Timestamp.today().normalize() - pd.offsets.BDay(1):
+            try:
+                s, info = completer_recent(s, S.cnbc(poche["cnbc"], debut=debut), f"CNBC {poche['cnbc']}")
+                if info:
+                    etat.setdefault("infos", []).append(info)
+            except Exception as e:
+                etat.setdefault("infos", []).append(f"CNBC (complément) : échec ({str(e)[:100]})")
         sauver("etf", cle, s)
         (CACHE / f"etf__{cle}.devise").write_text(devise)
         return s, etat
