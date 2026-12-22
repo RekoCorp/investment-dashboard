@@ -919,7 +919,18 @@ def banque_mondiale(indicateur: str, pays: str, groupe: str = "", debut: str = "
 def cnbc(symbole: str, debut: str = "2000-01-01", taux: bool = False, **_) -> pd.Series:
     """CNBC (gratuit, sans clé) : environ 2 ans de clôtures quotidiennes. Secours de Yahoo : raccordé à l'historique en
     mémoire. La séance du jour (date UTC) est toujours écartée : en secours, mieux vaut un jour de retard qu'un cours provisoire."""
-    js = _get("https://ts-api.cnbc.com/harmony/app/charts/1Y.json", params={"symbol": symbole}).json()
+    import time as _time
+    js = {}
+    for essai in range(2):      # CNBC renvoie parfois une réponse vide (sans « barData ») ou une erreur 503 : un second essai suffit
+        try:
+            js = _get("https://ts-api.cnbc.com/harmony/app/charts/1Y.json", params={"symbol": symbole}).json()
+        except (SourceError, ValueError):
+            if essai:
+                raise
+            js = {}
+        if isinstance(js, dict) and js.get("barData"):
+            break
+        _time.sleep(3)
     try:
         barres = js["barData"]["priceBars"]
         s = pd.Series({pd.Timestamp(b["tradeTime"][:8]): float(b["close"]) for b in barres if float(b["close"]) > 0})

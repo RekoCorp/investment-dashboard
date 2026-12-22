@@ -288,3 +288,4 @@ Corrigé :
 - Crypto : titres des cases de capitalisation raccourcis ; libellés du graphique des cycles qui se chevauchaient (« creux ? » en bas, « sommet ? » en haut, « halving estimé »).
 
 Vérifié sans correction nécessaire : pannes passagères de CNBC (Italie) et de Statistique Canada sur un seul relevé, reprises au suivant par les secours et la mémoire ; aucun texte défectueux ni erreur JavaScript ; tableaux larges défilant normalement sur téléphone.
+- CNBC : réponses vides ou HTTP 503 passagères (5 secours en échec sur un relevé) : un second essai après 3 secondes.
