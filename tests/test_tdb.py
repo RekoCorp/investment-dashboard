@@ -1421,3 +1421,14 @@ def test_complement_des_derniers_jours():
     autre = pd.Series(100 * np.exp(np.cumsum(rng.normal(0, 0.01, len(j)))), index=j)   # autre produit : refusé
     s2, info2 = donnees.completer_recent(yahoo, autre, "CNBC")
     assert s2.index[-1] == pd.Timestamp("2026-12-17") and "non repris" in info2
+
+
+def test_aucune_pastille_figee():
+    """Chaque pastille reflète l'état réel des données : aucun « vert » écrit en dur dans la page (hors légende du bandeau)."""
+    page = (Path(__file__).parent.parent / "templates" / "index.html").read_text(encoding="utf-8")
+    fixes = [l for l in page.splitlines() if 'class="point p-vert"' in l and "pilule" not in l]
+    assert not fixes, fixes
+    cfg, ev, p = _payload_demo()
+    for k in ("cadrans", "perf", "variations", "themes", "crypto", "portefeuille", "classement"):
+        assert p["etats"][k]["statut"] in ("vert", "orange", "rouge") and p["etats"][k]["sources"], k
+    assert all("statut" in v and v["date"] for k in ("variations", "variations_mois", "variations_an") for v in p["changements"][k])

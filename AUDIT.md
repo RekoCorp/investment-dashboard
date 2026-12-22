@@ -316,3 +316,9 @@ Vérifié sans correction nécessaire : pannes passagères de CNBC (Italie) et d
 - Année par année : colonnes « en or » et ETF de comparaison retirées du tableau (la comparaison reste dans le graphique de l'année).
 - Monnaies les plus robustes : colonne « en or, 10 ans » retirée, et retirée du classement pour qu'il reste transparent (3 critères : inflation, taux réel, balance courante ; rang si au moins 2 critères connus). Le calcul en or reste contrôlé par le vérificateur.
 - Baromètre de l'énergie : le graphique compare le Brent et le WTI, tous deux en dollars d'aujourd'hui (WTI : Yahoo, CNBC, FRED pour le cours du jour ; EIA et FMI pour les moyennes mensuelles depuis 1987). Les zones du baromètre restent calculées sur le Brent, référence mondiale.
+
+## 30. Pastilles partout, jamais figées (22/12/2026)
+
+- Quatre pastilles étaient écrites en vert dans la page (cadrans, carte du monde, historique des régimes, bourses du monde) : elles restaient vertes même si les données tombaient. Elles reflètent maintenant l'état réel des séries utilisées (le pire des graphiques des règles pour les cadrans).
+- Pastilles ajoutées là où il n'y en avait pas : chaque ligne des plus fortes variations (état et date de sa série), cases et tableau crypto, tableau Hypercroissance, résumé et tableau de l'année du portefeuille, classement des pays.
+- Un test interdit désormais toute pastille verte écrite en dur.

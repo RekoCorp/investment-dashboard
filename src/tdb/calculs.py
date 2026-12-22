@@ -999,17 +999,20 @@ def changements(ctx: Contexte, sig: dict, zones: list, pf: dict, sante: dict) ->
         if r is not None and len(r) > 1 and r.iloc[-1] != r.iloc[-2]:
             out["regimes"].append({"nom": z["nom"], "avant": REGIMES[int(r.iloc[-2])], "apres": REGIMES[int(r.iloc[-1])],
                                    "mois": r.index[-1].strftime("%m/%Y")})
-    cand = [("Or (€)", ctx.en_eur(ctx.s("matieres", "or_usd"), "USD") if ctx.s("matieres", "or_usd") is not None else None),
-            ("Pétrole Brent", ctx.s("matieres", "brent_usd")), ("Cuivre", ctx.s("matieres", "cuivre_usd"))]
-    cand += [(f"Bourse {z['nom']}", ctx.s("bourses", z["cle"])) for z in zones]
-    cand += [("Bitcoin", ctx.s("crypto", "btc"))]          # ethereum et solana : seulement dans la section Cryptomonnaies
+    cand = [("Or (€)", ctx.en_eur(ctx.s("matieres", "or_usd"), "USD") if ctx.s("matieres", "or_usd") is not None else None, ("matieres", "or_usd")),
+            ("Pétrole Brent", ctx.s("matieres", "brent_usd"), ("matieres", "brent_usd")), ("Cuivre", ctx.s("matieres", "cuivre_usd"), ("matieres", "cuivre_usd"))]
+    cand += [(f"Bourse {z['nom']}", ctx.s("bourses", z["cle"]), ("bourses", z["cle"])) for z in zones]
+    cand += [("Bitcoin", ctx.s("crypto", "btc"), ("crypto", "btc"))]          # ethereum et solana : seulement dans la section Cryptomonnaies
     for cle, jours in (("variations", 7), ("variations_mois", 30), ("variations_an", 365)):
-        for nom, s in cand:
+        for nom, s, k in cand:
             if s is None or len(s) < 10:
                 continue
             p = s[s.index <= s.index[-1] - pd.Timedelta(days=jours)]
             if len(p):
-                out[cle].append({"nom": nom, "v": round(float((s.iloc[-1] / p.iloc[-1] - 1) * 100), 1)})
+                m = ctx.meta([k])          # chaque ligne garde la pastille et la date de sa propre série
+                out[cle].append({"nom": nom, "v": round(float((s.iloc[-1] / p.iloc[-1] - 1) * 100), 1),
+                                 "statut": m.get("statut", "vert"), "date": s.index[-1].strftime("%Y-%m-%d"), "sources": m.get("sources", []),
+                                 "rythme": m.get("rythme", "")})
         out[cle] = sorted(out[cle], key=lambda x: -abs(x["v"]))[:6]
     return out
 
@@ -1108,6 +1111,23 @@ def construire(cfg: dict, donnees: dict, evals: list, demo: bool, genere: str) -
     }
     out["sante"] = sante_tableau(zones, sante)
     out["changements"] = changements(ctx, sig, zones, pf, sante)
+    # pastilles des blocs qui n'ont pas de graphique à eux : l'état réel des séries qu'ils utilisent, jamais un vert fixe
+    def etat(cles):
+        m = ctx.meta([k for k in cles if k in ctx.etat])
+        return {k: m.get(k) for k in ("statut", "sources", "date", "date_min", "rythme")} if m else {"statut": "rouge", "sources": [], "date": None, "rythme": ""}
+    grp = lambda g: [(g, k) for k in (cfg["series"].get(g) or {})]
+    regles = [(g["id"], g) for r in regions for z in r["zones"] for g in z["graphiques"] if g["id"].endswith(("_rcroiss", "_rinfl"))]
+    pire = max((g.get("statut", "vert") for _, g in regles), key=lambda s: ORDRE_STATUT[s], default="rouge")
+    out["etats"] = {
+        "cadrans": {"statut": pire, "sources": sorted({s for _, g in regles for s in g.get("sources", [])}),
+                    "date": max((g.get("date") for _, g in regles if g.get("date")), default=None), "rythme": RYTHME_CADRANS},
+        "perf": etat(grp("bourses") + [("changes", "usd")]),
+        "variations": etat([("matieres", "or_usd"), ("matieres", "brent_usd"), ("matieres", "cuivre_usd"), ("crypto", "btc")] + grp("bourses")),
+        "themes": etat(grp("themes") + [("matieres", "cuivre_usd")]),
+        "crypto": etat(grp("crypto") + grp("bitcoin")),
+        "portefeuille": etat([("etf", p_["isin"]) for p_ in cfg["portefeuille"]["poches"]] + [("changes", "usd")]),
+        "classement": etat(grp("taux10")),
+    }
     return out
 
 

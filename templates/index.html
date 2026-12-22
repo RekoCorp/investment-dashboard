@@ -122,6 +122,7 @@ table.sante td.note{font-weight:600;text-align:right}table.sante tr.lien{cursor:
 .choix-pays{margin-bottom:10px}.choix-pays .puces{margin:0 0 6px;align-items:center}.groupe-pays{font-size:12px;color:var(--texte3);min-width:110px}
 .pf-chiffres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pf-chiffres b{font-size:22px;display:block;margin:2px 0}
 @media (max-width:640px){.pf-chiffres{grid-template-columns:1fr 1fr}.pf-chiffres b{font-size:18px}}
+.semaine .ligne .point{margin-right:6px;vertical-align:1px}
 .classements h4{margin:0 0 6px;font-size:13px}.classements a{color:inherit;text-decoration:none;border-bottom:1px dotted var(--texte3)}.rang{color:var(--texte3);width:22px}
 /* téléphone : on garde la grille 2 × 2 (gauche = décroissance, droite = croissance ; haut = prix qui montent), en plus compact */
 @media (max-width:640px){.dq-grille{gap:6px}.dq{padding:7px 8px;font-size:11.5px;line-height:1.35;overflow-wrap:anywhere}
@@ -322,12 +323,15 @@ function semaine() {
   const W = D.changements || {};
   const bloc = (titre, lignes) => `<div class="bloc"><h4>${titre}</h4>${lignes.length ? lignes.join('') : '<div class="rien">Rien à signaler</div>'}</div>`;
   const reg = (W.regimes || []).map(r => `<div class="ligne"><span>${esc(r.nom)}</span><span><span class="regime r${REGIME_IDX(r.avant)}" style="opacity:.55">${esc(r.avant)}</span> → <span class="regime r${REGIME_IDX(r.apres)}">${esc(r.apres)}</span></span></div>`);
-  const vars = (W.variations || []).map(v => `<div class="ligne"><span>${esc(v.nom)}</span><b class="${v.v >= 0 ? 'hausse' : 'baisse'}">${v.v > 0 ? '▲ +' : '▼ '}${NF(v.v, 1)} %</b></div>`);
-  const mois = (W.variations_mois || []).map(v => `<div class="ligne"><span>${esc(v.nom)}</span><b class="${v.v >= 0 ? 'hausse' : 'baisse'}">${v.v > 0 ? '▲ +' : '▼ '}${NF(v.v, 1)} %</b></div>`);
-  const an = (W.variations_an || []).map(v => `<div class="ligne"><span>${esc(v.nom)}</span><b class="${v.v >= 0 ? 'hausse' : 'baisse'}">${v.v > 0 ? '▲ +' : '▼ '}${NF(v.v, 1)} %</b></div>`);
+  const vars = (W.variations || []).map(v => `<div class="ligne"><span><span class="point p-${v.statut || 'vert'}" title="${esc(STATUT_TXT[v.statut || 'vert'] + ' · au ' + DF(v.date) + ' · ' + (v.sources || []).join(', '))}"></span>${esc(v.nom)}</span><b class="${v.v >= 0 ? 'hausse' : 'baisse'}">${v.v > 0 ? '▲ +' : '▼ '}${NF(v.v, 1)} %</b></div>`);
+  const mois = (W.variations_mois || []).map(v => `<div class="ligne"><span><span class="point p-${v.statut || 'vert'}" title="${esc(STATUT_TXT[v.statut || 'vert'] + ' · au ' + DF(v.date) + ' · ' + (v.sources || []).join(', '))}"></span>${esc(v.nom)}</span><b class="${v.v >= 0 ? 'hausse' : 'baisse'}">${v.v > 0 ? '▲ +' : '▼ '}${NF(v.v, 1)} %</b></div>`);
+  const an = (W.variations_an || []).map(v => `<div class="ligne"><span><span class="point p-${v.statut || 'vert'}" title="${esc(STATUT_TXT[v.statut || 'vert'] + ' · au ' + DF(v.date) + ' · ' + (v.sources || []).join(', '))}"></span>${esc(v.nom)}</span><b class="${v.v >= 0 ? 'hausse' : 'baisse'}">${v.v > 0 ? '▲ +' : '▼ '}${NF(v.v, 1)} %</b></div>`);
   return el('div', {class: 'semaine'}, bloc('Changements de cadran sur le dernier mois', reg) + bloc('Plus fortes variations sur 7 jours', vars) +
     bloc('Plus fortes variations sur 1 mois', mois) + bloc('Plus fortes variations sur 1 an', an));
 }
+// pastille d'un bloc : l'état réel des séries qu'il utilise (sources et date au survol) ; rien si l'état est inconnu
+const pastille = k => { const e = (D.etats || {})[k]; if (!e || !e.statut) return '';
+  return `<span class="point p-${e.statut}" title="${esc(STATUT_TXT[e.statut] + (e.date ? ' · données au ' + DF(e.date) : '') + ' · ' + (e.sources || []).join(', '))}"></span>`; };
 function carteDecision() {
   const X = D.decision, M = X.monde;
   const ordre = ['Récession inflationniste', 'Boom inflationniste', 'Récession déflationniste', 'Boom déflationniste'];   // même disposition que la boussole
@@ -350,7 +354,7 @@ function carteDecision() {
     <div class="dq-cote" style="text-align:right" title="Les placements qui ont besoin de la croissance pour monter">Croissance : la partie <b>fragile</b> →</div>
     ${cases}<div class="dq-axe-x">Activité économique →</div></div>`));
   c.appendChild(corps);
-  c.appendChild(el('div', {class: 'pied'}, '<span class="point p-vert"></span>Cadrans mesurés sur les prix de marché (moyenne sur 1 an face à la moyenne sur 7 ans) · ce que chaque cadran favorise : régularités de long terme, pas une prévision · lignes « → » recalculées à chaque relevé · modifiable dans config/reglages.yaml et config/portefeuille.yaml'));
+  c.appendChild(el('div', {class: 'pied'}, pastille('cadrans') + 'Cadrans mesurés sur les prix de marché (moyenne sur 1 an face à la moyenne sur 7 ans) · ce que chaque cadran favorise : régularités de long terme, pas une prévision · lignes « → » recalculées à chaque relevé · modifiable dans config/reglages.yaml et config/portefeuille.yaml'));
   return c;
 }
 function carteEnergie() {
@@ -384,7 +388,7 @@ function carteClassements() {
   const tg = `<div class="defile"><h4>Les pays les mieux gérés</h4><table><tr><th></th><th></th><th style="text-align:right">Note</th><th>État</th><th style="text-align:right">Taux d'État à 10 ans</th></tr>
     ${G.map((g, k) => `<tr><td class="rang">${k + 1}</td><td><a href="#" data-pays="${esc(g.cle)}">${esc(g.nom)}</a></td><td class="n"><b class="n-${g.niveau}">${g.note}</b>/100</td><td class="n-${g.niveau}">${esc(g.etat)}</td>
       <td class="n" title="${esc((g.taux10_sources || []).join(', '))}${g.taux10_date ? ' · au ' + DF(g.taux10_date) : ''}">${g.taux10 == null ? '–' : NF(g.taux10, 2) + ' %'} <span class="point p-${g.taux10_statut || 'rouge'}"></span></td></tr>`).join('')}</table>
-    <div class="pied">Note du bilan de santé de chaque pays (mêmes indicateurs, mêmes seuils) · taux : dernier cours relevé (date et source au survol), point vert = fiable</div></div>`;
+    <div class="pied">${pastille('classement')}Note du bilan de santé de chaque pays (mêmes indicateurs, mêmes seuils) · taux : dernier cours relevé (date et source au survol), point vert = fiable</div></div>`;
   const tm = `<div class="defile"><h4>Les monnaies les plus robustes</h4><table><tr><th></th><th></th>
     <th style="text-align:right">Inflation</th>
     <th style="text-align:right" title="Taux à 10 ans moins inflation">Taux réel</th><th style="text-align:right">Balance courante</th>
@@ -470,7 +474,7 @@ function carteMonde() {
   const c = el('div', {class: 'carte'});
   c.innerHTML = `<div class="entete"><h3>Le régime actuel, sur la carte</h3></div>${legendeRegimes()}`;
   const div = el('div', {class: 'zone-graph monde'}); c.appendChild(div);
-  c.appendChild(el('div', {class: 'pied'}, '<span class="point p-vert"></span>Couleur = cadran de la boussole · gris foncé = pays suivi, cadran indisponible (raison au survol) · un point par mois, recalculé à chaque relevé'));
+  c.appendChild(el('div', {class: 'pied'}, pastille('cadrans') + 'Couleur = cadran de la boussole · gris foncé = pays suivi, cadran indisponible (raison au survol) · un point par mois, recalculé à chaque relevé'));
   planifier(div, () => {
     const data = [];
     D.carte.forEach(z => z.pays.forEach(p => data.push({name: p, value: z.regime ? REGIME_IDX(z.regime) : 4, zone: z.nom, regime: z.regime, pourquoi: z.pourquoi})));
@@ -489,7 +493,7 @@ function carteFrise() {
   const F = D.frise;
   const h = Math.max(220, F.length * 34 + 90);
   const div = el('div', {class: 'zone-graph', style: `height:${h}px`}); c.appendChild(div);
-  c.appendChild(el('div', {class: 'pied'}, '<span class="point p-vert"></span>Un carré par mois · même calcul que la boussole · le mois en cours bouge à chaque relevé'));
+  c.appendChild(el('div', {class: 'pied'}, pastille('cadrans') + 'Un carré par mois · même calcul que la boussole · le mois en cours bouge à chaque relevé'));
   planifier(div, () => {
     const mois = [...new Set(F.flatMap(z => z.data.map(d => d[0])))].sort();
     const data = []; F.forEach((z, j) => z.data.forEach(([m, v]) => data.push([mois.indexOf(m), j, v])));
@@ -510,7 +514,7 @@ function cartePerf() {
   const c = el('div', {class: 'carte'});
   c.innerHTML = `<div class="entete"><h3>Bourses du monde, en euros, par an</h3></div>`;
   const div = el('div', {class: 'zone-graph', style: `height:${P.length * 46 + 70}px`}); c.appendChild(div);
-  c.appendChild(el('div', {class: 'pied'}, '<span class="point p-vert"></span>Indices hors dividendes, convertis au taux BCE · 5 et 10 ans : rendement annuel moyen · cours publiés chaque jour ouvré'));
+  c.appendChild(el('div', {class: 'pied'}, pastille('perf') + 'Indices hors dividendes, convertis au taux BCE · 5 et 10 ans : rendement annuel moyen · cours publiés chaque jour ouvré'));
   planifier(div, () => {
     const per = [['a1', 'Sur 1 an', '#9cc3ee'], ['a5', '5 ans, par an', '#257de0'], ['a10', '10 ans, par an', '#0c447c']];
     return {animation: false, grid: {left: 8, right: 40, top: 30, bottom: 8, containLabel: true},
@@ -641,7 +645,7 @@ function crypto() {
   const pc = v => v == null ? '–' : (v > 0 ? '+' : '') + NF(v, 1) + ' %';
   s.appendChild(el('div', {class: 'carte defile'}, `<table><tr><th></th><th style="text-align:right">1 an</th><th style="text-align:right">3 ans, par an</th><th style="text-align:right">5 ans, par an</th><th style="text-align:right">Perte max.</th><th style="text-align:right">Sous le plus haut</th></tr>
     ${K.tableau.map(l => `<tr><td>${esc(l.nom)}</td><td class="n">${pc(l.a1)}</td><td class="n">${pc(l.a3)}</td><td class="n">${pc(l.a5)}</td><td class="n">${NF(l.perte_max, 0)} %</td><td class="n">${NF(l.recul, 0)} %</td></tr>`).join('')}</table>
-    <div class="pied">En dollars · cotation 7 jours sur 7, relevée à chaque mise à jour · actifs très volatils</div>`));
+    <div class="pied">${pastille('crypto')}En dollars · cotation 7 jours sur 7, relevée à chaque mise à jour · actifs très volatils</div>`));
   const g = el('div', {class: 'grille'}); g.style.marginTop = '12px';
   K.graphiques.forEach(x => g.appendChild(carteGraph(x))); s.appendChild(g);
 }
@@ -655,7 +659,7 @@ function themesSection() {
   const cl = v => v == null ? '' : v >= 0 ? 'hausse' : 'baisse';
   s.appendChild(el('div', {class: 'carte defile'}, `<table><tr><th></th><th style="text-align:right">1 semaine</th><th style="text-align:right">1 mois</th><th style="text-align:right">1 an</th><th style="text-align:right">3 ans, par an</th><th style="text-align:right">Volatilité</th><th style="text-align:right">Corrélation avec ton portefeuille</th></tr>
     ${T.tableau.map(l => `<tr><td>${esc(l.nom)}</td><td class="n ${cl(l.s1)}">${pc(l.s1)}</td><td class="n ${cl(l.m1)}">${pc(l.m1)}</td><td class="n ${cl(l.a1)}">${pc(l.a1)}</td><td class="n">${pc(l.a3)}</td><td class="n">${NF(l.vol, 0)} %</td><td class="n">${l.correlation == null ? '–' : NF(l.correlation, 2)}</td></tr>`).join('')}</table>
-    <div class="pied">ETF américains utilisés comme thermomètres des secteurs, et le cuivre · en euros · corrélation sur 52 semaines : proche de 0 = diversifie ton portefeuille · cours publiés chaque jour ouvré</div>`));
+    <div class="pied">${pastille('themes')}ETF américains utilisés comme thermomètres des secteurs, et le cuivre · en euros · corrélation sur 52 semaines : proche de 0 = diversifie ton portefeuille · cours publiés chaque jour ouvré</div>`));
   const g = el('div', {class: 'grille'}); g.style.marginTop = '12px';
   T.graphiques.forEach(x => g.appendChild(x.type === 'barres' ? carteBarres(x) : carteGraph(x))); s.appendChild(g);
 }
@@ -678,7 +682,7 @@ function portefeuille() {
         <div><div class="msg">Depuis le 1er janvier</div><b class="${cl(cur.perf)}">${pc(cur.perf)}</b><div class="msg">hors inflation ${pc(cur.reel)}</div></div>
         <div><div class="msg">Depuis le début</div><b class="${cl(T.perf)}">${pc(T.perf)}</b><div class="msg">${T.par_an != null ? pc(T.par_an) + ' par an · ' : ''}hors inflation ${pc(T.reel)}</div></div>
       </div>
-      <div class="pied">Rééquilibré en ${P.reequilibrage_mois.map(m => MOIS[m - 1]).join(' et ')} · en euros, hors frais et fiscalité · inflation : ${esc(S.pays_inflation)} · données au ${DF(cur.au)}</div>`;
+      <div class="pied">${pastille('portefeuille')}Rééquilibré en ${P.reequilibrage_mois.map(m => MOIS[m - 1]).join(' et ')} · en euros, hors frais et fiscalité · inflation : ${esc(S.pays_inflation)} · données au ${DF(cur.au)}</div>`;
     s.appendChild(res);
     const an = el('div', {class: 'carte defile', style: 'margin-bottom:12px'});
     const R = S.refs;
@@ -698,7 +702,7 @@ function portefeuille() {
     ${P.tableau.length ? `<table><tr><th></th><th style="text-align:right">Depuis le 31/12</th><th style="text-align:right">Volatilité</th><th style="text-align:right">Perte max.</th><th>Période de la perte</th></tr>
     ${P.tableau.map((l, i) => `<tr style="${i < 2 ? 'font-weight:500' : ''}"><td>${esc(l.nom)}</td><td class="n ${l.perf >= 0 ? 'hausse' : 'baisse'}">${pc(l.perf)}</td><td class="n">${pv(l.vol)}</td><td class="n">${pv(l.perte_max)}</td><td>${esc(l.perte_max_periode)}</td></tr>`).join('')}</table>`
       : '<p class="msg">L\'année vient de commencer : les premiers cours arrivent.</p>'}
-    <div class="pied">Année en cours seulement, remise à zéro chaque 1er janvier · « jamais rééquilibré cette année » : les mêmes positions qu'au 31/12, sans les rééquilibrages de l'année · effet des rééquilibrages de l'année : ${P.effet_reequilibrage > 0 ? '+' : ''}${NF(P.effet_reequilibrage, 1)} point${Math.abs(P.effet_reequilibrage) >= 2 ? 's' : ''} de base 100 · volatilité annualisée · hors frais et fiscalité · cours des ETF publiés chaque jour ouvré</div>`;
+    <div class="pied">${pastille('portefeuille')}Année en cours seulement, remise à zéro chaque 1er janvier · « jamais rééquilibré cette année » : les mêmes positions qu'au 31/12, sans les rééquilibrages de l'année · effet des rééquilibrages de l'année : ${P.effet_reequilibrage > 0 ? '+' : ''}${NF(P.effet_reequilibrage, 1)} point${Math.abs(P.effet_reequilibrage) >= 2 ? 's' : ''} de base 100 · volatilité annualisée · hors frais et fiscalité · cours des ETF publiés chaque jour ouvré</div>`;
   s.appendChild(tab);
   const g = el('div', {class: 'grille deux'}); s.appendChild(g);
   g.style.marginTop = '12px';
