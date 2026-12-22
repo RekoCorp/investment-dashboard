@@ -886,7 +886,7 @@ def barometre_energie(ctx: Contexte) -> dict | None:
             ojour = jour / float(oor.dropna().iloc[-1])
             out["or"] = {"barils_par_once": round(1 / ojour, 1), "rang": round(float((bo < ojour).mean() * 100)),
                          "depuis": bo.index[0].strftime("%Y"), "moyenne_barils": round(float((1 / bo).mean()), 1)}
-    lignes = [{"nom": "Brent (mer du Nord)", "data": pts(pd.concat([reel[reel.index < date], pd.Series([jour], index=[date])]).sort_index())}]
+    lignes = [{"nom": "Brent (mer du Nord)", "couleur": "texte", "epais": True, "data": pts(pd.concat([reel[reel.index < date], pd.Series([jour], index=[date])]).sort_index())}]
     cles_g = [("matieres", "brent_mensuel"), ("cycle_us", "prix_conso"), ("matieres", "brent_usd")]
     # WTI (pétrole américain), même traitement : moyennes mensuelles en dollars d'aujourd'hui, dernier point = cours du jour
     wm, wj = ctx.s("matieres", "wti_mensuel"), ctx.s("matieres", "wti_usd")
@@ -903,8 +903,8 @@ def barometre_energie(ctx: Contexte) -> dict | None:
     out["graphique"] = graphique(
         "energie_histoire", "Pétrole depuis 1987 : Brent et WTI, en dollars d'aujourd'hui", lignes,
         ctx, cles_g, unite="$",
-        refs=[{"valeur": round(seuils[25], 1), "nom": "bon marché en dessous"}, {"valeur": round(seuils[75], 1), "nom": "cher au-dessus"},
-              {"valeur": round(seuils[90], 1), "nom": "très cher au-dessus"}],
+        refs=[{"valeur": round(seuils[25], 1), "nom": "bon marché"}, {"valeur": round(seuils[75], 1), "nom": "cher"},
+              {"valeur": round(seuils[90], 1), "nom": "très cher"}],
         lecture="moyennes mensuelles corrigées de l'inflation américaine, dernier point : cours du jour ; lignes : 25e, 75e et "
                 "90e centiles du Brent depuis 1987 ; le Brent sert de référence mondiale, le WTI est le pétrole américain")
     return out
