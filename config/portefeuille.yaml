@@ -27,7 +27,7 @@ comparaison:
   - {nom: "S&P 500 (Vanguard VOO)", ticker: VOO, devise: USD, cnbc: VOO}                       # n° 1 mondial
   - {nom: "Marché américain entier (Vanguard VTI)", ticker: VTI, devise: USD, cnbc: VTI}
   - {nom: "Nasdaq 100 (Invesco QQQ)", ticker: QQQ, devise: USD, cnbc: QQQ}
-  - {nom: "MSCI World (iShares IWDA)", ticker: IWDA.AS, devise: EUR, cnbc: IWDA-NL}            # n° 1 en Europe
+  - {nom: "MSCI World (iShares IWDA)", ticker: IWDA.AS, devise: EUR, cnbc: EUNL-DE}            # n° 1 en Europe (EUNL : le même fonds coté sur Xetra)
   - {nom: "FTSE All-World (Vanguard VWCE)", ticker: VWCE.DE, devise: EUR, cnbc: VWCE-DE}
 
 poches:
