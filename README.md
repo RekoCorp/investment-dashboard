@@ -14,13 +14,15 @@ Trois principes :
 
 Page publique : https://rekocorp.github.io/investment-dashboard/
 
+**Sur Android** : ouvrez la page dans Chrome. À la première visite, un bandeau propose « Ajouter » : le tableau de bord rejoint l'écran d'accueil et s'ouvre directement, en plein écran, comme une application. Un appui long sur l'icône mène droit au Portefeuille, à la Vue d'ensemble ou aux Cryptomonnaies. « Plus tard » repropose l'installation 14 jours après. Hors connexion, la dernière page vue reste lisible. Sur iPhone : Partager, puis « Sur l'écran d'accueil ».
+
 ---
 
 ## Ce qu'il affiche
 
 | Partie | Contenu |
 |---|---|
-| **Vue d'ensemble** | Ce qui a changé : changements de cadran sur le dernier mois ; plus fortes variations sur 7 jours, sur 1 mois et sur 1 an (or, pétrole, cuivre, bourses, bitcoin). **Les cadrans** : la boussole de tous les pays, avec à côté ce que chaque cadran favorise, les pays qui y sont et la poche du portefeuille qui y correspond. **Classements** : pays par note de santé, avec leur taux d'État à 10 ans ; monnaies les plus robustes. **Baromètre de l'énergie** : le pétrole est-il cher ? Le cours du Brent du jour situé dans son histoire depuis 1987, en dollars d'aujourd'hui et en or, avec l'historique du Brent et du WTI en graphique. Carte du monde et historique des régimes. |
+| **Vue d'ensemble** | Ce qui a changé : changements de cadran sur le dernier mois ; fortes variations (plus de 5 %) sur 1 mois et sur 1 an des actifs que vous suivez : les 4 poches du portefeuille et le bitcoin, en euros. En dessous de 5 %, rien ne s'affiche. **Les cadrans** : la boussole de tous les pays, avec à côté ce que chaque cadran favorise, les pays qui y sont et la poche du portefeuille qui y correspond. **Classements** : pays par note de santé, avec leur taux d'État à 10 ans ; monnaies les plus robustes. **Baromètre de l'énergie** : le pétrole est-il cher ? Le cours du Brent du jour situé dans son histoire depuis 1987, en dollars d'aujourd'hui et en or, avec l'historique du Brent et du WTI en graphique. Carte du monde et historique des régimes. |
 | **Monde** | Règle croissance et règle inflation mondiales, côte à côte. Actions mondiales en onces d'or et valeurs d'efficacité ÷ valeurs de rareté, côte à côte. |
 | **Pays** | Un pays à la fois, au choix parmi 14 (la France par défaut). Asie-Pacifique : Japon, Chine, Inde, Corée du Sud, Australie. Amériques : États-Unis, Canada, Mexique. Europe : Allemagne, France, Italie, Espagne, Suisse, Royaume-Uni. Pour chacun : bilan de santé, règle croissance, règle inflation, la bourse en onces d'or, actions ÷ obligations d'État. |
 | **Cryptomonnaies** | Capitalisation de tous les bitcoins minés · capitalisation totale des cryptomonnaies · bitcoin, ethereum et solana en dollars · cycles de 4 ans (halvings, sommets et creux passés, fenêtres si le cycle se répète) · deux planchers de long terme (moyenne sur 200 semaines, prix réalisé) · MVRV · puissance de calcul · bitcoin face à la M2 américaine |
@@ -104,8 +106,8 @@ Quand une source tombe, la suivante prend le relais. Quand elle répond mais a p
 
 1. **Règle de sécurité** : chaque rythme de publication a une fraîcheur exigée (`config/reglages.yaml`, `controles`). Au-delà, la pastille passe à l'orange. Plus tard encore, la série est retirée des graphiques et des calculs, et listée en bas de la vue d'ensemble avec la raison.
 2. **Pastilles** : verte = fiable · orange = à vérifier (secours utilisé, variation inhabituelle, désaccord entre deux sources) · rouge = retirée. Chaque graphique, tableau, case et ligne de variation porte l'état réel des séries qu'il utilise ; aucune pastille n'est écrite en dur (un test le vérifie). Une variation inhabituelle reste signalée tant qu'elle est récente (14 jours pour une série quotidienne, 75 pour une mensuelle), puis devient de l'histoire.
-3. **Tests automatiques** (`tests/`, 103 tests) : calculs, formats des sources, page. Si un test échoue, rien n'est publié.
-4. **Vérificateur indépendant** (`scripts/verifier.py`) : environ 1 650 résultats sont recalculés par une autre méthode. Cela couvre les cadrans, les notes de santé, r − g, les écarts de taux, les classements, les bitcoins minés et la capitalisation, le baromètre de l'énergie (rang, cours, date, Brent mensuel recoupé avec les cours quotidiens) et le portefeuille : année en cours rééquilibrée et jamais rééquilibrée, chaque poche, enchaînement des années, calcul hors inflation, chaque ETF de comparaison. Le vérificateur contrôle aussi des bornes de plausibilité et repère les ruptures de niveau. **Un seul écart bloque la publication** : la page précédente reste en ligne, et le journal dit quel chiffre pose problème.
+3. **Tests automatiques** (`tests/`, 105 tests) : calculs, formats des sources, page. Si un test échoue, rien n'est publié.
+4. **Vérificateur indépendant** (`scripts/verifier.py`) : environ 1 650 résultats sont recalculés par une autre méthode. Cela couvre les cadrans, les notes de santé, r − g, les écarts de taux, les classements, les bitcoins minés et la capitalisation, le baromètre de l'énergie (rang, cours, date, Brent mensuel recoupé avec les cours quotidiens), les fortes variations (chaque actif suivi, affiché seulement au-delà de 5 %) et le portefeuille : année en cours rééquilibrée et jamais rééquilibrée, chaque poche, enchaînement des années, calcul hors inflation, chaque ETF de comparaison. Le vérificateur contrôle aussi des bornes de plausibilité et repère les ruptures de niveau. **Un seul écart bloque la publication** : la page précédente reste en ligne, et le journal dit quel chiffre pose problème.
 5. **Contrôle des secours** (`scripts/secours.py`) : chaque source de secours est testée à chaque relevé, pour savoir avant la panne si elle fonctionne.
 6. **Contrôle dans un vrai navigateur** (`scripts/controle_page.py`) : la page est ouverte sur ordinateur et sur téléphone. Rien n'est publié en cas d'erreur JavaScript, de case vide, de page sans graphique ou de mise en page écrasée.
 7. **Relevé complet** : le journal de chaque exécution liste les dernières valeurs (lignes `VAL`, `CADRAN`, `PAYS`, `MONNAIE`, `PORTEFEUILLE`, `SUIVI`…), pour les comparer à des sources indépendantes.
@@ -195,6 +197,8 @@ reequilibrage_mois: [4, 10]  # les mois où l'on revient aux parts d'origine
 inflation_pays: fr           # le pays dont l'inflation sert au calcul « hors inflation » (fr, de, us, gb, ch, jp…)
 poches:                      # ses ETF : nom, isin, ticker Yahoo, part en % (les parts font 100)
   - {nom: Or physique (XGDU), isin: DE000A2T0VU5, ticker: XGDU.DE, part: 25, zone: monde}
+suivre_aussi:                # fortes variations de la vue d'ensemble : les poches, plus ces actifs
+  - {nom: Bitcoin, groupe: crypto, cle: btc, devise: USD}
 comparaison:                 # les ETF de référence : ticker Yahoo, devise de cotation, symbole CNBC (secours)
   - {nom: "S&P 500 (Vanguard VOO)", ticker: VOO, devise: USD, cnbc: VOO}
 ```
@@ -247,6 +251,7 @@ src/tdb/       sources.py (une fonction par source) · donnees.py (secours, mém
                calculs.py (cadrans, classements, crypto, portefeuille) · sante.py (bilan des pays) · page.py
 templates/     la page (HTML et graphiques ECharts)
 assets/        ECharts et la carte du monde, inclus : aucun site extérieur n'est nécessaire pour afficher la page
+               appli/ : icônes, manifeste et service worker de l'application installable
 scripts/       vérificateur, contrôle des secours, contrôle dans un navigateur, rattrapage des relevés
 deploiement/   installation sur un serveur (systemd, Caddy)
 tests/         tests des calculs, des formats de sources et de la page

@@ -954,7 +954,7 @@ def test_allegement_long_terme_du_18_decembre_apres_midi():
     assert [g["id"] for g in P["graphiques"]] == ["pf_perf"]
     assert not {"long", "lien_regimes", "correlations"} & set(P) and P["debut"].endswith("2025")
     assert "derive" not in p["changements"]
-    assert all(not v["nom"].startswith("VIX") for v in p["changements"]["variations"])
+    assert "variations" not in p["changements"]                                  # plus de variations sur 7 jours (22/12)
     assert "variations_mois" in p["changements"] and "seuils" not in p["changements"]
 
 
@@ -1308,7 +1308,7 @@ def test_bitcoins_emis_et_capitalisation():
     cfg, ev, p = _payload_demo()
     tb = p["crypto"]["tuiles"][0]
     assert tb["emis"] and tb["hauteur"] and tb["titre"] == "Capitalisation du bitcoin"
-    noms = {v["nom"] for k in ("variations", "variations_mois") for v in p["changements"][k]}
+    noms = {v["nom"] for k in ("variations_mois", "variations_an") for v in p["changements"][k]}
     assert not {"Ethereum", "Solana"} & noms                                     # seulement dans la section Cryptomonnaies
 
 
@@ -1431,4 +1431,56 @@ def test_aucune_pastille_figee():
     cfg, ev, p = _payload_demo()
     for k in ("cadrans", "perf", "variations", "themes", "crypto", "portefeuille", "classement"):
         assert p["etats"][k]["statut"] in ("vert", "orange", "rouge") and p["etats"][k]["sources"], k
-    assert all("statut" in v and v["date"] for k in ("variations", "variations_mois", "variations_an") for v in p["changements"][k])
+    assert all("statut" in v and v["date"] for k in ("variations_mois", "variations_an") for v in p["changements"][k])
+
+
+def test_fortes_variations_seulement_les_actifs_suivis_au_dessus_de_5_pourcent():
+    """Vue d'ensemble : les 4 poches et le bitcoin seulement, en euros, sur 1 mois et 1 an, et seulement au-delà de 5 %."""
+    cfg, ev, p = _payload_demo()
+    W = p["changements"]
+    attendus = [x["nom"] for x in cfg["portefeuille"]["poches"]] + ["Bitcoin"]
+    assert W["actifs"] == attendus and W["seuil"] == 5
+    assert set(W) == {"regimes", "variations_mois", "variations_an", "seuil", "actifs"}
+    for k in ("variations_mois", "variations_an"):
+        assert all(v["nom"] in attendus and abs(v["v"]) > 5 and v["depuis"] < v["date"] for v in W[k]), W[k]
+        assert [abs(v["v"]) for v in W[k]] == sorted((abs(v["v"]) for v in W[k]), reverse=True)
+
+    # calcul exact sur des séries connues : +10 % sur un mois → affiché ; +4 % → caché ; −6 % → affiché
+    class C(calculs.Contexte):
+        def __init__(self):
+            pass
+    jours = pd.bdate_range("2025-01-01", "2026-12-21")
+    def serie(fin_sur_mois):
+        s = pd.Series(100.0, index=jours)
+        s.iloc[-1] = 100 * (1 + fin_sur_mois / 100)
+        return s
+    ctx = C()
+    ctx.cfg = {"portefeuille": {"poches": [{"nom": "A", "isin": "a"}, {"nom": "B", "isin": "b"}], "suivre_aussi": [{"nom": "C", "groupe": "g", "cle": "c"}]}}
+    ctx.etat = {}
+    ser = {("etf", "a"): serie(10), ("etf", "b"): serie(4), ("g", "c"): serie(-6)}
+    ctx.s = lambda g, k: ser.get((g, k))
+    ctx.meta = lambda cles: {"statut": "vert", "sources": ["test"]}
+    W = calculs.changements(ctx, {}, [], {}, {})
+    assert [(v["nom"], v["v"]) for v in W["variations_mois"]] == [("A", 10.0), ("C", -6.0)]
+
+
+def test_application_installable_sur_android():
+    """Manifeste valide (nom, icônes 192 et 512, masquable, raccourcis vers des sections qui existent), service worker
+    et icônes copiés à la racine du site, liens présents dans la page ; l'installation n'est jamais forcée."""
+    import json as _json
+    from tdb import page as _page
+    racine = Path(__file__).parent.parent
+    m = _json.loads((racine / "assets" / "appli" / "manifest.webmanifest").read_text(encoding="utf-8"))
+    assert m["display"] == "standalone" and m["start_url"] == "./" and m["scope"] == "./"
+    tailles = {(i["sizes"], i.get("purpose", "any")) for i in m["icons"]}
+    assert {("192x192", "any"), ("512x512", "any"), ("512x512", "maskable")} <= tailles
+    for i in m["icons"]:
+        assert (racine / i["src"]).exists(), i["src"]
+    modele = (racine / "templates" / "index.html").read_text(encoding="utf-8")
+    for r in m["shortcuts"]:
+        assert f"section('{r['url'].split('#')[1]}'" in modele, r
+    assert 'rel="manifest"' in modele and "beforeinstallprompt" in modele and "serviceWorker.register('sw.js')" in modele
+    cfg, ev, p = _payload_demo()
+    site = _page.ecrire(p).parent
+    for f in ("manifest.webmanifest", "sw.js", "assets/appli/icone-192.png", "assets/appli/icone-masquable-512.png"):
+        assert (site / f).exists(), f

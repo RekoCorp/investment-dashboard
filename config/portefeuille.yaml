@@ -30,6 +30,11 @@ comparaison:
   - {nom: "MSCI World (iShares IWDA)", ticker: IWDA.AS, devise: EUR, cnbc: EUNL-DE}            # n° 1 en Europe (EUNL : le même fonds coté sur Xetra)
   - {nom: "FTSE All-World (Vanguard VWCE)", ticker: VWCE.DE, devise: EUR, cnbc: VWCE-DE}
 
+# Fortes variations (vue d'ensemble) : chaque poche ci-dessous, plus ces actifs. Tout en euros ; seules les variations
+# de plus de 5 % sur 1 mois ou sur 1 an sont affichées.
+suivre_aussi:
+  - {nom: Bitcoin, groupe: crypto, cle: btc, devise: USD}
+
 poches:
   - {nom: Obligations d'État japonaises (XJSE), isin: LU0952581584, cnbc: XJSE-DE, ticker: XJSE.DE, part: 25, zone: jp, devise_exposition: jpy, couverture: non, cadrans: [Récession déflationniste]}
   - {nom: Actions Asie émergente (CEBL), isin: IE00B5L8K969, cnbc: CEBL-DE, ticker: CEBL.DE, part: 25, zone: asie, cadrans: [Boom déflationniste]}

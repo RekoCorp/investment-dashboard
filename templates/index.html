@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Investment Dashboard RekoCorp</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#141414">
+<link rel="icon" type="image/png" href="assets/appli/favicon-48.png">
+<link rel="apple-touch-icon" href="assets/appli/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dashboard">
 <style>
 :root{--fond:#f6f5f1;--carte:#ffffff;--texte:#1a1a1a;--texte2:#5f5f5a;--texte3:#8a8a84;--trait:#e4e2dc;--grille:#ecebe6;--axe:#c2c2bd;
 --vert:#0a8f20;--orange:#d98a00;--rouge:#d23a3b;--accent:#1f6fc5;--puce:#efeee9;
@@ -18,6 +24,11 @@ h1{font-size:22px;font-weight:600;margin:0}
 .pilule{display:inline-flex;align-items:center;gap:5px;background:var(--puce);border-radius:99px;padding:2px 9px;font-size:12px;color:var(--texte2)}
 .point{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
 .p-vert{background:var(--vert)}.p-orange{background:var(--orange)}.p-rouge{background:var(--rouge)}
+.installe{max-width:1500px;margin:6px auto 0;padding:8px 12px 8px 20px;background:var(--carte);border:1px solid var(--trait);border-radius:8px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.installe span{flex:1 1 220px}
+.installe .boutons{display:flex;gap:8px;margin-left:auto}
+.installe button{font:inherit;font-size:13px;border:0;border-radius:99px;padding:6px 14px;cursor:pointer;background:var(--puce);color:var(--texte)}
+.installe button.oui{background:var(--accent);color:#fff}
 .bandeau{max-width:1500px;margin:6px auto 0;padding:8px 20px;background:#fff3d6;color:#7a4b00;font-size:13px;border-radius:8px}
 @media (prefers-color-scheme:dark){.bandeau{background:#3a2c0d;color:#f5c66b}}
 nav{position:sticky;top:0;z-index:10;background:var(--fond);border-bottom:1px solid var(--trait)}
@@ -73,6 +84,7 @@ td.n{text-align:right;white-space:nowrap}
 .semaine .bloc{background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:10px 12px}
 .semaine h4{margin:0 0 6px;font-size:12px;font-weight:500;color:var(--texte2)}
 .semaine .ligne{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;align-items:center}
+.semaine .ligne b{white-space:nowrap}
 .semaine .rien{font-size:13px;color:var(--texte3)}
 .regle{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--trait)}
 .regle:last-child{border-bottom:0}
@@ -137,6 +149,7 @@ table.sante td.note{font-weight:600;text-align:right}table.sante tr.lien{cursor:
   <div class="sous" id="sous"></div>
 </header>
 <div id="bandeau"></div>
+<div id="installer"></div>
 <nav><div id="menu"></div></nav>
 <main id="contenu"></main>
 <script type="application/json" id="donnees">__DONNEES__</script>
@@ -323,11 +336,12 @@ function semaine() {
   const W = D.changements || {};
   const bloc = (titre, lignes) => `<div class="bloc"><h4>${titre}</h4>${lignes.length ? lignes.join('') : '<div class="rien">Rien à signaler</div>'}</div>`;
   const reg = (W.regimes || []).map(r => `<div class="ligne"><span>${esc(r.nom)}</span><span><span class="regime r${REGIME_IDX(r.avant)}" style="opacity:.55">${esc(r.avant)}</span> → <span class="regime r${REGIME_IDX(r.apres)}">${esc(r.apres)}</span></span></div>`);
-  const vars = (W.variations || []).map(v => `<div class="ligne"><span><span class="point p-${v.statut || 'vert'}" title="${esc(STATUT_TXT[v.statut || 'vert'] + ' · au ' + DF(v.date) + ' · ' + (v.sources || []).join(', '))}"></span>${esc(v.nom)}</span><b class="${v.v >= 0 ? 'hausse' : 'baisse'}">${v.v > 0 ? '▲ +' : '▼ '}${NF(v.v, 1)} %</b></div>`);
-  const mois = (W.variations_mois || []).map(v => `<div class="ligne"><span><span class="point p-${v.statut || 'vert'}" title="${esc(STATUT_TXT[v.statut || 'vert'] + ' · au ' + DF(v.date) + ' · ' + (v.sources || []).join(', '))}"></span>${esc(v.nom)}</span><b class="${v.v >= 0 ? 'hausse' : 'baisse'}">${v.v > 0 ? '▲ +' : '▼ '}${NF(v.v, 1)} %</b></div>`);
-  const an = (W.variations_an || []).map(v => `<div class="ligne"><span><span class="point p-${v.statut || 'vert'}" title="${esc(STATUT_TXT[v.statut || 'vert'] + ' · au ' + DF(v.date) + ' · ' + (v.sources || []).join(', '))}"></span>${esc(v.nom)}</span><b class="${v.v >= 0 ? 'hausse' : 'baisse'}">${v.v > 0 ? '▲ +' : '▼ '}${NF(v.v, 1)} %</b></div>`);
-  return el('div', {class: 'semaine'}, bloc('Changements de cadran sur le dernier mois', reg) + bloc('Plus fortes variations sur 7 jours', vars) +
-    bloc('Plus fortes variations sur 1 mois', mois) + bloc('Plus fortes variations sur 1 an', an));
+  const ligne = v => `<div class="ligne"><span><span class="point p-${v.statut || 'vert'}" title="${esc(STATUT_TXT[v.statut || 'vert'] + ' · du ' + DF(v.depuis) + ' au ' + DF(v.date) + ' · ' + (v.sources || []).join(', '))}"></span>${esc(v.nom)}</span><b class="${v.v >= 0 ? 'hausse' : 'baisse'}">${v.v > 0 ? '▲ +' : '▼ '}${NF(v.v, 1)} %</b></div>`;
+  const seuil = NF(W.seuil || 5, 0);
+  const fortes = (titre, l) => `<div class="bloc"><h4>${titre}</h4>${l.length ? l.map(ligne).join('') : `<div class="rien">Aucune variation de plus de ${seuil} %</div>`}</div>`;
+  return el('div', {class: 'semaine'}, bloc('Changements de cadran sur le dernier mois', reg) +
+    fortes(`Fortes variations sur 1 mois (plus de ${seuil} %)`, W.variations_mois || []) +
+    fortes(`Fortes variations sur 1 an (plus de ${seuil} %)`, W.variations_an || []));
 }
 // pastille d'un bloc : l'état réel des séries qu'il utilise (sources et date au survol) ; rien si l'état est inconnu
 const pastille = k => { const e = (D.etats || {})[k]; if (!e || !e.statut) return '';
@@ -405,7 +419,9 @@ function carteClassements() {
 }
 function vue() {
   const s = section('vue', 'Vue d\'ensemble');
-  s.appendChild(el('h3', {style: 'margin:0 4px 8px'}, 'Ce qui a changé'));
+  s.appendChild(el('h3', {style: 'margin:0 4px 2px;display:flex;align-items:center;gap:6px'}, pastille('variations') + 'Ce qui a changé'));
+  const A = (D.changements || {}).actifs || [];
+  if (A.length) s.appendChild(el('p', {class: 'msg', style: 'margin:0 4px 8px'}, `Variations suivies, en euros : ${A.map(esc).join(' · ')}`));
   s.appendChild(semaine());
   if (D.decision) s.appendChild(carteDecision());
   const en = carteEnergie(); if (en) s.appendChild(en);
@@ -719,7 +735,32 @@ function carteRegles(P) {
   return c;
 }
 /* ---- fiabilité ---- */
-fetchMonde().then(() => { vue(); if (R_MONDE.length) region('monde', 'Monde', R_MONDE, 'monde'); region('pays', 'Pays', R_PAYS, 'fr'); crypto(); themesSection(); portefeuille(); });
+fetchMonde().then(() => { vue(); if (R_MONDE.length) region('monde', 'Monde', R_MONDE, 'monde'); region('pays', 'Pays', R_PAYS, 'fr'); crypto(); themesSection(); portefeuille();
+  // raccourci d'application ou lien direct (#portefeuille…) : la section existe seulement maintenant
+  const cible = location.hash && document.getElementById(location.hash.slice(1)); if (cible) cible.scrollIntoView(); });
+/* ---- application sur l'écran d'accueil ---- */
+{
+  const lire = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const installee = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(e => console.warn('service worker', e));
+  const zone = document.getElementById('installer');
+  const proposer = (texte, action) => {
+    const plusTard = Number(lire('tdb-plus-tard') || 0);
+    if (installee || lire('tdb-installer') === 'non' || Date.now() - plusTard < 14 * 864e5) return;   // « Plus tard » : reproposé 14 jours après
+    zone.innerHTML = `<div class="installe"><span>${texte}</span><div class="boutons">${action ? '<button class="oui">Ajouter</button>' : ''}<button class="non">${action ? 'Plus tard' : 'Compris'}</button></div></div>`;
+    const b = zone.querySelector('.oui'); if (b) b.onclick = () => { zone.innerHTML = ''; action.call(); };
+    zone.querySelector('.non').onclick = () => { zone.innerHTML = ''; action ? ecrire('tdb-plus-tard', String(Date.now())) : ecrire('tdb-installer', 'non'); };
+  };
+  window.addEventListener('beforeinstallprompt', e => {        // Chrome sur Android (et sur ordinateur)
+    e.preventDefault();
+    proposer('Ajouter le tableau de bord à l\'écran d\'accueil ? Il s\'ouvrira directement, comme une application.',
+      () => e.prompt().then(() => e.userChoice).then(c => { if (c.outcome !== 'accepted') ecrire('tdb-plus-tard', String(Date.now())); }));
+  });
+  window.addEventListener('appinstalled', () => { zone.innerHTML = ''; ecrire('tdb-installer', 'non'); });
+  if (/iphone|ipad/i.test(navigator.userAgent) && !installee)   // Safari ne propose pas l'installation automatiquement
+    proposer('Pour ajouter le tableau de bord à l\'écran d\'accueil : bouton Partager, puis « Sur l\'écran d\'accueil ».', null);
+}
 function fetchMonde() { try { echarts.registerMap('monde', MONDE); } catch (e) { console.warn(e); } return Promise.resolve(); }
 </script>
 </body>

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:         # bouton « Run workflow » pour lancer à la main
   push:
     branches: [main]
-    paths: ["config/**", "src/**", "templates/**", "scripts/**", "requirements.txt", "tests/**"]
+    paths: ["config/**", "src/**", "templates/**", "scripts/**", "assets/**", "requirements.txt", "tests/**"]
 
 permissions:
   contents: write

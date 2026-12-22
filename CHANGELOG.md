@@ -2,6 +2,12 @@
 
 Du plus récent au plus ancien. L'état actuel du projet est décrit dans le [README](README.md) ; la fiabilité des données, dans [AUDIT.md](AUDIT.md). Les sections anciennes décrivent le projet tel qu'il était à leur date.
 
+## Application Android et fortes variations recentrées (22/12/2026, soir)
+
+- **Application installable** : manifeste, icônes (la boussole des 4 cadrans) et service worker. À la première visite dans Chrome sur Android, un bandeau propose d'ajouter le tableau de bord à l'écran d'accueil ; « Plus tard » le repropose 14 jours après. Raccourcis par appui long : Portefeuille, Vue d'ensemble, Cryptomonnaies. Les liens directs (#portefeuille…) mènent à la bonne section. Hors connexion, la dernière page vue reste lisible ; en ligne, c'est toujours celle du dernier relevé.
+- **Fortes variations** : seulement les 4 poches du portefeuille et le bitcoin (`suivre_aussi` dans `config/portefeuille.yaml`), en euros, sur 1 mois et 1 an. Plus de variations sur 7 jours, plus de bourses, d'or, de pétrole ni de cuivre. Une variation de 5 % ou moins n'est pas affichée. Le vérificateur recalcule chaque actif et contrôle aussi qu'aucune variation sous le seuil n'apparaît.
+- Pourcentages sur une seule ligne dans ces blocs (ils se coupaient sur ordinateur).
+
 ## Pastilles partout, jamais figées (22/12/2026)
 
 - Quatre pastilles étaient écrites en vert dans la page (cadrans, carte du monde, historique des régimes, bourses du monde) : elles restaient vertes même si les données tombaient. Elles reflètent maintenant l'état réel des séries utilisées (le pire des graphiques des règles pour les cadrans).

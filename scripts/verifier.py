@@ -311,6 +311,33 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         ok(abs(tb["valeur"] - att) <= 0.5 + 1e-9, "capitalisation du bitcoin", f"affiché {tb['valeur']} / recalculé {att:.1f} Md$")
         print(f"VAL | bitcoin/capitalisation | {tb['valeur']} Md$ | {emis:.0f} BTC minés au bloc {hh}")
 
+    # 2j ter. fortes variations : les 5 actifs suivis (poches + suivre_aussi), en euros, recalculés depuis les séries brutes ;
+    # au-dessus du seuil → affichée avec la bonne valeur ; en dessous → absente
+    W = p.get("changements") or {}
+    pcf = cfg["portefeuille"]
+    suivis = [(x["nom"], ("etf", x["isin"]), next((e.get("devise") for e in evals if (e["groupe"], e["cle"]) == ("etf", x["isin"])), "EUR") or "EUR")
+              for x in pcf["poches"]] + [(x["nom"], (x["groupe"], x["cle"]), x.get("devise", "EUR")) for x in pcf.get("suivre_aussi", [])]
+    ok(W.get("actifs") == [n for n, _, _ in suivis], "variations : actifs suivis", str(W.get("actifs")))
+    for cle_v, jours in (("variations_mois", 30), ("variations_an", 365)):
+        aff = {v["nom"]: v["v"] for v in W.get(cle_v, [])}
+        ok(all(abs(v) > W.get("seuil", 5) for v in aff.values()), f"{cle_v} : seulement au-dessus du seuil", str(aff))
+        for nom, k, dev in suivis:
+            if k not in d:
+                continue
+            s = d[k].dropna()
+            if dev.upper() != "EUR":
+                fx = loc_par_eur(dev.lower())
+                s = (s / fx.reindex(s.index.union(fx.index)).ffill().reindex(s.index)).dropna()
+            a0 = s[s.index <= s.index[-1] - pd.Timedelta(days=jours)]
+            if not len(a0):
+                continue
+            att = round(float((s.iloc[-1] / a0.iloc[-1] - 1) * 100), 1)
+            if abs(att) > W.get("seuil", 5):
+                ok(nom in aff and proche(aff[nom], att, 0.11, rel=False), f"{cle_v} : {nom}", f"affiché {aff.get(nom)} / recalculé {att}")
+            else:
+                ok(nom not in aff, f"{cle_v} : {nom} sous le seuil, non affiché", f"recalculé {att}")
+            print(f"VARIATION | {cle_v} | {nom} | {att:+.1f} % | {'affichée' if nom in aff else 'sous le seuil'}")
+
     # 2k. bitcoin en onces d'or
     cr = next((g for g in p["crypto"]["graphiques"] if g["id"] == "cr_onces"), None)
     if cr:

@@ -3,4 +3,6 @@ __ADRESSE__ {
 	file_server
 	encode gzip
 	header Cache-Control "no-cache"
+	@manifeste path *.webmanifest
+	header @manifeste Content-Type "application/manifest+json"
 }

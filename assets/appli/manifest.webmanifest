@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "Investment Dashboard RekoCorp",
+  "short_name": "Dashboard",
+  "description": "Tableau de bord d'investissement de long terme, mis à jour 4 fois par jour.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#141414",
+  "theme_color": "#141414",
+  "icons": [
+    {"src": "assets/appli/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "assets/appli/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "assets/appli/icone-masquable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Portefeuille", "url": "./#portefeuille", "icons": [{"src": "assets/appli/icone-192.png", "sizes": "192x192"}]},
+    {"name": "Vue d'ensemble", "url": "./#vue", "icons": [{"src": "assets/appli/icone-192.png", "sizes": "192x192"}]},
+    {"name": "Cryptomonnaies", "url": "./#crypto", "icons": [{"src": "assets/appli/icone-192.png", "sizes": "192x192"}]}
+  ]
+}

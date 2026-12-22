@@ -991,29 +991,47 @@ def mieux_geres(ctx: Contexte, sante_tab: dict) -> list:
     return out
 
 
+SEUIL_VARIATION = 5.0     # en % : en dessous, une variation n'est pas affichée
+
+
+def actifs_suivis(ctx: Contexte) -> list:
+    """Les actifs dont on suit les fortes variations, en euros : chaque poche du portefeuille, puis `suivre_aussi`."""
+    pf = ctx.cfg["portefeuille"]
+    out = []
+    for p in pf.get("poches", []):
+        s = ctx.s("etf", p["isin"])
+        e = ctx.etat.get(("etf", p["isin"]), {})
+        out.append((p["nom"], ctx.en_eur(s.dropna(), e.get("devise", "EUR")) if s is not None else None, ("etf", p["isin"])))
+    for a in pf.get("suivre_aussi", []):
+        s = ctx.s(a["groupe"], a["cle"])
+        out.append((a["nom"], ctx.en_eur(s.dropna(), a.get("devise", "EUR")) if s is not None else None, (a["groupe"], a["cle"])))
+    return out
+
+
 def changements(ctx: Contexte, sig: dict, zones: list, pf: dict, sante: dict) -> dict:
-    """Ce qui a changé : cadrans sur le dernier mois (les règles sont mensuelles), plus fortes variations sur 7 jours, 1 mois et 1 an."""
-    out = {"regimes": [], "variations": [], "variations_mois": [], "variations_an": []}
+    """Ce qui a changé : cadrans sur le dernier mois (les règles sont mensuelles) ; fortes variations (plus de 5 %) sur 1 mois
+    et sur 1 an des actifs suivis : les poches du portefeuille et le bitcoin (config/portefeuille.yaml, `suivre_aussi`)."""
+    out = {"regimes": [], "variations_mois": [], "variations_an": [], "seuil": SEUIL_VARIATION,
+           "actifs": [nom for nom, _, _ in actifs_suivis(ctx)]}
     for z in ([{"cle": "monde", "nom": "Monde"}] if "monde" in sig else []) + zones:
         r = sig.get(z["cle"], {}).get("regimes")
         if r is not None and len(r) > 1 and r.iloc[-1] != r.iloc[-2]:
             out["regimes"].append({"nom": z["nom"], "avant": REGIMES[int(r.iloc[-2])], "apres": REGIMES[int(r.iloc[-1])],
                                    "mois": r.index[-1].strftime("%m/%Y")})
-    cand = [("Or (€)", ctx.en_eur(ctx.s("matieres", "or_usd"), "USD") if ctx.s("matieres", "or_usd") is not None else None, ("matieres", "or_usd")),
-            ("Pétrole Brent", ctx.s("matieres", "brent_usd"), ("matieres", "brent_usd")), ("Cuivre", ctx.s("matieres", "cuivre_usd"), ("matieres", "cuivre_usd"))]
-    cand += [(f"Bourse {z['nom']}", ctx.s("bourses", z["cle"]), ("bourses", z["cle"])) for z in zones]
-    cand += [("Bitcoin", ctx.s("crypto", "btc"), ("crypto", "btc"))]          # ethereum et solana : seulement dans la section Cryptomonnaies
-    for cle, jours in (("variations", 7), ("variations_mois", 30), ("variations_an", 365)):
-        for nom, s, k in cand:
+    for cle, jours in (("variations_mois", 30), ("variations_an", 365)):
+        for nom, s, k in actifs_suivis(ctx):
             if s is None or len(s) < 10:
                 continue
             p = s[s.index <= s.index[-1] - pd.Timedelta(days=jours)]
             if len(p):
+                v = round(float((s.iloc[-1] / p.iloc[-1] - 1) * 100), 1)
+                if abs(v) <= SEUIL_VARIATION:     # seules les fortes variations sont montrées
+                    continue
                 m = ctx.meta([k])          # chaque ligne garde la pastille et la date de sa propre série
-                out[cle].append({"nom": nom, "v": round(float((s.iloc[-1] / p.iloc[-1] - 1) * 100), 1),
+                out[cle].append({"nom": nom, "v": v, "depuis": p.index[-1].strftime("%Y-%m-%d"),
                                  "statut": m.get("statut", "vert"), "date": s.index[-1].strftime("%Y-%m-%d"), "sources": m.get("sources", []),
                                  "rythme": m.get("rythme", "")})
-        out[cle] = sorted(out[cle], key=lambda x: -abs(x["v"]))[:6]
+        out[cle] = sorted(out[cle], key=lambda x: -abs(x["v"]))
     return out
 
 
@@ -1122,7 +1140,8 @@ def construire(cfg: dict, donnees: dict, evals: list, demo: bool, genere: str) -
         "cadrans": {"statut": pire, "sources": sorted({s for _, g in regles for s in g.get("sources", [])}),
                     "date": max((g.get("date") for _, g in regles if g.get("date")), default=None), "rythme": RYTHME_CADRANS},
         "perf": etat(grp("bourses") + [("changes", "usd")]),
-        "variations": etat([("matieres", "or_usd"), ("matieres", "brent_usd"), ("matieres", "cuivre_usd"), ("crypto", "btc")] + grp("bourses")),
+        "variations": etat([("etf", p_["isin"]) for p_ in cfg["portefeuille"]["poches"]]
+                           + [(a["groupe"], a["cle"]) for a in cfg["portefeuille"].get("suivre_aussi", [])] + [("changes", "usd")]),
         "themes": etat(grp("themes") + [("matieres", "cuivre_usd")]),
         "crypto": etat(grp("crypto") + grp("bitcoin")),
         "portefeuille": etat([("etf", p_["isin"]) for p_ in cfg["portefeuille"]["poches"]] + [("changes", "usd")]),
