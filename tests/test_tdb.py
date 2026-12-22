@@ -1326,9 +1326,10 @@ def test_barometre_energie_sur_un_historique_connu():
     class Ctx(calculs.Contexte):
         def __init__(self): pass
         def s(self, g, k): return d.get((g, k))
-        def meta(self, cles): return {"statut": "vert", "sources": ["essai"], "date": "2026-12-18"}
+        def meta(self, cles): return {"statut": "vert", "sources": ["essai"], "date": "2026-11-01"}   # la série la plus lente
     E = calculs.barometre_energie(Ctx())
     assert E["zone"] == "Très cher" and E["rang"] == 100 and E["seuils"]["25"] == 50.0
+    assert E["date"] == "2026-12-18" and E["date_calcul"] == "2026-11-01"     # date du cours du jour, pas de l'indice des prix
     assert E["or"]["barils_par_once"] == round(1000 / 120, 1)
     brent_j.iloc[-1] = 30.0
     E = calculs.barometre_energie(Ctx())

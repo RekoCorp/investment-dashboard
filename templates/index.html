@@ -367,7 +367,7 @@ function carteEnergie() {
       Moyenne : ${NF(E.moyenne, 0)} $ ; plus haut : ${NF(E.max, 0)} $ (${esc(E.date_max)}) ; plus bas : ${NF(E.min, 0)} $ (${esc(E.date_min)}).</p>${O}`));
   corps.appendChild(carteGraph(g));
   c.appendChild(corps);
-  c.appendChild(el('div', {class: 'pied'}, `<span class="point p-${E.statut}"></span>${esc((E.sources || []).join(', '))} · cours du jour du Brent, moyennes mensuelles depuis 1987 corrigées de l'inflation américaine · zones : 25e, 75e et 90e centiles de l'histoire · recalculé à chaque relevé`));
+  c.appendChild(el('div', {class: 'pied'}, `<span class="point p-${E.statut}"></span>${esc((E.sources || []).join(', '))} · cours du Brent au ${DF(E.date)}, moyennes mensuelles depuis 1987 corrigées de l'inflation américaine (indice des prix connu jusqu'à ${E.date_calcul ? DF(E.date_calcul) : '–'}) · zones : 25e, 75e et 90e centiles de l'histoire · recalculé à chaque relevé`));
   return c;
 }
 function carteClassements() {

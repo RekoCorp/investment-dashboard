@@ -759,7 +759,11 @@ def barometre_energie(ctx: Contexte) -> dict | None:
            "seuils": {str(q): round(v, 1) for q, v in seuils.items()}, "depuis": reel.index[0].strftime("%Y"),
            "moyenne": round(float(reel.mean()), 1), "max": round(float(reel.max()), 1), "date_max": reel.idxmax().strftime("%m/%Y"),
            "min": round(float(reel.min()), 1), "date_min": reel.idxmin().strftime("%m/%Y"),
-           **ctx.meta([("matieres", "brent_usd"), ("matieres", "brent_mensuel"), ("cycle_us", "prix_conso")])}
+           }
+    m = ctx.meta([("matieres", "brent_usd"), ("matieres", "brent_mensuel"), ("cycle_us", "prix_conso")])
+    # fiabilité et sources des 3 séries, mais la date affichée reste celle du cours du jour (pas celle de l'indice
+    # des prix, mensuel, qui l'écrasait : « au 01/11/2026 » au lieu du dernier jour de cotation)
+    out.update({k: v for k, v in m.items() if k != "date"}, date_calcul=m.get("date"))
     oor = ctx.s("matieres", "or_usd")
     if oor is not None and len(oor.dropna()):
         om = mensuel(oor.dropna())

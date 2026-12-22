@@ -258,6 +258,8 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         rg = (reel < jour).mean() * 100
         ok(abs(E["rang"] - rg) <= 1, "baromètre de l'énergie : rang", f"affiché {E['rang']} / recalculé {rg:.1f} (cours {jour})")
         ok(abs(E["prix"] - jour) < 0.01, "baromètre de l'énergie : cours", f"affiché {E['prix']} / série {jour}")
+        dj = d[("matieres", "brent_usd")].dropna().index[-1].strftime("%Y-%m-%d")
+        ok(E["date"] == dj, "baromètre de l'énergie : date du cours", f"affichée {E['date']} / dernier cours {dj}")
         print(f"VAL | energie/barometre | Brent {jour} $ | plus cher que {rg:.0f} % des mois depuis {reel.index[0]:%Y} | {E['zone']} | "
               f"seuils {E['seuils']} | en or {E.get('or')}")
 

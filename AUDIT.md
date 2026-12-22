@@ -270,3 +270,7 @@ Le cadran du Brésil ne peut pas être fiable : le vrai taux à 10 ans n'est cot
 - Lignes du bilan de santé écrasées (14 px de haut, textes superposés) : le baromètre de l'énergie réutilisait le nom de style « jauge », déjà pris par ces lignes. Styles du baromètre renommés (« baro »). Le contrôle dans le navigateur mesure désormais la hauteur des lignes du bilan et des cases des cadrans, et bloque la publication en dessous de 60 px.
 - Menu : la section en cours était parfois fausse (« Monde » affiché dans la partie Pays), surtout après un changement de pays. Calcul refait à partir de la position des sections à l'écran.
 - Texte de la dette publique : renvoi à une ligne supprimée (« voir la ligne suivante ») corrigé.
+
+## 25. Date du baromètre de l'énergie (22/12/2026)
+
+- Le baromètre affichait « au 01/11/2026 » : le cours était bien celui du dernier jour de cotation, mais sa date était écrasée par celle de la série la plus lente du calcul (indice des prix américain, mensuel). La date affichée est désormais celle du cours du jour ; celle de l'indice des prix est indiquée à part. Test et contrôle du vérificateur ajoutés. Recherche du même défaut dans tout le code : aucun autre cas.
