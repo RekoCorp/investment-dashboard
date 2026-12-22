@@ -25,7 +25,7 @@ Page publique : https://rekocorp.github.io/investment-dashboard/
 | **Pays** | Un pays à la fois, au choix parmi 14 (la France par défaut). Asie-Pacifique : Japon, Chine, Inde, Corée du Sud, Australie. Amériques : États-Unis, Canada, Mexique. Europe : Allemagne, France, Italie, Espagne, Suisse, Royaume-Uni. Pour chacun : bilan de santé, règle croissance, règle inflation, la bourse en onces d'or, actions ÷ obligations d'État. |
 | **Cryptomonnaies** | Capitalisation de tous les bitcoins minés · capitalisation totale des cryptomonnaies · bitcoin, ethereum et solana en dollars · cycles de 4 ans (halvings, sommets et creux passés, fenêtres si le cycle se répète) · deux planchers de long terme (moyenne sur 200 semaines, prix réalisé) · MVRV · puissance de calcul · bitcoin face à la M2 américaine |
 | **Hypercroissance** | 8 secteurs (IA, robots, métaux, spatial, réseau électrique, nucléaire, quantique, génomique) et le cuivre : 1 semaine, 1 mois, 1 an, 3 ans |
-| **Portefeuille** | Date de départ et résultats clés (depuis le 1er janvier, depuis le début, en or) · tableau **année par année**, la plus récente en haut (une ligne s'ajoute seule chaque 1er janvier) : performance, inflation du pays choisi, performance hors inflation · **année en cours**, base 100 au 31 décembre et remise à 100 chaque 1er janvier : rééquilibré, jamais rééquilibré, chaque poche, volatilité et pertes maximales · graphique de l'année face aux 5 ETF les plus détenus au monde · vérification automatique des règles d'investissement |
+| **Portefeuille** | Date de départ et deux résultats clés (depuis le 1er janvier, depuis le début) · tableau **année par année**, la plus récente en haut, avec « depuis le début » en dernière ligne (une ligne s'ajoute seule chaque 1er janvier) : performance, inflation du pays choisi, performance hors inflation · **année en cours**, base 100 au 31 décembre et remise à 100 chaque 1er janvier : rééquilibré, jamais rééquilibré, chaque poche, volatilité et pertes maximales · graphique de l'année face aux 5 ETF les plus détenus au monde · vérification automatique des règles d'investissement |
 
 Couleurs des cadrans, partout dans la page : **récession inflationniste en rouge**, **boom inflationniste en jaune**, **boom déflationniste en vert**, **récession déflationniste en bleu**.
 
@@ -48,7 +48,7 @@ Dans la grille des cadrans, la colonne de gauche (décroissance : les récession
 
 ### Le baromètre de l'énergie
 
-L'économie, c'est de l'énergie transformée, et cette énergie reste d'abord le pétrole. Le baromètre compare le cours du Brent du jour à toutes les moyennes mensuelles depuis 1987, exprimées en dollars d'aujourd'hui grâce à l'indice des prix américain. Sous le 25e centile de cette histoire, le pétrole est bon marché ; jusqu'au 75e, il est dans la normale ; jusqu'au 90e, il est cher ; au-delà, très cher. Une seconde mesure, indépendante de l'inflation, dit combien de barils achète une once d'or. Sources : EIA et FMI (prix mensuels), BLS et Réserve fédérale (indice des prix), cours du jour du Brent.
+L'économie, c'est de l'énergie transformée, et cette énergie reste d'abord le pétrole. Le baromètre compare le cours du Brent du jour à toutes les moyennes mensuelles depuis 1987, exprimées en dollars d'aujourd'hui grâce à l'indice des prix américain. Sous le 25e centile de cette histoire, le pétrole est bon marché ; jusqu'au 75e, il est dans la normale ; jusqu'au 90e, il est cher ; au-delà, très cher. Une seconde mesure, indépendante de l'inflation, dit combien de barils achète une once d'or. Le graphique montre l'historique mensuel du Brent (en noir) et du WTI américain (en bleu), avec les zones « bon marché », « cher » et « très cher ». Sources : EIA et FMI (prix mensuels), BLS et Réserve fédérale (indice des prix), cours du jour du Brent et du WTI.
 
 ### Le bilan de santé de chaque pays
 
@@ -81,10 +81,10 @@ Limite : le classement ne mesure pas la libre circulation des capitaux. Une monn
 | Change | BCE (cours de référence) | FRED, BRI |
 | Taux d'État à 10 ans | Trésor américain, ministère des Finances du Japon, Banques d'Angleterre, du Canada et d'Australie, Eurostat, OCDE, CNBC (cours du jour) | FRED, OCDE, Eurostat, Bundesbank, DBnomics |
 | Inflation | Instituts nationaux (BLS, ONS, ABS, Statistique Canada, e-Stat), Eurostat, OCDE | FMI, DBnomics, OCDE, FRED |
-| Bourses, ETF, or, pétrole, cuivre | Yahoo | CNBC, Stooq, FRED, Gold API, EIA |
+| Bourses, ETF, or, pétrole (Brent et WTI), cuivre | Yahoo | CNBC, Stooq, FRED, Gold API, EIA |
 | Données budgétaires, chômage, croissance | FMI : années passées seulement, jamais de prévision | deuxième adresse du FMI (API SDMX) |
-| Indice des prix du pays du portefeuille (niveau) | OCDE | DBnomics (copie OCDE), FRED |
-| ETF de comparaison (VOO, VTI, QQQ, IWDA, VWCE) | Yahoo, dividendes réinvestis | CNBC (ETF américains) |
+| Indice des prix du pays du portefeuille (niveau) | Eurostat (indice harmonisé, base 2025, puis 2015) | Eurostat (variations mensuelles chaînées), BLS pour les États-Unis, OCDE, DBnomics, FRED |
+| ETF de comparaison (VOO, VTI, QQQ, IWDA, VWCE) | Yahoo, dividendes réinvestis | CNBC (les 5) |
 | Démographie, stabilité politique | Banque mondiale | DBnomics (démographie) |
 | Crédit privé | BRI | DBnomics |
 | Énergie | Energy Institute, via Our World in Data | deuxième adresse de la même publication |
@@ -96,19 +96,19 @@ Limite : le classement ne mesure pas la libre circulation des capitaux. Une monn
 | Crypto : chaîne du bitcoin | BGeometrics (MVRV), mempool.space (puissance de calcul), Blockchain.com (hauteur) | Blockchain.com, mempool.space |
 | Crypto : capitalisation totale | CoinGecko | CoinPaprika |
 
-Quand une source tombe, la suivante prend le relais. Si toutes échouent, la dernière valeur valide est gardée, avec une pastille orange, jusqu'à ce qu'elle devienne trop ancienne : elle est alors retirée.
+Quand une source tombe, la suivante prend le relais. Quand elle répond mais a plus d'un jour ouvré de retard (Yahoo fige parfois les ETF européens), les jours manquants sont repris d'une seconde source et ramenés au même niveau, à condition que les deux sources évoluent ensemble à 0,5 % près sur les 20 derniers jours. Si toutes échouent, la dernière valeur valide est gardée, avec une pastille orange, jusqu'à ce qu'elle devienne trop ancienne : elle est alors retirée.
 
 ---
 
 ## Fiabilité : ce qui est contrôlé à chaque relevé
 
 1. **Règle de sécurité** : chaque rythme de publication a une fraîcheur exigée (`config/reglages.yaml`, `controles`). Au-delà, la pastille passe à l'orange. Plus tard encore, la série est retirée des graphiques et des calculs, et listée en bas de la vue d'ensemble avec la raison.
-2. **Pastilles** : verte = fiable · orange = à vérifier (secours utilisé, variation inhabituelle, désaccord entre deux sources) · rouge = retirée.
-3. **Tests automatiques** (`tests/`, 95 tests) : calculs, formats des sources, page. Si un test échoue, rien n'est publié.
-4. **Vérificateur indépendant** (`scripts/verifier.py`) : environ 1 750 résultats sont recalculés par une autre méthode. Cela couvre les cadrans, les notes de santé, r − g, les écarts de taux, le portefeuille, les classements, la monnaie en or sur 10 ans, les bitcoins minés et la capitalisation. Le baromètre de l'énergie est recalculé lui aussi. Le vérificateur contrôle aussi des bornes de plausibilité et repère les ruptures de niveau. **Un seul écart bloque la publication** : la page précédente reste en ligne, et le journal dit quel chiffre pose problème.
+2. **Pastilles** : verte = fiable · orange = à vérifier (secours utilisé, variation inhabituelle, désaccord entre deux sources) · rouge = retirée. Chaque graphique, tableau, case et ligne de variation porte l'état réel des séries qu'il utilise ; aucune pastille n'est écrite en dur (un test le vérifie). Une variation inhabituelle reste signalée tant qu'elle est récente (14 jours pour une série quotidienne, 75 pour une mensuelle), puis devient de l'histoire.
+3. **Tests automatiques** (`tests/`, 103 tests) : calculs, formats des sources, page. Si un test échoue, rien n'est publié.
+4. **Vérificateur indépendant** (`scripts/verifier.py`) : environ 1 650 résultats sont recalculés par une autre méthode. Cela couvre les cadrans, les notes de santé, r − g, les écarts de taux, les classements, les bitcoins minés et la capitalisation, le baromètre de l'énergie (rang, cours, date, Brent mensuel recoupé avec les cours quotidiens) et le portefeuille : année en cours rééquilibrée et jamais rééquilibrée, chaque poche, enchaînement des années, calcul hors inflation, chaque ETF de comparaison. Le vérificateur contrôle aussi des bornes de plausibilité et repère les ruptures de niveau. **Un seul écart bloque la publication** : la page précédente reste en ligne, et le journal dit quel chiffre pose problème.
 5. **Contrôle des secours** (`scripts/secours.py`) : chaque source de secours est testée à chaque relevé, pour savoir avant la panne si elle fonctionne.
-6. **Contrôle dans un vrai navigateur** (`scripts/controle_page.py`) : la page est ouverte sur ordinateur et sur téléphone. Rien n'est publié en cas d'erreur JavaScript, de case vide ou de page sans graphique.
-7. **Relevé complet** : le journal de chaque exécution liste les dernières valeurs (lignes `VAL`, `CADRAN`, `PAYS`, `MONNAIE`, `DÉCISION`…), pour les comparer à des sources indépendantes.
+6. **Contrôle dans un vrai navigateur** (`scripts/controle_page.py`) : la page est ouverte sur ordinateur et sur téléphone. Rien n'est publié en cas d'erreur JavaScript, de case vide, de page sans graphique ou de mise en page écrasée.
+7. **Relevé complet** : le journal de chaque exécution liste les dernières valeurs (lignes `VAL`, `CADRAN`, `PAYS`, `MONNAIE`, `PORTEFEUILLE`, `SUIVI`…), pour les comparer à des sources indépendantes.
 
 ---
 
@@ -195,8 +195,8 @@ reequilibrage_mois: [4, 10]  # les mois où l'on revient aux parts d'origine
 inflation_pays: fr           # le pays dont l'inflation sert au calcul « hors inflation » (fr, de, us, gb, ch, jp…)
 poches:                      # ses ETF : nom, isin, ticker Yahoo, part en % (les parts font 100)
   - {nom: Or physique (XGDU), isin: DE000A2T0VU5, ticker: XGDU.DE, part: 25, zone: monde}
-comparaison:                 # les ETF de référence (ticker Yahoo, devise de cotation)
-  - {nom: "S&P 500 (Vanguard VOO)", ticker: VOO, devise: USD}
+comparaison:                 # les ETF de référence : ticker Yahoo, devise de cotation, symbole CNBC (secours)
+  - {nom: "S&P 500 (Vanguard VOO)", ticker: VOO, devise: USD, cnbc: VOO}
 ```
 
 - **Année par année** : chaque année civile depuis `debut` a sa ligne, et l'année en cours repart de 0 % à la clôture du 31 décembre. Le 1er janvier, une nouvelle ligne s'ajoute toute seule. Les années passées sont recalculées à l'identique à chaque relevé, à partir des cours historiques.
@@ -206,7 +206,7 @@ comparaison:                 # les ETF de référence (ticker Yahoo, devise de c
 
 ### « Hors inflation » : quelle inflation ?
 
-- **Hors inflation** : (1 + performance) ÷ (1 + inflation) − 1. L'inflation est celle de l'indice officiel des prix à la consommation du pays choisi (OCDE, d'après l'institut national), du dernier mois connu avant la période au dernier mois publié.
+- **Hors inflation** : (1 + performance) ÷ (1 + inflation) − 1. L'inflation est celle de l'indice officiel des prix à la consommation du pays choisi (indice harmonisé d'Eurostat pour les pays européens, BLS pour les États-Unis, OCDE sinon), du dernier mois connu avant la période au dernier mois publié.
 - **Limite connue de l'indice officiel** : il mesure le prix d'un panier de consommation courante. Il ne compte ni le prix de l'immobilier à l'achat, ni celui des actifs (actions, or), et ses corrections de qualité sont discutées. Beaucoup estiment donc que l'inflation « vécue » est plus forte.
 
 
@@ -250,7 +250,9 @@ assets/        ECharts et la carte du monde, inclus : aucun site extérieur n'es
 scripts/       vérificateur, contrôle des secours, contrôle dans un navigateur, rattrapage des relevés
 deploiement/   installation sur un serveur (systemd, Caddy)
 tests/         tests des calculs, des formats de sources et de la page
-AUDIT.md       journal des contrôles et des corrections
+AUDIT.md       fiabilité aujourd'hui : couverture par pays, fraîcheur exigée, contrôles, limites connues
+CHANGELOG.md   journal des changements, du plus récent au plus ancien
+.derniere-execution   trace mensuelle écrite par le relevé : GitHub suspend les tâches planifiées d'un dépôt inactif 60 jours
 ```
 
 ## Durabilité

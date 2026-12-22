@@ -4,7 +4,6 @@
 # cadrans : le ou les cadrans où la poche est historiquement favorisée (carte « Décision » de la vue d'ensemble).
 # devise_exposition + couverture: non : ETF non couvert contre le change ; le tableau de bord sépare alors
 #   la performance de l'actif dans sa monnaie et l'effet de cette monnaie face à l'euro.
-
 #
 # ── Pour suivre TON portefeuille ─────────────────────────────────────────────────────────────────────────
 # 1. debut : la date où tu as commencé ce portefeuille (le suivi part de là, et chaque année civile s'ajoute
@@ -13,7 +12,8 @@
 # 3. reequilibrage_mois : les mois où tu remets les parts d'origine (ici avril et octobre).
 # 4. inflation_pays : le pays dont l'inflation sert à calculer la performance « hors inflation »
 #    (code de config/zones.yaml : fr, de, it, es, us, gb, ch, jp, ca, au…).
-# 5. comparaison : les ETF de référence (ticker Yahoo et devise de cotation). Tout est converti en euros.
+# 5. comparaison : les ETF de référence (ticker Yahoo, devise de cotation, symbole CNBC de secours).
+#    Tout est converti en euros.
 # Si tu changes de portefeuille, change aussi « debut » : le suivi repart de cette date.
 
 nom: Mon portefeuille

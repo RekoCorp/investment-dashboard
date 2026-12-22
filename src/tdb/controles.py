@@ -85,10 +85,10 @@ def resume(evals: list) -> dict:
 
 
 # --- rapport d'audit : une matrice pays × indicateur, écrite à chaque mise à jour -----------------------
-COLONNES_AUDIT = [("bourses", "Bourse"), ("changes", "Change"), ("taux10", "Taux État"),
-                  ("inflation", "Inflation"), ("avance", "Avancé"), ("taux3m", "Taux court"), ("bigmac", "Big Mac"),
-                  ("fmi_croissance", "Croissance"), ("fmi_chomage", "Chômage"),
-                  ("fmi_dette", "Dette"), ("fmi_solde", "Solde"), ("fmi_primaire", "Primaire"), ("fmi_courant", "Bal. cour."), ("bm_stabilite", "Stabilité")]
+COLONNES_AUDIT = [("bourses", "Bourse"), ("changes", "Change"), ("taux10", "Taux État"), ("inflation", "Inflation"),
+                  ("bigmac", "Big Mac"), ("fmi_croissance", "Croissance"), ("fmi_chomage", "Chômage"), ("fmi_dette", "Dette"),
+                  ("fmi_primaire", "Primaire"), ("fmi_depenses", "Dépenses"), ("fmi_courant", "Bal. cour."), ("energie", "Énergie"),
+                  ("credit", "Crédit"), ("bm_stabilite", "Stabilité"), ("bm_dependance", "Dépendants")]
 SYMBOLES = {"vert": "🟢", "orange": "🟠", "rouge": "🔴"}
 
 
@@ -158,4 +158,4 @@ def couverture(cfg: dict) -> str:
             n = len([x for x in d["sources"] if x["type"] != "stooq"])
             cases.append(f"{n}{'+S' if any(x['type'] == 'stooq' for x in d['sources']) else ''}{' ≈' if d.get('approximation') else ''}")
         l.append(f"| {z['nom']} | " + " | ".join(cases) + " |")
-    return "\n".join(l) + "\n\nChiffre = nombre de sources (la première, puis les secours) · +S = secours Stooq facultatif · ≈ = approximation signalée · · = aucune source gratuite\n"
+    return "\n".join(l) + "\n\nChiffre = nombre de sources (la première, puis les secours ; le FMI compte pour 1 mais passe par deux adresses officielles) · +S = secours Stooq facultatif · ≈ = approximation signalée · · = aucune source gratuite\n"
