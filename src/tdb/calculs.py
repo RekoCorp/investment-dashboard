@@ -122,7 +122,8 @@ class Contexte:
         sources = sorted({e["source"] for e in es if e.get("source")})
         ordre = list(RYTHME.values())
         rythmes = sorted(dict.fromkeys(rythme_serie(e) for e in es), key=lambda r: ordre.index(r) if r in ordre else -1)
-        return {"statut": statut, "sources": sources, "date": min(dates) if dates else None,
+        # date affichée = données les plus récentes ; date_min = série la plus lente (mensuelle, annuelle), dite à part
+        return {"statut": statut, "sources": sources, "date": max(dates) if dates else None, "date_min": min(dates) if dates else None,
                 "notes": list(dict.fromkeys(notes)), "rythme": " / ".join(rythmes)}
 
 
@@ -540,7 +541,7 @@ def perf_periodes(s: pd.Series, annees=(1, 5, 10)) -> dict:
 
 
 def barres(id, titre, valeurs: list, ctx, cles, unite="%", periodes=("a1", "a5", "a10"), **kw):
-    noms = {"a1": "1 an", "a5": "5 ans, par an", "a10": "10 ans, par an", "v": "Dernière valeur",
+    noms = {"a1": "1 an", "a3": "3 ans, par an", "a5": "5 ans, par an", "a10": "10 ans, par an", "v": "Dernière valeur",
             "us": "Avec le 10 ans américain", "cn": "Avec le 10 ans chinois"}
     pers = []
     for p in periodes:
@@ -567,7 +568,7 @@ def crypto(ctx: Contexte) -> dict:
     if h is not None and len(h.dropna()) and btc is not None and len(btc.dropna()):
         hd, bd = h.dropna(), btc.dropna()
         emis = bitcoins_emis(int(hd.iloc[-1]))
-        t_btc = tuile(ctx, "Bitcoin : capitalisation (tous les bitcoins minés × cours)", pd.Series(emis * bd.values / 1e9, index=bd.index),
+        t_btc = tuile(ctx, "Capitalisation du bitcoin", pd.Series(emis * bd.values / 1e9, index=bd.index),
                       [("crypto", "btc"), ("bitcoin", "hauteur")], "Md$", 0)
         t_btc.update(emis=round(emis), hauteur=int(hd.iloc[-1]), date_hauteur=hd.index[-1].strftime("%Y-%m-%d"),
                      calcul="bitcoins minés (règle du protocole appliquée à la hauteur de la chaîne) × dernier cours ; "
@@ -575,7 +576,7 @@ def crypto(ctx: Contexte) -> dict:
         tuiles.insert(0, t_btc)
     capi = ctx.s("crypto", "capi_totale")
     if capi is not None and len(capi):
-        tuiles.insert(sum(1 for x in tuiles if x.get("emis")), tuile(ctx, "Capitalisation totale des cryptomonnaies", capi / 1e9, [("crypto", "capi_totale")],
+        tuiles.insert(sum(1 for x in tuiles if x.get("emis")), tuile(ctx, "Capitalisation totale crypto", capi / 1e9, [("crypto", "capi_totale")],
                                "Md$", 0))
     btc_usd = ctx.s("crypto", "btc")
     m2 = ctx.s("cycle_us", "m2")
@@ -628,10 +629,10 @@ def crypto(ctx: Contexte) -> dict:
         lignes_x = [{"date": d, "nom": "halving"} for d in cyc["halvings"]]
         zones_x = []
         if H:
-            lignes_x.append({"date": H["prochain_halving"], "nom": "prochain halving (estimé)", "pointille": True})
+            lignes_x.append({"date": H["prochain_halving"], "nom": "halving estimé", "pointille": True})
             if H.get("fenetre_creux"):
-                zones_x.append({"debut": H["fenetre_creux"][0], "fin": H["fenetre_creux"][1], "nom": "creux, si le cycle se répète"})
-            zones_x.append({"debut": H["fenetre_sommet"][0], "fin": H["fenetre_sommet"][1], "nom": "sommet, si le cycle se répète"})
+                zones_x.append({"debut": H["fenetre_creux"][0], "fin": H["fenetre_creux"][1], "nom": "creux ?", "position": "insideBottom"})
+            zones_x.append({"debut": H["fenetre_sommet"][0], "fin": H["fenetre_sommet"][1], "nom": "sommet ?", "position": "insideTop"})
         series = []
         for k, s in eur.items():
             pts_ev = []
@@ -763,7 +764,7 @@ def barometre_energie(ctx: Contexte) -> dict | None:
     m = ctx.meta([("matieres", "brent_usd"), ("matieres", "brent_mensuel"), ("cycle_us", "prix_conso")])
     # fiabilité et sources des 3 séries, mais la date affichée reste celle du cours du jour (pas celle de l'indice
     # des prix, mensuel, qui l'écrasait : « au 01/11/2026 » au lieu du dernier jour de cotation)
-    out.update({k: v for k, v in m.items() if k != "date"}, date_calcul=m.get("date"))
+    out.update({k: v for k, v in m.items() if k not in ("date", "date_min")}, date_calcul=m.get("date_min"))
     oor = ctx.s("matieres", "or_usd")
     if oor is not None and len(oor.dropna()):
         om = mensuel(oor.dropna())

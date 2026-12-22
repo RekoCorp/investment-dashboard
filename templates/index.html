@@ -47,7 +47,7 @@ h3{font-size:15px;font-weight:600;margin:0}
 .rythme{color:var(--texte3)}.rythme b{font-weight:600;color:var(--texte2)}
 .tuile .r{font-size:10.5px;color:var(--texte3);margin-top:4px;line-height:1.3}
 .evol small{display:block;font-size:10.5px;color:var(--texte3)}
-.pied{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--texte3);padding-top:4px;flex-wrap:wrap}
+.pied{display:block;font-size:11px;line-height:1.7;color:var(--texte3);padding-top:4px}.pied>*{margin-right:6px}.pied>.point{display:inline-block;vertical-align:-1px;margin-right:4px}
 .approx{background:var(--puce);color:var(--texte2);border-radius:4px;padding:0 5px}
 .info{border:1px solid var(--trait);background:none;color:var(--texte3);border-radius:50%;width:20px;height:20px;font-size:11px;cursor:pointer;flex:none;line-height:1}
 .lecture{display:none;font-size:12px;color:var(--texte2);margin:4px 0 0}
@@ -207,7 +207,7 @@ function reperes(o, g) {   // repères datés : lignes verticales, fenêtres, so
     data: g.lignes_x.map(l => ({xAxis: l.date, name: l.nom, lineStyle: {color: C.texte3, width: 1, type: l.pointille ? [4, 3] : 'solid'}}))}});
   if (g.zones_x && g.zones_x.length) o.series.push({type: 'line', data: [], silent: true, markArea: {silent: true,
     itemStyle: {color: 'rgba(128,128,128,.15)'}, label: {color: C.texte2, fontSize: 9, position: 'insideTop'},
-    data: g.zones_x.map(z => [{xAxis: z.debut, name: z.nom}, {xAxis: z.fin}])}});
+    data: g.zones_x.map(z => [{xAxis: z.debut, name: z.nom, label: {position: z.position || 'insideTop'}}, {xAxis: z.fin}])}});
   if ((g.zones_x && g.zones_x.length) || (g.lignes_x && g.lignes_x.length)) {
     const fin = [...(g.zones_x || []).map(z => z.fin), ...(g.lignes_x || []).map(l => l.date)].sort().pop();
     o.xAxis.max = fin;
@@ -277,7 +277,7 @@ const RYT = r => r ? `<span class="rythme">· publiée <b>${esc(r)}</b></span>` 
 function pied(g) {
   const notes = (g.notes || []);
   const approx = notes.length ? `<span class="approx" title="${esc(notes.join(' · '))}">${g.statut === 'vert' ? '≈ approximation' : esc(notes[0])}</span>` : '';
-  return el('div', {class: 'pied'}, `<span class="point p-${g.statut}" title="${STATUT_TXT[g.statut]}"></span><span title="${esc((g.sources || []).join(', '))}">${esc(resumeSources(g.sources))}</span> · données au ${DF(g.date)} ${RYT(g.rythme)} ${approx}`);
+  return el('div', {class: 'pied'}, `<span class="point p-${g.statut}" title="${STATUT_TXT[g.statut]}"></span><span title="${esc((g.sources || []).join(', '))}">${esc(resumeSources(g.sources))}</span> · données au ${DF(g.date)}${g.date_min && g.date && (new Date(g.date) - new Date(g.date_min)) > 7 * 864e5 ? ` (série la plus lente au ${DF(g.date_min)})` : ''} ${RYT(g.rythme)} ${approx}`);
 }
 
 /* ---- en-tête et menu ---- */

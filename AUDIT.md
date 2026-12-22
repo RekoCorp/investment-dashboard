@@ -274,3 +274,17 @@ Le cadran du Brésil ne peut pas être fiable : le vrai taux à 10 ans n'est cot
 ## 25. Date du baromètre de l'énergie (22/12/2026)
 
 - Le baromètre affichait « au 01/11/2026 » : le cours était bien celui du dernier jour de cotation, mais sa date était écrasée par celle de la série la plus lente du calcul (indice des prix américain, mensuel). La date affichée est désormais celle du cours du jour ; celle de l'indice des prix est indiquée à part. Test et contrôle du vérificateur ajoutés. Recherche du même défaut dans tout le code : aucun autre cas.
+
+## 26. Audit complet (22/12/2026)
+
+Méthode : relecture du code, examen de chaque série « à vérifier » sur 3 relevés réels, audit visuel de toutes les sections (ordinateur et téléphone), recherche de textes défectueux (undefined, NaN, null…) et de débordements, comparaison de valeurs clés avec des sources indépendantes (Brent, taux américain à 10 ans, bitcoin, prix réalisé du bitcoin : concordants).
+
+Corrigé :
+- Pastilles orange pendant des mois : une « variation inhabituelle » restait signalée 400 jours (baisse du bitcoin du 05/02/2026, KOSPI de mars…). Elle n'est plus signalée qu'aussi longtemps qu'elle est récente : 14 jours pour une série quotidienne, 30 hebdomadaire, 75 mensuelle, 200 trimestrielle, 800 annuelle.
+- Dates « données au » : elles prenaient la série la plus lente du graphique (les graphiques mensuels de la page Monde affichaient « au 01/12/2026 »). Elles donnent maintenant les données les plus récentes, et la série la plus lente est indiquée à part quand elle a plus d'une semaine de retard.
+- Inflation suisse : l'OCDE ne la publie plus dans ce jeu de données (copie arrêtée en 12/2025) ; le FMI, seule source à jour, passe en premier.
+- Hypercroissance : bouton « a3 » au lieu de « 3 ans, par an ».
+- Bas de carte : la pastille restait seule sur sa ligne quand le texte était long.
+- Crypto : titres des cases de capitalisation raccourcis ; libellés du graphique des cycles qui se chevauchaient (« creux ? » en bas, « sommet ? » en haut, « halving estimé »).
+
+Vérifié sans correction nécessaire : pannes passagères de CNBC (Italie) et de Statistique Canada sur un seul relevé, reprises au suivant par les secours et la mémoire ; aucun texte défectueux ni erreur JavaScript ; tableaux larges défilant normalement sur téléphone.

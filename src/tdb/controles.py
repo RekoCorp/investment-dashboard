@@ -7,6 +7,10 @@ import pandas as pd
 GROUPES_NIVEAU = {"taux10", "inflation", "avance", "cycle_us", "taux3m", "bigmac", "fmi_croissance", "fmi_chomage", "fmi_dette", "fmi_solde", "fmi_courant", "fmi_inflation", "fmi_primaire", "bm_stabilite", "bm_dependance", "energie", "zone_euro", "fmi_depenses", "credit"}  # variations en points, pas en %
 
 
+# durée pendant laquelle une variation anormale reste signalée, selon le rythme de la série (2 à 3 publications)
+FENETRE_SAUTS = {"D": 14, "B": 14, "W": 30, "M": 75, "Q": 200, "A": 800}
+
+
 def sauts(s: pd.Series, groupe: str, sigma: float, fenetre_jours: int = 400, relative: bool = False) -> list[str]:
     """Variations anormales récentes : plus de `sigma` fois la variation habituelle (écart absolu médian)."""
     if len(s) < 60:
@@ -57,7 +61,10 @@ def evaluer(etats: list, donnees: dict, reglages: dict, aujourd_hui: pd.Timestam
             continue
         if retard > limite:
             msgs.append(f"dernière valeur vieille de {retard} jours")
-        msgs += sauts(s, e["groupe"], float(c["saut_sigma"]), relative=e.get("variation") == "relative")
+        # une secousse n'est « à vérifier » que tant qu'elle est récente : passé ce délai, c'est de l'histoire
+        # (sinon la baisse du bitcoin du 05/02/2026 laissait la pastille orange pendant toute l'année)
+        fenetre = FENETRE_SAUTS.get(e.get("frequence", "D"), 14)
+        msgs += sauts(s, e["groupe"], float(c["saut_sigma"]), fenetre_jours=fenetre, relative=e.get("variation") == "relative")
         e["messages"] = msgs
         e["statut"] = "orange" if msgs else "vert"
         out.append(e)

@@ -1307,7 +1307,7 @@ def test_bitcoins_emis_et_capitalisation():
     assert calculs.bitcoins_emis(10_000_000) < 21_000_000                       # jamais plus de 21 millions
     cfg, ev, p = _payload_demo()
     tb = p["crypto"]["tuiles"][0]
-    assert tb["emis"] and tb["hauteur"] and "minés" in tb["titre"]
+    assert tb["emis"] and tb["hauteur"] and tb["titre"] == "Capitalisation du bitcoin"
     noms = {v["nom"] for k in ("variations", "variations_mois") for v in p["changements"][k]}
     assert not {"Ethereum", "Solana"} & noms                                     # seulement dans la section Cryptomonnaies
 
@@ -1326,7 +1326,7 @@ def test_barometre_energie_sur_un_historique_connu():
     class Ctx(calculs.Contexte):
         def __init__(self): pass
         def s(self, g, k): return d.get((g, k))
-        def meta(self, cles): return {"statut": "vert", "sources": ["essai"], "date": "2026-11-01"}   # la série la plus lente
+        def meta(self, cles): return {"statut": "vert", "sources": ["essai"], "date": "2026-12-18", "date_min": "2026-11-01"}
     E = calculs.barometre_energie(Ctx())
     assert E["zone"] == "Très cher" and E["rang"] == 100 and E["seuils"]["25"] == 50.0
     assert E["date"] == "2026-12-18" and E["date_calcul"] == "2026-11-01"     # date du cours du jour, pas de l'indice des prix
@@ -1335,3 +1335,18 @@ def test_barometre_energie_sur_un_historique_connu():
     E = calculs.barometre_energie(Ctx())
     assert E["zone"] == "Bon marché" and E["rang"] == 0
     assert E["graphique"]["series"][0]["data"][-1] == ["2026-12-18", 30.0]
+
+
+def test_variation_inhabituelle_oubliee_apres_quelques_publications():
+    """Un pic isolé est signalé tant qu'il est récent (14 jours pour une série quotidienne), plus ensuite."""
+    from tdb import controles
+    j = pd.date_range("2025-01-01", "2026-12-21", freq="D")
+    rng = np.random.default_rng(1)
+    s = pd.Series(100 * np.exp(np.cumsum(rng.normal(0, 0.01, len(j)))), index=j)
+    recent, ancien = s.copy(), s.copy()
+    recent.iloc[-5] *= 1.4                                     # pic il y a 5 jours
+    ancien.iloc[-100] *= 1.4                                   # pic il y a 100 jours
+    f = controles.FENETRE_SAUTS["D"]
+    assert controles.sauts(recent, "bourses", 6, fenetre_jours=f)
+    assert controles.sauts(ancien, "bourses", 6, fenetre_jours=f) == []
+    assert controles.FENETRE_SAUTS["M"] > 60 and controles.FENETRE_SAUTS["A"] > 400   # séries lentes : 2 à 3 publications
