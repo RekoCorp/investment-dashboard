@@ -439,10 +439,16 @@ def portefeuille(ctx: Contexte) -> dict:
             "regime_actuel": REGIMES[int(us["regimes"].iloc[-1])] if "regimes" in us else None}
 
 
-def _valeur_au(s: pd.Series, d: pd.Timestamp) -> tuple[float, pd.Timestamp] | None:
-    """Dernière valeur connue au plus tard à la date d (clôture du dernier jour ouvré)."""
+def _valeur_au(s: pd.Series, d: pd.Timestamp, ouverture: bool = False) -> tuple[float, pd.Timestamp] | None:
+    """Dernière valeur connue au plus tard à la date d (clôture du dernier jour ouvré).
+    ouverture=True (début de période) : si la série commence juste après d (départ un jour férié, ex. 1er janvier),
+    on prend sa première valeur, à condition qu'elle tombe dans les 10 jours."""
     w = s[s.index <= d]
-    return (float(w.iloc[-1]), w.index[-1]) if len(w) else None
+    if len(w):
+        return float(w.iloc[-1]), w.index[-1]
+    if ouverture and len(s) and s.index[0] <= d + pd.Timedelta(days=10):
+        return float(s.iloc[0]), s.index[0]
+    return None
 
 
 def suivi_portefeuille(ctx: Contexte, v: pd.Series, debut: pd.Timestamp) -> dict:
@@ -469,7 +475,7 @@ def suivi_portefeuille(ctx: Contexte, v: pd.Series, debut: pd.Timestamp) -> dict
     fin = v.index[-1]
 
     def perf(s, a, b):
-        x, y = _valeur_au(s, a), _valeur_au(s, b)
+        x, y = _valeur_au(s, a, ouverture=True), _valeur_au(s, b)
         if x is None or y is None or x[1] < a - pd.Timedelta(days=10):      # la série doit exister au début de la période
             return None
         return (y[0] / x[0] - 1) * 100
@@ -513,7 +519,7 @@ def suivi_portefeuille(ctx: Contexte, v: pd.Series, debut: pd.Timestamp) -> dict
     series = []
     for nom, s, extra in [("Mon portefeuille (rééquilibré)", v, {"epais": True, "couleur": "texte"})] + \
                          [(r["nom"], r["s"], {}) for r in refs]:
-        x = _valeur_au(s, a)
+        x = _valeur_au(s, a, ouverture=True)
         if x is None:
             continue
         w = s[s.index >= x[1]]

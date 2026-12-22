@@ -81,10 +81,17 @@ def charger_config() -> dict:
     zp = next((z for r in cfg["zones"]["regions"] for z in r["zones"] if z["cle"] == pf.get("inflation_pays", "fr")), None)
     if zp and zp.get("iso3"):
         i3 = zp["iso3"]
+        eurostat = [] if zp.get("devise") != "eur" and zp["cle"] != "ch" else [   # pays européens : Eurostat d'abord
+            {"type": "eurostat", "geo": zp["cle"].upper(), "dataset": "prc_hicp_minr", "filtres": {"coicop18": "TOTAL", "unit": u}}
+            for u in ("I25", "I15")] + [
+            {"type": "eurostat", "geo": zp["cle"].upper(), "dataset": "prc_hicp_minr",
+             "filtres": {"coicop18": "TOTAL", "unit": "RCH_M"}, "chainer_mensuel": True}]
+        usa = [{"type": "fred", "id": "CPIAUCSL"}, {"type": "bls", "serie": "CUUR0000SA0"}] if zp["cle"] == "us" else []
         cfg["series"]["prix_indice"] = {zp["cle"]: {
             "nom": f"Indice des prix à la consommation {zp['nom']}", "unite": "indice", "frequence": "M", "debut": "1999-01-01",
-            "publication": "chaque mois, vers le milieu du mois suivant (institut national, repris par l'OCDE)",
-            "sources": [{"type": "oecd", "dataflow": "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", "cle": f"{i3}.M.N.CPI.IX._T.N._Z"},
+            "publication": "chaque mois, vers le milieu du mois suivant (Eurostat pour les pays européens, sinon institut national ou OCDE)",
+            # l'OCDE ne publie plus certains pays dans ce jeu (France et Suisse arrêtées en 12/2025, vérifié le 22/12/2026)
+            "sources": eurostat + usa + [{"type": "oecd", "dataflow": "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", "cle": f"{i3}.M.N.CPI.IX._T.N._Z"},
                         {"type": "dbnomics", "fournisseur": "OECD", "jeu": "DSD_PRICES@DF_PRICES_ALL", "serie": f"{i3}.M.N.CPI.IX._T.N._Z"},
                         {"type": "fred", "id": f"{i3}CPIALLMINMEI"}]}}
     return cfg
@@ -121,6 +128,9 @@ def _appliquer(src: dict, s: pd.Series) -> pd.Series:
     if _oui(src.get("glissement_annuel")):
         s = (s / s.shift(12) - 1) * 100
         s = s.dropna()
+    if _oui(src.get("chainer_mensuel")):
+        # variations mensuelles en % → indice (base 100 au premier mois) ; seul le rapport entre deux mois sert
+        s = 100 * (1 + s.sort_index() / 100).cumprod()
     return s
 
 
@@ -145,7 +155,7 @@ def recuperer_serie(groupe: str, cle: str, defn: dict, debut: str, tolerance: fl
             etat["messages"].append(f"type de source inconnu : {src['type']}")
             continue
         try:
-            params = {k: v for k, v in src.items() if k not in ("type", "echelle", "glissement_annuel")}
+            params = {k: v for k, v in src.items() if k not in ("type", "echelle", "glissement_annuel", "chainer_mensuel")}
             s = _appliquer(src, f(debut=debut, **params))
             seuil = defn.get("fraicheur_jours") or (fraicheur or {}).get(etat["frequence"])
             age = (pd.Timestamp.today().normalize() - s.index[-1]).days if len(s) else 10 ** 6
@@ -177,7 +187,7 @@ def recuperer_serie(groupe: str, cle: str, defn: dict, debut: str, tolerance: fl
         if h and len(s) and S.SOURCES.get(h.get("type")):
             # source récente et rapide, mais courte : on la complète vers le passé avec une série plus ancienne
             try:
-                hp = {k: v for k, v in h.items() if k not in ("type", "echelle", "glissement_annuel")}
+                hp = {k: v for k, v in h.items() if k not in ("type", "echelle", "glissement_annuel", "chainer_mensuel")}
                 ancien = _appliquer(h, S.SOURCES[h["type"]](debut=debut, **hp))
                 ancien = ancien[ancien.index < s.index[0]]
                 if len(ancien):

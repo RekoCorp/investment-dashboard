@@ -1370,5 +1370,30 @@ def test_suivi_portefeuille_annee_par_annee():
         assert set(l["refs"]) == {"voo", "vti", "qqq", "iwdaas", "vwcede"}
     g = S["graphique_annee"]
     assert g["series"][0]["data"][0][1] == 0.0 and len(g["series"]) == 6      # tout part de 0 %
-    assert cfg["series"]["prix_indice"]["fr"]["sources"][0]["cle"] == "FRA.M.N.CPI.IX._T.N._Z"
+    assert any(s.get("cle") == "FRA.M.N.CPI.IX._T.N._Z" for s in cfg["series"]["prix_indice"]["fr"]["sources"])
     assert cfg["series"]["comparaison"]["voo"]["sources"][0] == {"type": "yahoo", "ticker": "VOO", "ajuste": True}
+
+
+def test_suivi_depart_un_jour_ferie_et_inflation_chainee():
+    """Départ le 1er janvier (aucune cotation) : la première clôture qui suit sert de base, rien ne reste vide.
+    Indice reconstruit à partir des variations mensuelles : même inflation que l'indice publié."""
+    from tdb import calculs, donnees
+    j = pd.bdate_range("2025-01-02", "2026-12-21")
+    v = pd.Series(np.linspace(100, 130, len(j)), index=j)
+    m = pd.date_range("2024-01-01", "2026-11-01", freq="MS")
+    ipc = pd.Series(100 * 1.002 ** np.arange(len(m)), index=m)
+    d = {("prix_indice", "fr"): ipc, ("matieres", "or_usd"): pd.Series(3000.0, index=pd.bdate_range("2020-01-01", "2026-12-21"))}
+    class Ctx(calculs.Contexte):
+        def __init__(self): self.cfg = {"portefeuille": {"inflation_pays": "fr", "comparaison": []},
+                                         "zones": {"regions": [{"zones": [{"cle": "fr", "nom": "France"}]}]}}
+        def s(self, g, k): return d.get((g, k))
+        def en_eur(self, s, dev): return s
+        def meta(self, cles): return {"statut": "vert", "sources": ["essai"], "date": "2026-12-21", "date_min": "2026-11-01"}
+    S = calculs.suivi_portefeuille(Ctx(), v, pd.Timestamp("2025-01-01"))
+    assert S["lignes"][0]["perf"] is not None and abs(S["total"]["perf"] - 30) < 1e-6
+    assert S["lignes"][0]["periode_inflation"] == "12/2024 → 12/2025" and abs(S["lignes"][0]["inflation"] - (1.002 ** 12 - 1) * 100) < 0.01
+    mens = (ipc / ipc.shift(1) - 1).dropna() * 100
+    chaine = donnees._appliquer({"chainer_mensuel": True}, mens)
+    assert abs(chaine.loc["2025-12-01"] / chaine.loc["2024-12-01"] - ipc.loc["2025-12-01"] / ipc.loc["2024-12-01"]) < 1e-12
+    cfg = donnees.charger_config()
+    assert [s["type"] for s in cfg["series"]["prix_indice"]["fr"]["sources"]][:3] == ["eurostat"] * 3
