@@ -386,15 +386,15 @@ function carteClassements() {
       <td class="n" title="${esc((g.taux10_sources || []).join(', '))}${g.taux10_date ? ' · au ' + DF(g.taux10_date) : ''}">${g.taux10 == null ? '–' : NF(g.taux10, 2) + ' %'} <span class="point p-${g.taux10_statut || 'rouge'}"></span></td></tr>`).join('')}</table>
     <div class="pied">Note du bilan de santé de chaque pays (mêmes indicateurs, mêmes seuils) · taux : dernier cours relevé (date et source au survol), point vert = fiable</div></div>`;
   const tm = `<div class="defile"><h4>Les monnaies les plus robustes</h4><table><tr><th></th><th></th>
-    <th style="text-align:right" title="Pouvoir d'achat en or : variation par an sur 10 ans">En or, 10 ans</th><th style="text-align:right">Inflation</th>
+    <th style="text-align:right">Inflation</th>
     <th style="text-align:right" title="Taux à 10 ans moins inflation">Taux réel</th><th style="text-align:right">Balance courante</th>
     <th style="text-align:right" title="Indice Big Mac : négatif = monnaie sous-évaluée (information, ne compte pas)">Big Mac</th></tr>
     ${Mo.map((m, k) => { const I = m.info || {};
       const pas = c => I[c] ? ` <span class="point p-${I[c].statut}" title="${esc(STATUT_TXT[I[c].statut] + ' · ' + I[c].periode + (I[c].rythme ? ' · publiée ' + I[c].rythme : '') + ' · ' + (I[c].sources || []).join(', '))}"></span>` : '';
       return `<tr><td class="rang">${m.score == null ? '' : k + 1}</td><td title="${esc(m.pays.join(', '))}">${esc(m.nom)}</td>
-      <td class="n ${m.or10 == null ? '' : m.or10 >= 0 ? 'hausse' : 'baisse'}">${pc(m.or10)} %/an${pas('or10')}</td><td class="n">${pc(m.inflation, 1, false)} %${pas('inflation')}</td>
+<td class="n">${pc(m.inflation, 1, false)} %${pas('inflation')}</td>
       <td class="n">${pc(m.taux_reel)} pt${pas('taux_reel')}</td><td class="n">${pc(m.courant)} %${pas('courant')}</td><td class="n">${m.bigmac == null ? '–' : pc(m.bigmac, 0) + ' %'}${pas('bigmac')}</td></tr>`; }).join('')}</table>
-    <div class="pied">Rang = moyenne des rangs sur 4 critères (or sur 10 ans, inflation, taux réel, balance courante en % du PIB) ${(() => { const e = Mo.find(m => m.devise === 'eur'); return e ? '· euro : moyenne ' + e.pays.map(esc).join(', ') + ' ' : ''; })()}· recalculé à chaque relevé · pastille : vert = fiable, orange = à vérifier (période et source au survol)</div></div>`;
+    <div class="pied">Rang = moyenne des rangs sur 3 critères (inflation, taux réel, balance courante en % du PIB) ${(() => { const e = Mo.find(m => m.devise === 'eur'); return e ? '· euro : moyenne ' + e.pays.map(esc).join(', ') + ' ' : ''; })()}· recalculé à chaque relevé · pastille : vert = fiable, orange = à vérifier (période et source au survol)</div></div>`;
   c.innerHTML = `<div class="entete"><h3>Classements : pays les mieux gérés et monnaies les plus robustes</h3></div><div class="classements">${tg}${tm}</div>`;
   c.querySelectorAll('a[data-pays]').forEach(a => a.onclick = e => { e.preventDefault(); ouvrirPays(a.dataset.pays); });
   return c;
@@ -684,13 +684,12 @@ function portefeuille() {
     const R = S.refs;
     const tr = (l, gras) => `<tr style="${gras ? 'font-weight:600' : ''}"><td>${esc(l.nom)}</td><td class="n ${cl(l.perf)}">${pc(l.perf)}</td>
       <td class="n" title="indice des prix ${esc(l.periode_inflation || '')}">${pc(l.inflation)}</td><td class="n ${cl(l.reel)}">${pc(l.reel)}</td>
-      <td class="n ${cl(l.en_or)}">${pc(l.en_or)}</td>${R.map(r => `<td class="n">${pc(l.refs[r.cle])}</td>`).join('')}</tr>`;
+</tr>`;
     an.innerHTML = `<div class="entete"><h3>Année par année</h3></div>
       <table><tr><th></th><th style="text-align:right">Mon portefeuille</th><th style="text-align:right">Inflation ${esc(S.pays_inflation)}</th>
-        <th style="text-align:right">Hors inflation</th><th style="text-align:right">En or</th>${R.map(r => { const m = r.nom.match(/\(([^)]*)\)/), c = m ? m[1].split(' ').pop() : r.nom;
-          return `<th style="text-align:right" title="${esc(r.nom)}">${esc(c)}</th>`; }).join('')}</tr>
+        <th style="text-align:right">Hors inflation</th></tr>
       ${S.lignes.slice().reverse().map(l => tr(l, l.en_cours)).join('')}${tr(T, true)}</table>
-      <div class="pied"><span class="point p-${S.statut}"></span>Une ligne par année civile, la plus récente en haut, ajoutée seule le 1er janvier ; l'année en cours repart de 0 % à la clôture du 31 décembre · hors inflation = (1 + performance) ÷ (1 + inflation) − 1, avec l'indice des prix officiel du dernier mois publié (période au survol) · en or = face à l'once d'or en euros · ETF de comparaison : ${R.map(r => esc(r.nom)).join(', ')} ; dividendes réinvestis, en euros · tout se règle dans config/portefeuille.yaml</div>`;
+      <div class="pied"><span class="point p-${S.statut}"></span>Une ligne par année civile, la plus récente en haut, ajoutée seule le 1er janvier ; l'année en cours repart de 0 % à la clôture du 31 décembre · hors inflation = (1 + performance) ÷ (1 + inflation) − 1, avec l'indice des prix officiel du dernier mois publié (période au survol) · comparaison aux ETF les plus détenus : graphique de l'année ci-dessous · tout se règle dans config/portefeuille.yaml</div>`;
     s.appendChild(an);
   }
   const tab = el('div', {class: 'carte defile'});

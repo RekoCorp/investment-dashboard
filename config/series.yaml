@@ -30,6 +30,28 @@ matieres:
       - {type: cnbc, symbole: "@LCO.1"}     # secours : même contrat à terme, environ 2 ans d'historique
       - {type: eia, serie: RBRTEd}        # secours officiel : Brent au comptant, 1 à 2 jours de décalage
       - {type: fred, id: DCOILBRENTEU}
+  # WTI (pétrole américain, Cushing) : comparé au Brent dans le baromètre de l'énergie
+  wti_usd:
+    nom: Pétrole WTI
+    unite: $ / baril
+    frequence: D
+    fraicheur_jours: 14
+    masquer_jours: 25
+    completer_recent: oui
+    sources:
+      - {type: yahoo, ticker: CL=F}
+      - {type: cnbc, symbole: "@CL.1"}
+      - {type: fred, id: DCOILWTICO}
+  wti_mensuel:
+    nom: Pétrole WTI, moyenne mensuelle
+    unite: $ / baril
+    frequence: M
+    debut: 1987-01-01
+    publication: "chaque mois (moyenne du mois, Agence américaine de l'énergie et FMI)"
+    sources:
+      - {type: fred, id: MCOILWTICO}                                            # EIA, depuis 1986
+      - {type: dbnomics, fournisseur: IMF, jeu: PCPS, serie: M.W00.POILWTI.USD}  # FMI, prix des matières premières
+      - {type: fred, id: POILWTIUSDM}                                            # FMI, recopié par FRED
   # baromètre de l'énergie : prix mensuel du Brent depuis 1987, pour situer le prix du jour dans son histoire
   brent_mensuel:
     nom: Pétrole Brent, moyenne mensuelle

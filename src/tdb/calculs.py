@@ -886,15 +886,27 @@ def barometre_energie(ctx: Contexte) -> dict | None:
             ojour = jour / float(oor.dropna().iloc[-1])
             out["or"] = {"barils_par_once": round(1 / ojour, 1), "rang": round(float((bo < ojour).mean() * 100)),
                          "depuis": bo.index[0].strftime("%Y"), "moyenne_barils": round(float((1 / bo).mean()), 1)}
+    lignes = [{"nom": "Brent (mer du Nord)", "data": pts(pd.concat([reel[reel.index < date], pd.Series([jour], index=[date])]).sort_index())}]
+    cles_g = [("matieres", "brent_mensuel"), ("cycle_us", "prix_conso"), ("matieres", "brent_usd")]
+    # WTI (pétrole américain), même traitement : moyennes mensuelles en dollars d'aujourd'hui, dernier point = cours du jour
+    wm, wj = ctx.s("matieres", "wti_mensuel"), ctx.s("matieres", "wti_usd")
+    if wm is not None and len(wm.dropna()):
+        wm = mensuel(wm.dropna())
+        w_reel = (wm * float(cpi.iloc[-1]) / cpi.reindex(wm.index)).dropna()
+        if wj is not None and len(wj.dropna()):
+            wjd = wj.dropna()
+            w_reel = pd.concat([w_reel[w_reel.index < wjd.index[-1]], pd.Series([float(wjd.iloc[-1])], index=[wjd.index[-1]])]).sort_index()
+            out["wti"] = {"prix": round(float(wjd.iloc[-1]), 2), "date": wjd.index[-1].strftime("%Y-%m-%d"),
+                          "ecart": round(jour - float(wjd.iloc[-1]), 2)}
+        lignes.append({"nom": "WTI (États-Unis)", "data": pts(w_reel), "couleur": "#2f6fdf"})
+        cles_g += [("matieres", "wti_mensuel"), ("matieres", "wti_usd")]
     out["graphique"] = graphique(
-        "energie_histoire", "Pétrole Brent depuis 1987, en dollars d'aujourd'hui",
-        [{"nom": "Brent, dollars d'aujourd'hui", "data": pts(pd.concat([reel[reel.index < date], pd.Series([jour], index=[date])]).sort_index())},
-         {"nom": "Brent, dollars de l'époque", "data": pts(bm), "couleur": "gris"}],
-        ctx, [("matieres", "brent_mensuel"), ("cycle_us", "prix_conso"), ("matieres", "brent_usd")], unite="$",
+        "energie_histoire", "Pétrole depuis 1987 : Brent et WTI, en dollars d'aujourd'hui", lignes,
+        ctx, cles_g, unite="$",
         refs=[{"valeur": round(seuils[25], 1), "nom": "bon marché en dessous"}, {"valeur": round(seuils[75], 1), "nom": "cher au-dessus"},
               {"valeur": round(seuils[90], 1), "nom": "très cher au-dessus"}],
         lecture="moyennes mensuelles corrigées de l'inflation américaine, dernier point : cours du jour ; lignes : 25e, 75e et "
-                "90e centiles de toute l'histoire depuis 1987")
+                "90e centiles du Brent depuis 1987 ; le Brent sert de référence mondiale, le WTI est le pétrole américain")
     return out
 
 
@@ -948,7 +960,8 @@ def monnaies(ctx: Contexte, zones: list, sante: dict) -> dict:
             info["bigmac"] = {"statut": m["statut"], "periode": f"{bm.dropna().index[-1]:%m/%Y}", "sources": m["sources"],
                               "rythme": m.get("rythme", "")}
         lignes.append(l)
-    criteres = [("or10", True), ("inflation", False), ("taux_reel", True), ("courant", True)]
+    # le pouvoir d'achat en or (or10) reste calculé et contrôlé, mais n'est plus affiché ni compté (choix du 22/12/2026)
+    criteres = [("inflation", False), ("taux_reel", True), ("courant", True)]
     for cle, haut in criteres:
         vals = sorted([l[cle] for l in lignes if l[cle] is not None], reverse=haut)
         for l in lignes:
@@ -956,7 +969,7 @@ def monnaies(ctx: Contexte, zones: list, sante: dict) -> dict:
                 l[f"rang_{cle}"] = vals.index(l[cle]) + 1
     for l in lignes:
         rangs = [l[f"rang_{c}"] for c, _ in criteres if f"rang_{c}" in l]
-        l["score"] = round(sum(rangs) / len(rangs), 2) if len(rangs) >= 3 else None    # au moins 3 critères sur 4
+        l["score"] = round(sum(rangs) / len(rangs), 2) if len(rangs) >= 2 else None    # au moins 2 critères sur 3
     lignes.sort(key=lambda l: (l["score"] is None, l["score"] or 0))
     return {"lignes": lignes, "criteres": [c for c, _ in criteres],
             "sources": sorted({s for x in [ctx.meta([("matieres", "or_usd"), ("changes", "usd")])] for s in x.get("sources", [])})}

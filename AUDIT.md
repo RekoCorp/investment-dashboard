@@ -310,3 +310,9 @@ Vérifié sans correction nécessaire : pannes passagères de CNBC (Italie) et d
 - Graphique face aux ETF : en base 100 lui aussi.
 - Double arrondi supprimé (26,747 % s'affichait 26,7 % dans un tableau et 26,8 % dans l'autre).
 - Yahoo ne met plus à jour les cotations des ETF européens depuis le 18/12/2026 (portefeuille, IWDA, VWCE arrêtés au 17/12 alors que les indices et les ETF américains sont au 21/12). Nouveau : quand la source principale répond mais a plus d'un jour ouvré de retard, les jours manquants sont repris de CNBC, ramenés au même niveau, seulement si les deux évoluent ensemble sur 20 jours (rapport stable à 0,5 %) ; testé.
+
+## 29. Allègements et WTI (22/12/2026)
+
+- Année par année : colonnes « en or » et ETF de comparaison retirées du tableau (la comparaison reste dans le graphique de l'année).
+- Monnaies les plus robustes : colonne « en or, 10 ans » retirée, et retirée du classement pour qu'il reste transparent (3 critères : inflation, taux réel, balance courante ; rang si au moins 2 critères connus). Le calcul en or reste contrôlé par le vérificateur.
+- Baromètre de l'énergie : le graphique compare le Brent et le WTI, tous deux en dollars d'aujourd'hui (WTI : Yahoo, CNBC, FRED pour le cours du jour ; EIA et FMI pour les moyennes mensuelles depuis 1987). Les zones du baromètre restent calculées sur le Brent, référence mondiale.
