@@ -301,3 +301,11 @@ Vérifié sans correction nécessaire : pannes passagères de CNBC (Italie) et d
 - Une seule simulation quotidienne sert désormais au graphique, aux statistiques et au suivi : avant, les statistiques reposaient sur des cours hebdomadaires et donnaient un chiffre un peu différent (+33,0 % contre +32,2 % sur les données de démonstration). Le vérificateur recalcule le portefeuille en quotidien et contrôle l'enchaînement des années, la formule hors inflation et chaque ETF de comparaison.
 - Nouvelles séries : indice des prix (niveau) du pays choisi (OCDE, DBnomics, FRED) et ETF de comparaison (Yahoo, CNBC).
 - Premier relevé réel bloqué par le vérificateur (comme prévu) : performance 2025 et totale vides (départ le 1er janvier, jour férié : aucune clôture ce jour-là) et indice des prix OCDE de la France arrêté en 12/2025. Corrigé : la première clôture qui suit le départ sert de base ; indice des prix d'Eurostat en premier pour les pays européens (indice direct, sinon variations mensuelles chaînées), OCDE en secours.
+
+## 28. Portefeuille centré sur l'année en cours (22/12/2026)
+
+- Résumé : case « mesuré en or » retirée (la colonne « en or » reste dans le tableau année par année).
+- Année par année : l'année la plus récente en haut, puis les plus anciennes, et la ligne « depuis le début » en bas.
+- Tableau des statistiques et graphique des poches : année en cours seulement, base 100 à la clôture du 31 décembre, remis à 100 automatiquement chaque 1er janvier. « Jamais rééquilibré cette année » garde les positions réelles du 31 décembre sans les rééquilibrages d'avril et d'octobre : l'écart mesure leur effet. Le vérificateur recalcule les deux versions et chaque poche.
+- Graphique face aux ETF : en base 100 lui aussi.
+- Double arrondi supprimé (26,747 % s'affichait 26,7 % dans un tableau et 26,8 % dans l'autre).

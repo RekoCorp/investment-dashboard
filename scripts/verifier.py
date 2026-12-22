@@ -197,19 +197,29 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         w = np.array([po["part"] for po in pc["poches"]]) / 100
         u = w * 100 / df.iloc[0].values
         deja = set()
+        fin = df.index[-1]
+        base = df.index[df.index <= pd.Timestamp(fin.year - 1, 12, 31)]
+        base = base[-1] if len(base) else df.index[0]
+        u_base = v_base = None
         for i, (dt, row) in enumerate(df.iterrows()):
             v = float((u * row.values).sum())
             if i > 0 and dt.month in pc["reequilibrage_mois"] and (dt.year, dt.month) not in deja and df.index[i - 1].month != dt.month:
                 u = w * v / row.values
                 deja.add((dt.year, dt.month))
-        perf_rb = v - 100
-        bh = float((w * 100 / df.iloc[0].values * df.iloc[-1].values).sum()) - 100
+            if dt == base:
+                u_base, v_base = u.copy(), v                 # positions détenues à la clôture du 31 décembre
+        perf_rb = v - 100                                     # depuis le départ (sert au contrôle du suivi annuel)
+        # année en cours : rééquilibré = valeur du jour ÷ valeur au 31/12 ; jamais rééquilibré = positions du 31/12 gardées
+        rb_an = (v / v_base - 1) * 100
+        bh_an = (float((u_base * df.iloc[-1].values).sum()) / v_base - 1) * 100
         aff = {l["nom"]: l["perf"] for l in pf["tableau"]}
-        ok(proche(aff["Rééquilibré"], perf_rb, 0.3, rel=False), "portefeuille rééquilibré", f"affiché {aff['Rééquilibré']:.2f} / recalculé {perf_rb:.2f}")
-        ok(proche(aff["Jamais rééquilibré"], bh, 0.3, rel=False), "portefeuille jamais rééquilibré", f"affiché {aff['Jamais rééquilibré']:.2f} / recalculé {bh:.2f}")
+        ok(proche(aff["Rééquilibré"], rb_an, 0.3, rel=False), "portefeuille rééquilibré, année en cours", f"affiché {aff['Rééquilibré']:.2f} / recalculé {rb_an:.2f}")
+        ok(proche(aff["Jamais rééquilibré cette année"], bh_an, 0.3, rel=False), "portefeuille jamais rééquilibré cette année",
+           f"affiché {aff['Jamais rééquilibré cette année']:.2f} / recalculé {bh_an:.2f}")
         for po in pc["poches"]:
-            att = (df[po["nom"]].iloc[-1] / df[po["nom"]].iloc[0] - 1) * 100
-            ok(proche(aff[po["nom"]], att, 0.3, rel=False), f"poche {po['nom']}", f"affiché {aff[po['nom']]:.2f} / recalculé {att:.2f}")
+            att = (df[po["nom"]].iloc[-1] / df.loc[base, po["nom"]] - 1) * 100
+            ok(proche(aff[po["nom"]], att, 0.3, rel=False), f"poche {po['nom']}, année en cours", f"affiché {aff[po['nom']]:.2f} / recalculé {att:.2f}")
+        ok(pf["debut"] == f"{base:%d/%m/%Y}", "année en cours : date de base", f"affichée {pf['debut']} / attendue {base:%d/%m/%Y}")
         poids = sum(x["actuel"] for x in pf["derive"])
         ok(proche(poids, 100, 0.5, rel=False), "poids actuels du portefeuille", f"somme {poids:.2f} %")
         # suivi année par année : les années s'enchaînent jusqu'au total ; hors inflation et en or suivent leur formule ;
@@ -369,7 +379,7 @@ def releve_complet(affich: dict, p: dict) -> None:
         print(f"DÉCISION | poche {po['nom']} | cadran {po['reference']} : {po['cadran_actuel']} | favorisée : {po['favorisee']}")
     P = p.get("portefeuille") or {}
     for l in P.get("tableau", []):
-        print(f"PORTEFEUILLE | {l.get('nom')} | perf {l.get('perf'):.2f} % | par an {l.get('par_an'):.2f} % | perte max {l.get('perte_max'):.2f} %")
+        print(f"PORTEFEUILLE {P.get('annee')} | {l.get('nom')} | depuis le 31/12 {l.get('perf'):.2f} % | volatilité {l.get('vol')} | perte max {l.get('perte_max')}")
     for x in P.get("derive") or []:
         print(f"POCHE | {x['nom']} | objectif {x['objectif']} % | actuel {x['actuel']} %")
     print(f"PORTEFEUILLE | début {P.get('debut')} · fin {P.get('fin')} · régime {P.get('regime_actuel')}")

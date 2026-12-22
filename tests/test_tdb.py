@@ -1364,12 +1364,16 @@ def test_suivi_portefeuille_annee_par_annee():
     chaine = np.prod([1 + l["perf"] / 100 for l in S["lignes"]]) * 100 - 100
     assert abs(chaine - S["total"]["perf"]) < 0.05                          # les années s'enchaînent jusqu'au total
     rb = next(l for l in P["tableau"] if l["nom"] == "Rééquilibré")
-    assert abs(rb["perf"] - S["total"]["perf"]) < 0.01                      # un seul chiffre, une seule simulation
+    assert abs(rb["perf"] - S["lignes"][-1]["perf"]) < 0.01                 # tableau de l'année = ligne de l'année en cours
+    assert [l["nom"] for l in P["tableau"][:2]] == ["Rééquilibré", "Jamais rééquilibré cette année"] and "par_an" not in rb
+    assert P["debut"] == f"31/12/{fin.year - 1}" or P["debut"].endswith(str(fin.year - 1))   # base : dernière clôture de l'année passée
+    g = P["graphiques"][0]
+    assert all(abs(s["data"][0][1] - 100) < 1e-6 for s in g["series"])        # tout part de 100 au 31/12
     for l in S["lignes"] + [S["total"]]:
         assert abs(l["reel"] - ((1 + l["perf"] / 100) / (1 + l["inflation"] / 100) - 1) * 100) < 0.02
         assert set(l["refs"]) == {"voo", "vti", "qqq", "iwdaas", "vwcede"}
     g = S["graphique_annee"]
-    assert g["series"][0]["data"][0][1] == 0.0 and len(g["series"]) == 6      # tout part de 0 %
+    assert g["series"][0]["data"][0][1] == 100.0 and len(g["series"]) == 6    # tout part de 100
     assert any(s.get("cle") == "FRA.M.N.CPI.IX._T.N._Z" for s in cfg["series"]["prix_indice"]["fr"]["sources"])
     assert cfg["series"]["comparaison"]["voo"]["sources"][0] == {"type": "yahoo", "ticker": "VOO", "ajuste": True}
 
