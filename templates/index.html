@@ -483,11 +483,17 @@ function carteBoussole() {
 function optQuadrant(zs, legende, dense) {
     const series = zs.map(z => {
       const n = z.trace.length, monde = z.nom === 'Monde';
-      return {name: z.nom, type: 'line', data: z.trace.map(p => [p[0], p[1], p[2]]), smooth: false, z: monde ? 5 : 2,
+      // une seule étiquette par pays, sur son dernier point ; tournée vers l'intérieur près des bords pour ne jamais être coupée
+      const fin = z.trace[n - 1] || [0, 0], bord = Math.abs(fin[0]) > ((D.boussole.reglages && D.boussole.reglages.limite) || 3) * 0.55;
+      const pos = !bord ? 'top' : fin[0] > 0 ? 'left' : 'right';
+      const data = z.trace.map((p, i) => i === n - 1 ? {value: [p[0], p[1], p[2]], label: {show: true, position: pos}} : [p[0], p[1], p[2]]);
+      return {name: z.nom, type: 'line', data, smooth: false, z: monde ? 5 : 2,
         lineStyle: {color: z.couleur, width: monde ? 3 : 2, opacity: dense && !monde ? 0 : .45}, itemStyle: {color: z.couleur, borderColor: C.carte, borderWidth: 2},
         symbol: monde ? 'diamond' : 'circle', symbolSize: (v, p) => p.dataIndex === n - 1 ? (monde ? 18 : 14) : 0, showAllSymbol: true,
-        label: {show: true, formatter: p => p.dataIndex === n - 1 ? z.nom : '', position: 'top', color: C.texte, fontSize: 11, fontWeight: monde ? 700 : 500},
-        labelLayout: {hideOverlap: !!dense && !monde, moveOverlap: 'shiftY'}, emphasis: {focus: 'series', lineStyle: {opacity: 1}}};
+        label: {show: false, formatter: () => z.nom, color: C.texte, fontSize: dense ? 10 : 11, fontWeight: monde ? 700 : 500,
+          textBorderColor: C.carte, textBorderWidth: 3},
+        // « Tout » : un nom caché plutôt que des noms illisibles ; le survol les donne tous
+        labelLayout: dense ? {hideOverlap: !monde} : {moveOverlap: 'shiftY'}, emphasis: {focus: 'series', lineStyle: {opacity: 1}}};
     });
     const L = ((D.boussole.reglages && D.boussole.reglages.limite) || 3) + 0.2;
     const zones = [[0, -L, L, 0, 0, 'insideBottomRight'], [0, 0, L, L, 1, 'insideTopRight'], [-L, 0, 0, L, 2, 'insideTopLeft'], [-L, -L, 0, 0, 3, 'insideBottomLeft']];
