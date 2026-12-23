@@ -268,9 +268,9 @@ def test_toutes_les_zones_et_le_monde_ont_une_boussole():
     p = calculs.construire(cfg, controles.affichables(d, ev), ev, True, "test")
     noms = {z["nom"] for z in p["boussole"]["zones"]}
     zones = [z for r in cfg["zones"]["regions"] for z in r["zones"]]
-    assert len(zones) == 14                                                 # + Espagne, Suisse ; − Brésil (19/12)
+    assert len(zones) == 18                                                 # + Espagne, Suisse ; − Brésil (19/12) ; + Norvège, Suède, Finlande, Danemark (23/12)
     attendus = {z["nom"] for z in zones if z["boussole"] == "oui"} | {"Monde"}
-    assert len(attendus) == 15
+    assert len(attendus) == 19
     assert attendus <= noms
     assert not p["boussole"]["absentes"]
 
@@ -337,7 +337,7 @@ def test_bilan_sante_note_et_securite():
     d = donnees.prolonger_escaliers(d, etats)
     ev = controles.evaluer(etats, d, cfg["reglages"])
     p = calculs.construire(cfg, controles.affichables(d, ev), ev, True, "test")
-    assert "dette_france" not in p and len(p["sante"]["lignes"]) == 14
+    assert "dette_france" not in p and len(p["sante"]["lignes"]) == 18
     fr = next(z for r in p["regions"] for z in r["zones"] if z["cle"] == "fr")["sante"]
     pts = {"bien": 2, "moyen": 1, "mauvais": 0}
     comptes = [i for i in fr["indicateurs"] if not i["informatif"]]                      # le Big Mac informe, ne note pas
@@ -1197,7 +1197,7 @@ def test_classements_pays_et_monnaies():
     cfg, ev, p = _payload_demo()
     G, M = p["mieux_geres"], p["monnaies"]["lignes"]
     assert [g["note"] for g in G] == sorted([g["note"] for g in G], reverse=True) and len(G) >= 10
-    assert {m["devise"] for m in M} == {"usd", "eur", "jpy", "cny", "inr", "krw", "aud", "cad", "mxn", "chf", "gbp"}
+    assert {m["devise"] for m in M} == {"usd", "eur", "jpy", "cny", "inr", "krw", "aud", "cad", "mxn", "chf", "gbp", "nok", "sek", "dkk"}
     notes = [m["score"] for m in M if m["score"] is not None]
     assert notes == sorted(notes) and len(notes) >= 8
     assert all(m["or10"] is None or -30 < m["or10"] < 30 for m in M)
@@ -1207,7 +1207,7 @@ def test_classements_pays_et_monnaies():
             if m[c] is not None:
                 assert m["info"][c]["statut"] in ("vert", "orange") and m["info"][c]["periode"] and m["info"][c]["sources"], (m["devise"], c)
     eur = next(m for m in M if m["devise"] == "eur")
-    assert eur["pays"] == ["Allemagne", "France", "Italie", "Espagne"]
+    assert eur["pays"] == ["Allemagne", "France", "Italie", "Espagne", "Finlande"]
 
 
 def test_hypercroissance_suivie_chaque_semaine():
