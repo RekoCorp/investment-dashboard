@@ -39,7 +39,7 @@ BORNES = {"bourses": (1e-3, 1e7), "changes": (1e-4, 1e6), "taux10": (-1.5, 30), 
           "taux3m": (-1.5, 40), "avance": (50, 130), "bigmac": (-90, 150),
           "fmi_croissance": (-25, 25), "fmi_chomage": (0, 40), "fmi_dette": (0, 300), "fmi_solde": (-30, 20),
           "fmi_courant": (-30, 40), "fmi_inflation": (-10, 100), "fmi_primaire": (-30, 20), "bm_stabilite": (-3, 3), "bm_dependance": (10, 150), "energie": (0, 1000), "fmi_depenses": (5, 80), "fmi_recettes": (5, 80), "fmi_population": (1e5, 2e9), "credit": (-80, 80), "bm_dette_etrangers": (0, 300), "bm_dette_totale": (0, 400), "hongkong": (1e4, 1e8), "styles": (0.1, 1e5),  "crypto": (1e-3, 1e7), "themes": (0.01, 1e5)}
-PAR_CLE = {("crypto", "capi_totale"): (1e11, 1e14), ("matieres", "brent_mensuel"): (5, 250), ("matieres", "wti_mensuel"): (5, 250), ("matieres", "wti_usd"): (-50, 250), ("cycle_us", "prix_conso"): (90, 600), ("bitcoin", "mvrv"): (0.1, 20), ("bitcoin", "hashrate"): (0, 1e11), ("bitcoin", "hauteur"): (8e5, 3e6),
+PAR_CLE = {("crypto", "capi_totale"): (1e11, 1e14), ("matieres", "brent_mensuel"): (5, 250), ("matieres", "wti_mensuel"): (5, 250), ("matieres", "wti_usd"): (-50, 250), ("cycle_us", "prix_conso"): (90, 600), ("bitcoin", "mvrv"): (0.1, 20), ("bitcoin", "hauteur"): (8e5, 3e6),
            ("cycle_us", "m2"): (3000, 60000), ("cycle_us", "pib_nominal"): (5000, 1e5),
            ("zone_euro", "m3"): (-15, 30), ("matieres", "or_usd"): (250, 10000), ("matieres", "brent_usd"): (10, 250),
            ("matieres", "cuivre_usd"): (0.5, 20)}
@@ -201,8 +201,10 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         base = df.index[df.index <= pd.Timestamp(fin.year - 1, 12, 31)]
         base = base[-1] if len(base) else df.index[0]
         u_base = v_base = None
+        valeurs = {}
         for i, (dt, row) in enumerate(df.iterrows()):
             v = float((u * row.values).sum())
+            valeurs[dt] = v
             if i > 0 and dt.month in pc["reequilibrage_mois"] and (dt.year, dt.month) not in deja and df.index[i - 1].month != dt.month:
                 u = w * v / row.values
                 deja.add((dt.year, dt.month))
@@ -236,6 +238,22 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
                     ok(proche(l["reel"], r, 0.02, rel=False), f"suivi : hors inflation {l['nom']}", f"{l['reel']} / {r:.2f}")
                 print(f"SUIVI | {l['nom']} | {l['perf']} % | inflation {l['inflation']} % ({l['periode_inflation']}) | "
                       f"hors inflation {l['reel']} % | en or {l['en_or']} % | {l['refs']}")
+            # 30 derniers jours (en tête de la vue d'ensemble) : recalculé sur la simulation ; inflation = dernier mois publié
+            M = S.get("mois")
+            ok(M is not None and M["perf"] is not None, "suivi : 30 derniers jours présent", str(M))
+            if M and M["perf"] is not None:
+                vs = pd.Series(valeurs)
+                a30 = vs[vs.index <= fin - pd.Timedelta(days=30)]
+                att = (vs.iloc[-1] / a30.iloc[-1] - 1) * 100
+                ok(proche(M["perf"], att, 0.3, rel=False), "suivi : 30 derniers jours", f"affiché {M['perf']:.2f} / recalculé {att:.2f}")
+                ipc = d.get(("prix_indice", pc.get("inflation_pays", "fr")))
+                if ipc is not None and len(ipc.dropna()) >= 2:
+                    ip = ipc.dropna()
+                    im = (ip.iloc[-1] / ip.iloc[-2] - 1) * 100
+                    ok(proche(M["inflation"], im, 0.01, rel=False), "suivi : inflation du dernier mois publié", f"{M['inflation']} / {im:.3f}")
+                    r = ((1 + M["perf"] / 100) / (1 + M["inflation"] / 100) - 1) * 100
+                    ok(proche(M["reel"], r, 0.02, rel=False), "suivi : 30 jours hors inflation", f"{M['reel']} / {r:.2f}")
+                print(f"SUIVI | 30 derniers jours | {M['perf']} % | inflation {M['inflation']} % ({M['periode_inflation']}) | hors inflation {M['reel']} %")
             cur = S["lignes"][-1]
             for ref in pc.get("comparaison") or []:
                 k = "".join(ch for ch in str(ref["ticker"]).lower() if ch.isalnum())
@@ -311,32 +329,26 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         ok(abs(tb["valeur"] - att) <= 0.5 + 1e-9, "capitalisation du bitcoin", f"affiché {tb['valeur']} / recalculé {att:.1f} Md$")
         print(f"VAL | bitcoin/capitalisation | {tb['valeur']} Md$ | {emis:.0f} BTC minés au bloc {hh}")
 
-    # 2j ter. fortes variations : les 5 actifs suivis (poches + suivre_aussi), en euros, recalculés depuis les séries brutes ;
-    # au-dessus du seuil → affichée avec la bonne valeur ; en dessous → absente
-    W = p.get("changements") or {}
-    pcf = cfg["portefeuille"]
-    suivis = [(x["nom"], ("etf", x["isin"]), next((e.get("devise") for e in evals if (e["groupe"], e["cle"]) == ("etf", x["isin"])), "EUR") or "EUR")
-              for x in pcf["poches"]] + [(x["nom"], (x["groupe"], x["cle"]), x.get("devise", "EUR")) for x in pcf.get("suivre_aussi", [])]
-    ok(W.get("actifs") == [n for n, _, _ in suivis], "variations : actifs suivis", str(W.get("actifs")))
-    for cle_v, jours in (("variations_mois", 30), ("variations_an", 365)):
-        aff = {v["nom"]: v["v"] for v in W.get(cle_v, [])}
-        ok(all(abs(v) > W.get("seuil", 5) for v in aff.values()), f"{cle_v} : seulement au-dessus du seuil", str(aff))
-        for nom, k, dev in suivis:
-            if k not in d:
-                continue
-            s = d[k].dropna()
-            if dev.upper() != "EUR":
-                fx = loc_par_eur(dev.lower())
-                s = (s / fx.reindex(s.index.union(fx.index)).ffill().reindex(s.index)).dropna()
-            a0 = s[s.index <= s.index[-1] - pd.Timedelta(days=jours)]
-            if not len(a0):
-                continue
-            att = round(float((s.iloc[-1] / a0.iloc[-1] - 1) * 100), 1)
-            if abs(att) > W.get("seuil", 5):
-                ok(nom in aff and proche(aff[nom], att, 0.11, rel=False), f"{cle_v} : {nom}", f"affiché {aff.get(nom)} / recalculé {att}")
-            else:
-                ok(nom not in aff, f"{cle_v} : {nom} sous le seuil, non affiché", f"recalculé {att}")
-            print(f"VARIATION | {cle_v} | {nom} | {att:+.1f} % | {'affichée' if nom in aff else 'sous le seuil'}")
+    # 2j ter. bitcoin face à la tech américaine : base 100 au premier point commun, dernier point recalculé depuis les séries brutes
+    gt = next((g for g in (p.get("crypto") or {}).get("graphiques", []) if g["id"] == "cr_tech"), None)
+    if gt and ("crypto", "btc") in d and ("bitcoin", "tech_us") in d:
+        sb, sn = d[("crypto", "btc")].dropna(), d[("bitcoin", "tech_us")].dropna()
+        d0 = pd.Timestamp(gt["series"][0]["data"][0][0])
+        for serie_aff, s in zip(gt["series"], (sb, sn)):
+            x0 = s[s.index <= d0]
+            dl = pd.Timestamp(serie_aff["data"][-1][0])
+            x1 = s[s.index <= dl]
+            ok(abs(serie_aff["data"][0][1] - 100) < 1e-6, f"bitcoin / tech : {serie_aff['nom']} part de 100", str(serie_aff["data"][0]))
+            ok((sb.index[-1] - dl).days <= 7 if s is sb else True, "bitcoin / tech : graphique à jour", f"{dl:%d/%m/%Y}")
+            att = x1.iloc[-1] / x0.iloc[-1] * 100
+            ok(proche(serie_aff["data"][-1][1], att, 0.03), f"bitcoin / tech : {serie_aff['nom']} dernier point",
+               f"affiché {serie_aff['data'][-1][1]:.1f} / recalculé {att:.1f}")
+        for x, s in zip(gt.get("perfs", []), (sb, sn)):
+            r1 = s[s.index <= s.index[-1] - pd.Timedelta(days=365)]
+            if x.get("a1") is not None and len(r1):
+                att = (s.iloc[-1] / r1.iloc[-1] - 1) * 100
+                ok(proche(x["a1"], att, 0.15, rel=False), f"bitcoin / tech : {x['nom']} sur 1 an", f"{x['a1']} / {att:.1f}")
+            print(f"TECH | {x['nom']} | 1 an {x.get('a1')} % | 5 ans {x.get('a5')} % par an | 10 ans {x.get('a10')} % par an")
 
     # 2k. bitcoin en onces d'or
     cr = next((g for g in p["crypto"]["graphiques"] if g["id"] == "cr_onces"), None)
@@ -393,13 +405,6 @@ def releve_complet(affich: dict, p: dict) -> None:
         trous = [str(m) for m in pd.period_range(mois.min(), mois.max(), freq="M") if m not in set(mois)] if len(mois) else []
         print(f"FRISE | {f['nom']} | du {mois.min() if len(mois) else '–'} au {mois.max() if len(mois) else '–'} | "
               f"{len(mois)} mois | trous : {len(trous)} {trous[:6]}")
-    cyc = next((g.get("cycles") for g in (p.get("crypto") or {}).get("graphiques", []) if g["id"] == "cr_cycles"), None)
-    if cyc:
-        for k, evs in cyc["evenements"].items():
-            for e in evs:
-                print(f"CYCLE | {k} | halving {e['halving']} | sommet {e['sommet']} ({e['v_sommet']:.4g}) | "
-                      f"creux {e.get('creux', '–')} ({e.get('baisse', float('nan')):.0f} %)")
-        print(f"CYCLE | hypothèse | {cyc['hypothese']}")
     for t in p.get("decision", {}).get("cadrans", []):
         print(f"DÉCISION | {t['nom']} | pays : {', '.join(t['pays']) or '–'}")
     for po in p.get("decision", {}).get("poches", []):
@@ -426,7 +431,7 @@ def main() -> int:
     recalculs(cfg, affich, evals, p)
     pertinence(cfg, affich, p)
     print("\n## Relevé des indicateurs structurels (pour relecture humaine)")
-    for (g, k) in [("bitcoin", "mvrv"), ("bitcoin", "hashrate"), ("cycle_us", "m2"), ("styles", "efficacite"), ("styles", "rarete")]:
+    for (g, k) in [("bitcoin", "mvrv"), ("cycle_us", "m2"), ("styles", "efficacite"), ("styles", "rarete")]:
         s = affich.get((g, k))
         print(f"  {g}/{k} : " + ("absent" if s is None or not len(s) else f"{s.iloc[-1]:,.4g} au {s.index[-1]:%d/%m/%Y}"))
     for r in p["regions"]:

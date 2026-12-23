@@ -2,6 +2,14 @@
 
 Du plus récent au plus ancien. L'état actuel du projet est décrit dans le [README](README.md) ; la fiabilité des données, dans [AUDIT.md](AUDIT.md). Les sections anciennes décrivent le projet tel qu'il était à leur date.
 
+## Vue d'ensemble recentrée sur le portefeuille, crypto allégée (23/12/2026)
+
+- **Mon portefeuille, en tête de la vue d'ensemble** : 30 derniers jours, depuis le 1er janvier, depuis le début. Le chiffre principal est la performance hors inflation (indice officiel des prix ; sur 30 jours, variation du dernier mois publié) ; la performance brute est en gris dessous. La carte quitte la section Portefeuille, qui garde le tableau année par année et l'année en cours. Sa pastille suit aussi l'indice des prix.
+- **Fortes variations retirées** (blocs 1 mois et 1 an, réglage `suivre_aussi`, contrôle du vérificateur).
+- **Boussole des cadrans** : onglet « Tout » par défaut.
+- **Cryptomonnaies** : graphiques MVRV, puissance de calcul et cycles de 4 ans retirés, avec leurs séries et réglages devenus inutiles (puissance de calcul, dates des halvings). Le MVRV reste relevé : il donne le prix réalisé du graphique des planchers. Nouveau graphique **bitcoin face à la tech américaine** (Nasdaq 100, ETF QQQ dividendes réinvestis, secours CNBC et FRED), base 100 au premier jour commun, performances sur 1, 5 et 10 ans affichées sous le graphique. Le vérificateur recalcule le dernier point et la performance sur 1 an.
+- Le vérificateur recalcule aussi la performance sur 30 jours et son inflation.
+
 ## Application Android et fortes variations recentrées (22/12/2026, soir)
 
 - **Application installable** : manifeste, icônes (la boussole des 4 cadrans) et service worker. À la première visite dans Chrome sur Android, un bandeau propose d'ajouter le tableau de bord à l'écran d'accueil ; « Plus tard » le repropose 14 jours après. Raccourcis par appui long : Portefeuille, Vue d'ensemble, Cryptomonnaies. Les liens directs (#portefeuille…) mènent à la bonne section. Hors connexion, la dernière page vue reste lisible ; en ligne, c'est toujours celle du dernier relevé.

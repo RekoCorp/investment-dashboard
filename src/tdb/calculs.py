@@ -524,6 +524,12 @@ def suivi_portefeuille(ctx: Contexte, v: pd.Series, debut: pd.Timestamp) -> dict
             else f"{an} (depuis le {debut:%d/%m})"
         lignes.append(ligne(nom, a, b, en_cours=an == fin.year))
     total = ligne(f"Depuis le début ({debut:%d/%m/%Y})", debut, fin)
+    # 30 derniers jours : l'indice des prix est mensuel, on prend donc la variation du dernier mois publié
+    mois = ligne("30 derniers jours", max(debut, fin - pd.Timedelta(days=30)), fin)
+    if ipc is not None and len(ipc) >= 2 and mois["perf"] is not None:
+        im = (float(ipc.iloc[-1]) / float(ipc.iloc[-2]) - 1) * 100
+        mois.update(inflation=round(im, 4), periode_inflation=f"{ipc.index[-2]:%m/%Y} → {ipc.index[-1]:%m/%Y}",
+                    reel=round(((1 + mois["perf"] / 100) / (1 + im / 100) - 1) * 100, 4))
     ans = (fin - debut).days / 365.25
     if ans >= 1 and total["perf"] is not None:
         total["par_an"] = round(((1 + total["perf"] / 100) ** (1 / ans) - 1) * 100, 4)
@@ -545,7 +551,7 @@ def suivi_portefeuille(ctx: Contexte, v: pd.Series, debut: pd.Timestamp) -> dict
                      cles, refs=[{"valeur": 100, "nom": f"31/12/{fin.year - 1}" if a.year < fin.year else "départ"}],
                      lecture=f"base 100 à la clôture du {a:%d/%m/%Y}, remis à 100 chaque 1er janvier ; en euros, dividendes réinvestis ; "
                              "les ETF américains sont convertis en euros au cours de la BCE")
-    return {"lignes": lignes, "total": total, "refs": [{"nom": r["nom"], "cle": r["cle"]} for r in refs],
+    return {"lignes": lignes, "total": total, "mois": mois, "refs": [{"nom": r["nom"], "cle": r["cle"]} for r in refs],
             "pays_inflation": nom_pays, "graphique_annee": g_an, **ctx.meta(cles)}
 
 
@@ -564,68 +570,6 @@ def bitcoins_emis(hauteur: int) -> float:
         n -= b
         recompense //= 2
     return total / 100_000_000
-
-
-def cycles_crypto(ctx: Contexte, prix: dict) -> dict | None:
-    """Cycles de 4 ans rythmés par les halvings du bitcoin.
-    Faits : halvings, et pour chaque actif le sommet et le creux de chaque cycle, lus dans les cours.
-    Hypothèse (seulement si le cycle se répète) : fenêtres du prochain creux et du prochain sommet, bornées par les durées
-    observées aux cycles complets du bitcoin. Rien de plus n'est extrapolé, et surtout pas un prix."""
-    halv = [pd.Timestamp(str(d)) for d in ctx.cfg["reglages"].get("halvings_bitcoin", [])]
-    btc = prix.get("btc")
-    if len(halv) < 2 or btc is None:
-        return None
-    h = ctx.s("bitcoin", "hauteur")
-    # halvings postérieurs à la liste (2028, 2032…) : datés seuls, au premier relevé où la chaîne a franchi le bloc 210 000 × n
-    if h is not None and len(h.dropna()):
-        hd = h.dropna()
-        for n in range(len(halv) + 1, int(hd.max()) // 210_000 + 1):
-            passe = hd[hd >= 210_000 * n]
-            if len(passe) and passe.index[0] > halv[-1] + pd.Timedelta(days=1000):
-                halv.append(passe.index[0].normalize())
-    # prochain halving : blocs restants × 10 minutes ; à défaut, durée moyenne des cycles passés
-    if h is not None and len(h):
-        prochain_bloc = 210_000 * (int(h.iloc[-1]) // 210_000 + 1)
-        prochain = h.index[-1] + pd.Timedelta(minutes=10 * (prochain_bloc - int(h.iloc[-1])))
-        base_prochain = "hauteur de la chaîne, un bloc toutes les 10 minutes"
-    else:
-        prochain = halv[-1] + pd.Timedelta(days=int(np.mean(np.diff([x.value for x in halv])) / 86400e9))
-        base_prochain = "durée moyenne des cycles passés"
-    bornes = halv + [prochain]
-    evenements = {}
-    for k, s in prix.items():
-        s = s.dropna()
-        ev = []
-        for a, b in zip(bornes[:-1], bornes[1:]):
-            w = s[(s.index >= a) & (s.index < b)]
-            if len(w) < 200 or w.index[0] > a + pd.Timedelta(days=120):     # cycle couvert en entier seulement
-                continue
-            # sommet : dans les 60 premiers % du cycle (sinon la reprise qui précède le halving suivant passerait pour le sommet)
-            fen = w[w.index <= a + (b - a) * 0.6]
-            ds, vs = fen.idxmax(), float(fen.max())
-            apres = w[w.index > ds]
-            complet = b <= s.index[-1]
-            e = {"halving": a.strftime("%Y-%m-%d"), "sommet": ds.strftime("%Y-%m-%d"), "v_sommet": vs, "complet": bool(complet)}
-            if len(apres) and (complet or apres.idxmin() < s.index[-1] - pd.Timedelta(days=60)):
-                dc = apres.idxmin()
-                e.update({"creux": dc.strftime("%Y-%m-%d"), "v_creux": float(apres.min()), "baisse": float(apres.min() / vs - 1) * 100})
-            ev.append(e)
-        evenements[k] = ev
-    complets = [e for e in evenements.get("btc", []) if e["complet"] and "creux" in e]
-    hyp = None
-    if complets:
-        j = lambda a, b: (pd.Timestamp(b) - pd.Timestamp(a)).days
-        h_s = [j(e["halving"], e["sommet"]) for e in complets]
-        s_c = [j(e["sommet"], e["creux"]) for e in complets]
-        cour = [e for e in evenements["btc"] if not e["complet"]]
-        hyp = {"cycles_mesures": len(complets), "jours_halving_sommet": [min(h_s), max(h_s)], "jours_sommet_creux": [min(s_c), max(s_c)],
-               "baisses": [round(min(e["baisse"] for e in complets), 0), round(max(e["baisse"] for e in complets), 0)],
-               "prochain_halving": prochain.strftime("%Y-%m-%d"), "base_prochain_halving": base_prochain}
-        if cour:
-            som = pd.Timestamp(cour[-1]["sommet"])
-            hyp["fenetre_creux"] = [(som + pd.Timedelta(days=min(s_c))).strftime("%Y-%m-%d"), (som + pd.Timedelta(days=max(s_c))).strftime("%Y-%m-%d")]
-        hyp["fenetre_sommet"] = [(prochain + pd.Timedelta(days=min(h_s))).strftime("%Y-%m-%d"), (prochain + pd.Timedelta(days=max(h_s))).strftime("%Y-%m-%d")]
-    return {"halvings": [x.strftime("%Y-%m-%d") for x in halv], "evenements": evenements, "hypothese": hyp}
 
 
 def variations_courtes(s: pd.Series) -> dict:
@@ -722,47 +666,26 @@ def crypto(ctx: Contexte) -> dict:
             gs.append(graphique("cr_planchers", "Bitcoin face à ses deux planchers de long terme", lignes, ctx, cl, log=True, unite="$",
                                 lecture="la moyenne sur 200 semaines a servi de plancher à chaque cycle ; le prix réalisé est le prix "
                                         "d'achat moyen de tous les bitcoins : en dessous, le marché entier est en perte, zone historique d'accumulation"))
-    if mv is not None:
-        gs.append(graphique("cr_mvrv", "MVRV : le marché en gain ou en perte", [{"nom": "MVRV", "data": pts(hebdo(mv), 3)}], ctx,
-                            [("bitcoin", "mvrv")], log=True,
-                            refs=[{"valeur": 1, "nom": "coût moyen"}, {"valeur": 3.5, "nom": "excès"}],
-                            lecture="valeur de marché ÷ valeur réalisée : sous 1, les détenteurs sont en moyenne en perte (creux "
-                                    "historiques) ; au-dessus de 3,5, gains latents extrêmes (sommets historiques)"))
-    hr = ctx.s("bitcoin", "hashrate")
-    if hr is not None:
-        hh = hebdo(hr) / 1e6
-        gs.append(graphique("cr_hashrate", "Puissance de calcul du réseau", [{"nom": "Puissance", "data": pts(hh, 3)},
-                            {"nom": "Moyenne 1 an", "data": pts(hh.rolling(52).mean(), 3), "style": "pointille", "couleur": "gris"}],
-                            ctx, [("bitcoin", "hashrate")], log=True, unite="EH/s",
-                            lecture="l'argent investi par les mineurs pour sécuriser le réseau : une puissance qui monte est un "
-                                    "engagement de long terme ; une chute durable signale des mineurs en difficulté"))
-    cyc = cycles_crypto(ctx, eur)
-    if cyc:
-        H = cyc["hypothese"]
-        lignes_x = [{"date": d, "nom": "halving"} for d in cyc["halvings"]]
-        zones_x = []
-        if H:
-            lignes_x.append({"date": H["prochain_halving"], "nom": "halving estimé", "pointille": True})
-            if H.get("fenetre_creux"):
-                zones_x.append({"debut": H["fenetre_creux"][0], "fin": H["fenetre_creux"][1], "nom": "creux ?", "position": "insideBottom"})
-            zones_x.append({"debut": H["fenetre_sommet"][0], "fin": H["fenetre_sommet"][1], "nom": "sommet ?", "position": "insideTop"})
-        series = []
-        for k, s in eur.items():
-            pts_ev = []
-            for e in cyc["evenements"].get(k, []):
-                pts_ev.append({"date": e["sommet"], "valeur": e["v_sommet"], "nom": "sommet"})
-                if "creux" in e:
-                    pts_ev.append({"date": e["creux"], "valeur": e["v_creux"], "nom": f"creux {e['baisse']:.0f} %"})
-            series.append({"nom": noms[k], "data": pts(hebdo(s)), "points": pts_ev, "couleur": COULEURS_CRYPTO[k]})
-        lect = "lignes verticales : halvings du bitcoin ; ▲ sommet et ▼ creux de chaque cycle, lus dans les cours"
-        if H:
-            lect += (f" ; zones grisées : fenêtres du prochain creux et du prochain sommet si le cycle de 4 ans se répète, bornées par les "
-                     f"{H['cycles_mesures']} cycle(s) complet(s) mesuré(s) du bitcoin (sommet {H['jours_halving_sommet'][0]} à "
-                     f"{H['jours_halving_sommet'][1]} jours après le halving, creux {H['jours_sommet_creux'][0]} à {H['jours_sommet_creux'][1]} "
-                     f"jours après le sommet, baisses de {H['baisses'][0]:.0f} à {H['baisses'][1]:.0f} %). C'est une hypothèse, pas une prévision")
-        gs.insert(1, graphique("cr_cycles", "Les cycles de 4 ans : passés et prochain, si le cycle se répète", series, ctx,
-                               cles + [("bitcoin", "hauteur")], log=True, unite="$", lignes_x=lignes_x, zones_x=zones_x,
-                               cycles=cyc, lecture=lect, note_calcul=f"prochain halving : {H['base_prochain_halving']}" if H else None))
+    # bitcoin face à la tech américaine (Nasdaq 100, ETF QQQ, dividendes réinvestis) : base 100 au premier jour commun, en dollars
+    nq = ctx.s("bitcoin", "tech_us")
+    if btc_usd is not None and nq is not None and len(nq.dropna()) > 260:
+        bh, nh = hebdo(btc_usd.dropna()), hebdo(nq.dropna())
+        j = pd.concat([bh, nh], axis=1, sort=True).ffill(limit=2).dropna()
+        if len(j) > 52:
+            base = j.iloc[0]
+            perfs = []
+            for nom, s in (("Bitcoin", btc_usd.dropna()), ("Nasdaq 100", nq.dropna())):
+                pp = perf_periodes(s[s.index >= j.index[0]], (1, 5, 10))
+                perfs.append({"nom": nom, **{k: round(float(v), 1) for k, v in pp.items()}})
+            fmt = lambda x: "–" if x is None else f"{x:+.0f} %".replace("-", "−")
+            gs.append(graphique("cr_tech", "Bitcoin face à la tech américaine (Nasdaq 100)",
+                                [{"nom": "Bitcoin", "data": pts(j.iloc[:, 0] / base.iloc[0] * 100), "couleur": COULEURS_CRYPTO["btc"]},
+                                 {"nom": "Nasdaq 100 (QQQ)", "data": pts(j.iloc[:, 1] / base.iloc[1] * 100), "couleur": "texte", "epais": True}],
+                                ctx, [("crypto", "btc"), ("bitcoin", "tech_us")], log=True, perfs=perfs,
+                                refs=[{"valeur": 100, "nom": f"{j.index[0]:%m/%Y}"}],
+                                lecture=f"base 100 le {j.index[0]:%d/%m/%Y}, en dollars, échelle logarithmique ; Nasdaq 100 dividendes réinvestis · "
+                                        + " · ".join(f"{x['nom']} : 1 an {fmt(x.get('a1'))}, 5 ans {fmt(x.get('a5'))} par an, 10 ans {fmt(x.get('a10'))} par an"
+                                                     for x in perfs)))
     tab = [{"nom": noms[k], **perf_periodes(s, (1, 3, 5)), "perte_max": float((s / s.cummax() - 1).min() * 100),
             "recul": float((s.iloc[-1] / s.max() - 1) * 100)} for k, s in eur.items()]
     return {"tuiles": tuiles, "graphiques": gs, "tableau": tab}
@@ -991,47 +914,14 @@ def mieux_geres(ctx: Contexte, sante_tab: dict) -> list:
     return out
 
 
-SEUIL_VARIATION = 5.0     # en % : en dessous, une variation n'est pas affichée
-
-
-def actifs_suivis(ctx: Contexte) -> list:
-    """Les actifs dont on suit les fortes variations, en euros : chaque poche du portefeuille, puis `suivre_aussi`."""
-    pf = ctx.cfg["portefeuille"]
-    out = []
-    for p in pf.get("poches", []):
-        s = ctx.s("etf", p["isin"])
-        e = ctx.etat.get(("etf", p["isin"]), {})
-        out.append((p["nom"], ctx.en_eur(s.dropna(), e.get("devise", "EUR")) if s is not None else None, ("etf", p["isin"])))
-    for a in pf.get("suivre_aussi", []):
-        s = ctx.s(a["groupe"], a["cle"])
-        out.append((a["nom"], ctx.en_eur(s.dropna(), a.get("devise", "EUR")) if s is not None else None, (a["groupe"], a["cle"])))
-    return out
-
-
 def changements(ctx: Contexte, sig: dict, zones: list, pf: dict, sante: dict) -> dict:
-    """Ce qui a changé : cadrans sur le dernier mois (les règles sont mensuelles) ; fortes variations (plus de 5 %) sur 1 mois
-    et sur 1 an des actifs suivis : les poches du portefeuille et le bitcoin (config/portefeuille.yaml, `suivre_aussi`)."""
-    out = {"regimes": [], "variations_mois": [], "variations_an": [], "seuil": SEUIL_VARIATION,
-           "actifs": [nom for nom, _, _ in actifs_suivis(ctx)]}
+    """Ce qui a changé : changements de cadran sur le dernier mois (les règles sont mensuelles)."""
+    out = {"regimes": []}
     for z in ([{"cle": "monde", "nom": "Monde"}] if "monde" in sig else []) + zones:
         r = sig.get(z["cle"], {}).get("regimes")
         if r is not None and len(r) > 1 and r.iloc[-1] != r.iloc[-2]:
             out["regimes"].append({"nom": z["nom"], "avant": REGIMES[int(r.iloc[-2])], "apres": REGIMES[int(r.iloc[-1])],
                                    "mois": r.index[-1].strftime("%m/%Y")})
-    for cle, jours in (("variations_mois", 30), ("variations_an", 365)):
-        for nom, s, k in actifs_suivis(ctx):
-            if s is None or len(s) < 10:
-                continue
-            p = s[s.index <= s.index[-1] - pd.Timedelta(days=jours)]
-            if len(p):
-                v = round(float((s.iloc[-1] / p.iloc[-1] - 1) * 100), 1)
-                if abs(v) <= SEUIL_VARIATION:     # seules les fortes variations sont montrées
-                    continue
-                m = ctx.meta([k])          # chaque ligne garde la pastille et la date de sa propre série
-                out[cle].append({"nom": nom, "v": v, "depuis": p.index[-1].strftime("%Y-%m-%d"),
-                                 "statut": m.get("statut", "vert"), "date": s.index[-1].strftime("%Y-%m-%d"), "sources": m.get("sources", []),
-                                 "rythme": m.get("rythme", "")})
-        out[cle] = sorted(out[cle], key=lambda x: -abs(x["v"]))
     return out
 
 
@@ -1140,11 +1030,9 @@ def construire(cfg: dict, donnees: dict, evals: list, demo: bool, genere: str) -
         "cadrans": {"statut": pire, "sources": sorted({s for _, g in regles for s in g.get("sources", [])}),
                     "date": max((g.get("date") for _, g in regles if g.get("date")), default=None), "rythme": RYTHME_CADRANS},
         "perf": etat(grp("bourses") + [("changes", "usd")]),
-        "variations": etat([("etf", p_["isin"]) for p_ in cfg["portefeuille"]["poches"]]
-                           + [(a["groupe"], a["cle"]) for a in cfg["portefeuille"].get("suivre_aussi", [])] + [("changes", "usd")]),
         "themes": etat(grp("themes") + [("matieres", "cuivre_usd")]),
         "crypto": etat(grp("crypto") + grp("bitcoin")),
-        "portefeuille": etat([("etf", p_["isin"]) for p_ in cfg["portefeuille"]["poches"]] + [("changes", "usd")]),
+        "portefeuille": etat([("etf", p_["isin"]) for p_ in cfg["portefeuille"]["poches"]] + [("changes", "usd"), ("prix_indice", cfg["portefeuille"].get("inflation_pays", "fr"))]),
         "classement": etat(grp("taux10")),
     }
     return out

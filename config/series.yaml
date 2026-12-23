@@ -190,10 +190,11 @@ crypto:
 bitcoin:
   # MVRV = cours ÷ prix réalisé : le prix réalisé (coût moyen de tous les bitcoins) s'en déduit exactement
   mvrv: {nom: "Bitcoin : MVRV (valeur de marché ÷ valeur réalisée)", unite: "", frequence: D, publication: "chaque jour (données de la chaîne)", prolonger_memoire_depuis: "2009-01-01", sources: [{type: bgeometrics, metrique: mvrv}]}
-  hauteur: {nom: "Bitcoin : nombre de blocs (pour dater le prochain halving)", unite: "blocs", frequence: D, publication: "en continu (un bloc toutes les 10 minutes environ)",
-            prolonger_memoire_depuis: "2026-12-01", prolonger_avec_secours: oui,   # garde la hauteur relevé après relevé : sert à dater seul les halvings futurs
+  hauteur: {nom: "Bitcoin : nombre de blocs (pour compter les bitcoins minés)", unite: "blocs", frequence: D, publication: "en continu (un bloc toutes les 10 minutes environ)",
+            prolonger_memoire_depuis: "2026-12-01", prolonger_avec_secours: oui,   # garde la hauteur relevé après relevé, même si une source manque
             sources: [{type: hauteur_bitcoin}]}
-  hashrate: {nom: "Bitcoin : puissance de calcul du réseau", unite: "TH/s", frequence: D, fraicheur_jours: 14, masquer_jours: 35, publication: "chaque jour (mempool.space ; en secours Blockchain.com, publiée avec 1 à 2 semaines de retard)", sources: [{type: mempool_hashrate}, {type: blockchain_info, graphique: hash-rate}]}
+  # bitcoin face à la tech américaine : ETF Nasdaq 100 (QQQ), dividendes réinvestis ; l'indice de la FRED en dernier secours (sans dividendes)
+  tech_us: {nom: "Tech américaine : Nasdaq 100 (QQQ)", unite: "$", frequence: D, devise: USD, completer_recent: true, publication: "chaque jour ouvré (cours de clôture, dividendes réinvestis)", sources: [{type: yahoo, ticker: QQQ, ajuste: true}, {type: cnbc, symbole: QQQ}, {type: fred, id: NASDAQ100}]}
 
 # Les 8 secteurs d'hypercroissance : un ETF américain représentatif par secteur, utilisé comme thermomètre
 # (cours en dollars convertis en euros). Ces ETF ne sont pas forcément achetables en Europe : ils servent à suivre le secteur.

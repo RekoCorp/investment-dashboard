@@ -29,7 +29,7 @@ Chiffre = nombre de sources (la première, puis les secours ; le FMI compte pour
 
 Hors tableau : or, pétrole Brent et WTI, cuivre (3 à 4 sources chacun), cryptomonnaies (2 à 3), ETF du portefeuille (Yahoo et CNBC), ETF de comparaison (Yahoo et CNBC), indice des prix du pays du portefeuille (Eurostat en 3 variantes, OCDE, DBnomics, FRED), M2 américaine (Réserve fédérale, FRED).
 
-Restent à source unique, faute d'alternative gratuite et fiable : indice Big Mac (The Economist), stabilité politique (Banque mondiale), MVRV du bitcoin (BGeometrics). Le FMI est un seul fournisseur, mais il est interrogé par deux adresses officielles (DataMapper, puis API SDMX). Sa copie par DBnomics a été écartée : c'est une ancienne édition, et un secours faux est pire que pas de secours.
+Restent à source unique, faute d'alternative gratuite et fiable : indice Big Mac (The Economist), stabilité politique (Banque mondiale), MVRV du bitcoin (BGeometrics, sert au prix réalisé). Le FMI est un seul fournisseur, mais il est interrogé par deux adresses officielles (DataMapper, puis API SDMX). Sa copie par DBnomics a été écartée : c'est une ancienne édition, et un secours faux est pire que pas de secours.
 
 ## 2. Rythme de publication et fraîcheur exigée
 
@@ -43,15 +43,15 @@ Réglé dans `config/reglages.yaml` (`controles`). Au-delà du premier délai, l
 | Deux fois par an | indice Big Mac | 240 jours | 270 jours |
 | Chaque année | FMI (croissance, chômage, dette, solde primaire, dépenses, balance courante), Banque mondiale, énergie | 850 jours | 900 jours |
 
-Certaines séries ont leur propre réglage, par exemple la puissance de calcul du bitcoin (orange après 14 jours). Les relevés ont lieu 4 fois par jour, à 6 h, 11 h, 16 h et 19 h (heure de Paris), avec un rattrapage automatique toutes les 30 minutes si un relevé a été manqué.
+Certaines séries ont leur propre réglage, par exemple le taux à 10 ans australien, publié chaque semaine (orange après 12 jours). Les relevés ont lieu 4 fois par jour, à 6 h, 11 h, 16 h et 19 h (heure de Paris), avec un rattrapage automatique toutes les 30 minutes si un relevé a été manqué.
 
 ## 3. Ce qui est contrôlé à chaque relevé
 
 1. **Sources** : chaque source est essayée dans l'ordre. Un disjoncteur par site évite d'attendre un site en panne. Quand la source principale répond mais a plus d'un jour ouvré de retard, les jours manquants sont repris d'une seconde source, ramenés au même niveau, à condition que les deux évoluent ensemble.
 2. **Mémoire** : si toutes les sources échouent, la dernière valeur valide est gardée (pastille orange), puis retirée une fois trop ancienne.
 3. **Pastilles** : chaque graphique, chaque tableau, chaque case et chaque ligne de variation porte l'état réel des séries qu'il utilise. Aucune pastille n'est écrite en dur, et un test le vérifie. Une « variation inhabituelle » reste signalée tant qu'elle est récente (14 jours pour une série quotidienne, 75 pour une mensuelle), puis devient de l'histoire.
-4. **Tests** (`tests/`, 105 tests) : calculs sur des données connues, formats des sources, page.
-5. **Vérificateur indépendant** (`scripts/verifier.py`, environ 1 650 résultats) : il recalcule autrement les cadrans, les notes de santé, les classements, le baromètre de l'énergie, les bitcoins minés et la capitalisation, ainsi que les fortes variations des 5 actifs suivis, le portefeuille de l'année en cours (rééquilibré et jamais rééquilibré, chaque poche), l'enchaînement des années, le calcul hors inflation et chaque ETF de comparaison. Il contrôle aussi des bornes de plausibilité, les ruptures de niveau des taux et le recoupement du Brent mensuel avec les cours quotidiens. **Un seul écart bloque la publication.**
+4. **Tests** (`tests/`, 104 tests) : calculs sur des données connues, formats des sources, page.
+5. **Vérificateur indépendant** (`scripts/verifier.py`, environ 1 650 résultats) : il recalcule autrement les cadrans, les notes de santé, les classements, le baromètre de l'énergie, les bitcoins minés et la capitalisation, ainsi que le graphique bitcoin face à la tech américaine, le portefeuille sur 30 jours et sur l'année en cours (rééquilibré et jamais rééquilibré, chaque poche), l'enchaînement des années, le calcul hors inflation et chaque ETF de comparaison. Il contrôle aussi des bornes de plausibilité, les ruptures de niveau des taux et le recoupement du Brent mensuel avec les cours quotidiens. **Un seul écart bloque la publication.**
 6. **Contrôle des secours** (`scripts/secours.py`) : chaque secours est testé à chaque relevé, pour savoir avant la panne s'il fonctionne.
 7. **Navigateur réel** (`scripts/controle_page.py`) : la page est ouverte sur ordinateur et sur téléphone. La publication est bloquée en cas d'erreur JavaScript, de case vide, de page sans graphique ou de mise en page écrasée (lignes du bilan de santé et cases des cadrans de moins de 60 pixels).
 8. **Relevé complet** : le journal de chaque exécution liste les dernières valeurs (lignes `VAL`, `CADRAN`, `PAYS`, `MONNAIE`, `SUIVI`, `PORTEFEUILLE`…), pour les comparer à des sources indépendantes. La matrice pays × indicateur s'affiche aussi dans le résumé de l'exécution GitHub.

@@ -37,6 +37,3 @@ cadrans_actifs:
   Récession déflationniste: ["Obligations d'un État sérieux : peu de rendement, mais aucun risque", "Encore mieux si sa monnaie est sous-évaluée"]
   Boom déflationniste: ["Valeurs de croissance : actions, ETF actions"]
 
-# Cycles des cryptomonnaies : dates des « halvings » du bitcoin (la récompense des mineurs est divisée par deux tous les
-# 210 000 blocs, environ tous les 4 ans). Ce sont des faits ; le prochain est estimé à partir de la hauteur de la chaîne.
-halvings_bitcoin: [2012-11-28, 2016-07-09, 2020-05-11, 2024-04-20]

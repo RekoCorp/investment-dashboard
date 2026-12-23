@@ -1140,21 +1140,6 @@ def coinpaprika_global(**_) -> pd.Series:
         raise SourceError(f"CoinPaprika global : format inattendu ({str(e)[:80]})")
 
 
-def mempool_hashrate(debut: str = "2010-01-01", **_) -> pd.Series:
-    """mempool.space (gratuit, sans clé, logiciel libre) : puissance de calcul moyenne du réseau bitcoin, en TH/s
-    (l'API la donne en H/s). Plus fraîche que Blockchain.com, qui publie avec 1 à 2 semaines de retard."""
-    js = _get("https://mempool.space/api/v1/mining/hashrate/all").json()
-    try:
-        s = pd.Series({pd.Timestamp(int(x["timestamp"]), unit="s").normalize(): float(x["avgHashrate"]) / 1e12
-                       for x in js["hashrates"] if x.get("avgHashrate")})
-    except (KeyError, TypeError, ValueError) as e:
-        raise SourceError(f"mempool.space hashrate : format inattendu ({str(e)[:80]})")
-    s = _clean(s.groupby(level=0).last())
-    if not len(s):
-        raise SourceError("mempool.space hashrate : aucune valeur")
-    return s[s.index >= pd.Timestamp(debut)]
-
-
 def blockchain_info(graphique: str, debut: str = "2010-01-01", **_) -> pd.Series:
     """Blockchain.com, graphiques publics (gratuits, sans clé) : ex. hash-rate, mvrv."""
     # « all » donne l'historique (points espacés) ; « 1year » donne l'année récente, jour par jour, jusqu'à la veille
@@ -1186,7 +1171,7 @@ def bis_eer(pays: str, debut: str = "2000-01-01", **_) -> pd.Series:
         return _bis_csv("WS_EER", f"M.N.B.{pays}", debut)
 
 
-SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc, "fed_h6": fed_h6, "owid_energie": owid_energie, "fed_ddp": fed_ddp, "bis_credit": bis_credit, "hkma": hkma, "coinmetrics": coinmetrics, "blockchain_info": blockchain_info, "bgeometrics": bgeometrics, "hauteur_bitcoin": hauteur_bitcoin, "mempool_hashrate": mempool_hashrate, "coingecko_global": coingecko_global, "coinpaprika_global": coinpaprika_global, "imf_weo_dbnomics": imf_weo_dbnomics, "bis_credit_dbnomics": bis_credit_dbnomics}
+SOURCES = {"fred": fred, "coinbase": coinbase, "bigmac": bigmac, "ecb_serie": ecb_serie, "dbnomics": dbnomics, "fred_cross": fred_cross, "ecb": ecb, "eurostat": eurostat, "oecd": oecd, "yahoo": yahoo, "imf": imf, "bis_change": bis_change, "bis_taux": bis_taux, "imf_weo": imf_weo, "stooq": stooq, "bis_immo": bis_immo, "tresor_us": tresor_us, "bls": bls, "nber": nber, "bis_eer": bis_eer, "nyfed": nyfed, "mof_japon": mof_japon, "bundesbank": bundesbank, "banque_canada": banque_canada, "rba": rba, "banque_angleterre": banque_angleterre, "ons": ons, "abs_aus": abs_aus, "statcan": statcan, "estat_japon": estat_japon, "cboe": cboe, "eia": eia, "gold_api": gold_api, "banque_mondiale": banque_mondiale, "cnbc": cnbc, "fed_h6": fed_h6, "owid_energie": owid_energie, "fed_ddp": fed_ddp, "bis_credit": bis_credit, "hkma": hkma, "coinmetrics": coinmetrics, "blockchain_info": blockchain_info, "bgeometrics": bgeometrics, "hauteur_bitcoin": hauteur_bitcoin, "coingecko_global": coingecko_global, "coinpaprika_global": coinpaprika_global, "imf_weo_dbnomics": imf_weo_dbnomics, "bis_credit_dbnomics": bis_credit_dbnomics}
 
 
 def libelle(src: dict) -> str:
@@ -1208,7 +1193,6 @@ def libelle(src: dict) -> str:
         "imf_weo": f"FMI (WEO) {src.get('indicateur')}",
         "imf_weo_dbnomics": f"FMI (WEO) {src.get('indicateur')} via DBnomics",
         "bis_credit_dbnomics": "BRI (crédit) via DBnomics",
-        "mempool_hashrate": "mempool.space",
         "coingecko_global": "CoinGecko",
         "coinpaprika_global": "CoinPaprika",
         "stooq": f"Stooq {src.get('symbole')}",

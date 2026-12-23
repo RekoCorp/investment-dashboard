@@ -132,8 +132,9 @@ table.sante td.note{font-weight:600;text-align:right}table.sante tr.lien{cursor:
 .grille.deux{grid-template-columns:repeat(2,minmax(0,1fr))}@media (max-width:900px){.grille.deux{grid-template-columns:minmax(0,1fr)}}
 .classements{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}@media (max-width:980px){.classements{grid-template-columns:minmax(0,1fr)}}
 .choix-pays{margin-bottom:10px}.choix-pays .puces{margin:0 0 6px;align-items:center}.groupe-pays{font-size:12px;color:var(--texte3);min-width:110px}
-.pf-chiffres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pf-chiffres b{font-size:22px;display:block;margin:2px 0}
-@media (max-width:640px){.pf-chiffres{grid-template-columns:1fr 1fr}.pf-chiffres b{font-size:18px}}
+.perfs{width:100%;font-size:12px;margin:4px 0 2px}.perfs th{font-weight:400;color:var(--texte2);text-align:right}.perfs td{text-align:right;padding:2px 0}.perfs td:first-child{text-align:left}
+.pf-chiffres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.pf-chiffres b{font-size:24px;display:block;margin:2px 0}.pf-chiffres .brut{font-size:12px;color:var(--texte3)}
+@media (max-width:640px){.pf-chiffres{gap:6px}.pf-chiffres b{font-size:18px}.pf-chiffres .msg{font-size:11px}}
 .semaine .ligne .point{margin-right:6px;vertical-align:1px}
 .classements h4{margin:0 0 6px;font-size:13px}.classements a{color:inherit;text-decoration:none;border-bottom:1px dotted var(--texte3)}.rang{color:var(--texte3);width:22px}
 /* téléphone : on garde la grille 2 × 2 (gauche = décroissance, droite = croissance ; haut = prix qui montent), en plus compact */
@@ -281,6 +282,11 @@ function carteGraph(g, haut = false) {
     c.appendChild(el('div', {class: 'legende-r'}, items.join('')));
   }
   const div = el('div', {class: 'zone-graph' + (haut ? ' haut' : '')}); c.appendChild(div);
+  if (g.perfs && g.perfs.length) {          // performances lisibles sans survol (bitcoin face à la tech américaine)
+    const pc = v => v == null ? '–' : `<span class="${v >= 0 ? 'hausse' : 'baisse'}">${v > 0 ? '+' : ''}${NF(v, 0)} %</span>`;
+    c.appendChild(el('table', {class: 'perfs'}, `<tr><th></th><th>1 an</th><th>5 ans, par an</th><th>10 ans, par an</th></tr>` +
+      g.perfs.map(x => `<tr><td>${esc(x.nom)}</td><td>${pc(x.a1)}</td><td>${pc(x.a5)}</td><td>${pc(x.a10)}</td></tr>`).join('')));
+  }
   c.appendChild(pied(g));
   if (!g.series || !g.series.some(s => s.data && s.data.length)) div.outerHTML = '<div class="vide">Données indisponibles</div>';
   else planifier(div, () => g.type === 'aire_empilee' ? optEmpile(g) : g.type === 'regle' ? optRegle(g) : optLigne(g));
@@ -336,12 +342,7 @@ function semaine() {
   const W = D.changements || {};
   const bloc = (titre, lignes) => `<div class="bloc"><h4>${titre}</h4>${lignes.length ? lignes.join('') : '<div class="rien">Rien à signaler</div>'}</div>`;
   const reg = (W.regimes || []).map(r => `<div class="ligne"><span>${esc(r.nom)}</span><span><span class="regime r${REGIME_IDX(r.avant)}" style="opacity:.55">${esc(r.avant)}</span> → <span class="regime r${REGIME_IDX(r.apres)}">${esc(r.apres)}</span></span></div>`);
-  const ligne = v => `<div class="ligne"><span><span class="point p-${v.statut || 'vert'}" title="${esc(STATUT_TXT[v.statut || 'vert'] + ' · du ' + DF(v.depuis) + ' au ' + DF(v.date) + ' · ' + (v.sources || []).join(', '))}"></span>${esc(v.nom)}</span><b class="${v.v >= 0 ? 'hausse' : 'baisse'}">${v.v > 0 ? '▲ +' : '▼ '}${NF(v.v, 1)} %</b></div>`;
-  const seuil = NF(W.seuil || 5, 0);
-  const fortes = (titre, l) => `<div class="bloc"><h4>${titre}</h4>${l.length ? l.map(ligne).join('') : `<div class="rien">Aucune variation de plus de ${seuil} %</div>`}</div>`;
-  return el('div', {class: 'semaine'}, bloc('Changements de cadran sur le dernier mois', reg) +
-    fortes(`Fortes variations sur 1 mois (plus de ${seuil} %)`, W.variations_mois || []) +
-    fortes(`Fortes variations sur 1 an (plus de ${seuil} %)`, W.variations_an || []));
+  return el('div', {class: 'semaine'}, bloc('Changements de cadran sur le dernier mois', reg));
 }
 // pastille d'un bloc : l'état réel des séries qu'il utilise (sources et date au survol) ; rien si l'état est inconnu
 const pastille = k => { const e = (D.etats || {})[k]; if (!e || !e.statut) return '';
@@ -417,11 +418,29 @@ function carteClassements() {
   c.querySelectorAll('a[data-pays]').forEach(a => a.onclick = e => { e.preventDefault(); ouvrirPays(a.dataset.pays); });
   return c;
 }
+// mon portefeuille, en tête de la vue d'ensemble : la performance hors inflation d'abord, ce qui compte ; la performance brute dessous
+function cartePortefeuille() {
+  const P = D.portefeuille || {}, S = P.suivi;
+  if (P.erreur || !S) return null;
+  const pc = v => v == null ? '–' : (v > 0 ? '+' : '') + NF(v, 1) + ' %', cl = v => v == null ? '' : v >= 0 ? 'hausse' : 'baisse';
+  const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  const cur = S.lignes[S.lignes.length - 1], T = S.total, M = S.mois;
+  const bloc = (titre, l, extra) => `<div><div class="msg">${titre}</div><b class="${cl(l && l.reel)}" title="${esc('inflation ' + pc(l && l.inflation) + ' (indice des prix ' + ((l && l.periode_inflation) || '') + ')')}">${pc(l && l.reel)}</b>
+    <div class="brut">avec l'inflation : ${pc(l && l.perf)}</div>${extra || ''}</div>`;
+  const c = el('div', {class: 'carte', style: 'margin-bottom:14px'});
+  c.innerHTML = `<div class="entete"><h3 style="display:flex;align-items:center;gap:6px">${pastille('portefeuille')}${esc(D.portefeuille_nom || 'Mon portefeuille')} : hors inflation</h3></div>
+    <div class="pf-chiffres">
+      ${bloc('30 derniers jours', M)}
+      ${bloc('Depuis le 1er janvier', cur)}
+      ${bloc(`Depuis le début (${DF(P.debut_config)})`, T, T.reel_par_an != null ? `<div class="brut">soit ${pc(T.reel_par_an)} par an hors inflation</div>` : '')}
+    </div>
+    <div class="pied">Hors inflation = ce que le portefeuille a gagné en pouvoir d'achat : (1 + performance) ÷ (1 + inflation) − 1, avec l'indice officiel des prix (${esc(S.pays_inflation)}) ; sur 30 jours, la variation du dernier mois publié · rééquilibré en ${P.reequilibrage_mois.map(m => MOIS[m - 1]).join(' et ')} · en euros, hors frais et fiscalité · données au ${DF(cur.au)} · détail dans la section Portefeuille</div>`;
+  return c;
+}
 function vue() {
   const s = section('vue', 'Vue d\'ensemble');
-  s.appendChild(el('h3', {style: 'margin:0 4px 2px;display:flex;align-items:center;gap:6px'}, pastille('variations') + 'Ce qui a changé'));
-  const A = (D.changements || {}).actifs || [];
-  if (A.length) s.appendChild(el('p', {class: 'msg', style: 'margin:0 4px 8px'}, `Variations suivies, en euros : ${A.map(esc).join(' · ')}`));
+  const pf = cartePortefeuille(); if (pf) s.appendChild(pf);
+  s.appendChild(el('h3', {style: 'margin:0 4px 8px;display:flex;align-items:center;gap:6px'}, pastille('cadrans') + 'Ce qui a changé'));
   s.appendChild(semaine());
   if (D.decision) s.appendChild(carteDecision());
   const en = carteEnergie(); if (en) s.appendChild(en);
@@ -449,7 +468,7 @@ function carteBoussole() {
   if (!B.zones.length) { div.outerHTML = '<div class="vide">Aucune zone placée pour l\'instant : voir la section Fiabilité</div>'; return c; }
   // filtre par région : le Monde reste toujours affiché comme repère ; les parcours ne sont tracés que s'il y a peu de points
   const regions = ['Monde', ...new Set(B.zones.map(z => z.region).filter(r => r && r !== 'Monde')), 'Tout'];
-  let choixR = regions.includes('Asie-Pacifique') ? 'Asie-Pacifique' : 'Tout', graph = null;
+  let choixR = 'Tout', graph = null;
   const puces = el('div', {class: 'puces', style: 'margin:4px 0 0'});
   const visibles = () => B.zones.filter(z => z.region === 'Monde' || choixR === 'Tout' || z.region === choixR);
   const opt = () => { const zs = visibles(); return optQuadrant(zs, false, zs.length > 8); };
@@ -692,14 +711,6 @@ function portefeuille() {
   const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   if (S) {
     const cur = S.lignes[S.lignes.length - 1], T = S.total, cl = v => v == null ? '' : v >= 0 ? 'hausse' : 'baisse';
-    const res = el('div', {class: 'carte', style: 'margin-bottom:12px'});
-    res.innerHTML = `<div class="entete"><h3>${esc(D.portefeuille_nom || 'Mon portefeuille')} : commencé le ${DF(P.debut_config)}</h3></div>
-      <div class="pf-chiffres">
-        <div><div class="msg">Depuis le 1er janvier</div><b class="${cl(cur.perf)}">${pc(cur.perf)}</b><div class="msg">hors inflation ${pc(cur.reel)}</div></div>
-        <div><div class="msg">Depuis le début</div><b class="${cl(T.perf)}">${pc(T.perf)}</b><div class="msg">${T.par_an != null ? pc(T.par_an) + ' par an · ' : ''}hors inflation ${pc(T.reel)}</div></div>
-      </div>
-      <div class="pied">${pastille('portefeuille')}Rééquilibré en ${P.reequilibrage_mois.map(m => MOIS[m - 1]).join(' et ')} · en euros, hors frais et fiscalité · inflation : ${esc(S.pays_inflation)} · données au ${DF(cur.au)}</div>`;
-    s.appendChild(res);
     const an = el('div', {class: 'carte defile', style: 'margin-bottom:12px'});
     const R = S.refs;
     const tr = (l, gras) => `<tr style="${gras ? 'font-weight:600' : ''}"><td>${esc(l.nom)}</td><td class="n ${cl(l.perf)}">${pc(l.perf)}</td>

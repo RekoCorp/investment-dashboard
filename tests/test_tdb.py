@@ -954,8 +954,7 @@ def test_allegement_long_terme_du_18_decembre_apres_midi():
     assert [g["id"] for g in P["graphiques"]] == ["pf_perf"]
     assert not {"long", "lien_regimes", "correlations"} & set(P) and P["debut"].endswith("2025")
     assert "derive" not in p["changements"]
-    assert "variations" not in p["changements"]                                  # plus de variations sur 7 jours (22/12)
-    assert "variations_mois" in p["changements"] and "seuils" not in p["changements"]
+    assert set(p["changements"]) == {"regimes"}                                  # fortes variations retirées le 23/12
 
 
 def test_page_demarre_et_fonctions_definies():
@@ -1104,7 +1103,7 @@ def test_espagne_suisse_sans_taiwan():
 def test_crypto_long_terme():
     cfg, ev, p = _payload_demo()
     ids = [g["id"] for g in p["crypto"]["graphiques"]]
-    assert {"cr_planchers", "cr_mvrv", "cr_hashrate"} <= set(ids) and "cr_onces" not in ids
+    assert "cr_planchers" in ids and not {"cr_onces", "cr_mvrv", "cr_hashrate", "cr_cycles"} & set(ids)   # retirés le 23/12
     pl = next(g for g in p["crypto"]["graphiques"] if g["id"] == "cr_planchers")
     assert [s["nom"] for s in pl["series"]] == ["Bitcoin", "Moyenne sur 200 semaines", "Prix réalisé (coût moyen)"]
 
@@ -1216,49 +1215,6 @@ def test_hypercroissance_suivie_chaque_semaine():
     tab = p["themes"]["tableau"]
     assert "Cuivre" in [l["nom"] for l in tab]
     assert all({"s1", "m1", "a1"} <= set(l) for l in tab)
-
-
-def test_cycles_crypto_sur_un_historique_connu():
-    """Cycles du bitcoin reconstitués à grands traits : sommets fin 2017 et fin 2021, creux un an plus tard."""
-    import numpy as np
-    from tdb import calculs
-    j = pd.date_range("2014-09-17", "2026-12-18", freq="D")
-    pts_ = {"2014-09-17": 450, "2015-01-14": 180, "2016-07-09": 650, "2017-12-17": 19500, "2018-12-15": 3200,
-            "2020-05-11": 8600, "2021-11-08": 67500, "2022-11-21": 15800, "2024-03-13": 73000, "2024-04-20": 64000, "2025-10-06": 124700,
-            "2026-12-18": 45000}
-    x = pd.Series({pd.Timestamp(k): float(v) for k, v in pts_.items()}).reindex(j).interpolate("time")
-    x = np.exp(np.log(x).interpolate())
-    class Ctx:
-        cfg = {"reglages": {"halvings_bitcoin": ["2012-11-28", "2016-07-09", "2020-05-11", "2024-04-20"]}}
-        def s(self, g, k):
-            return pd.Series([980_000.0], index=[pd.Timestamp("2026-12-18")]) if (g, k) == ("bitcoin", "hauteur") else None
-    c = calculs.cycles_crypto(Ctx(), {"btc": x})
-    ev = c["evenements"]["btc"]
-    assert [e["sommet"] for e in ev] == ["2017-12-17", "2021-11-08", "2025-10-06"]
-    assert [e.get("creux") for e in ev[:2]] == ["2018-12-15", "2022-11-21"]
-    H = c["hypothese"]
-    assert H["cycles_mesures"] == 2 and H["jours_halving_sommet"] == [526, 546] and H["jours_sommet_creux"] == [363, 378]
-    assert H["prochain_halving"].startswith("2028")                       # 1 050 000e bloc
-    assert H["fenetre_sommet"][0] > H["prochain_halving"]
-
-
-def test_halving_futur_date_seul():
-    """Après 2028, aucune liste à tenir : le halving est daté au premier relevé où la chaîne dépasse le bloc 1 050 000."""
-    import numpy as np
-    from tdb import calculs
-    j = pd.date_range("2014-09-17", "2029-06-30", freq="D")
-    x = pd.Series(np.exp(np.linspace(np.log(400), np.log(90000), len(j))), index=j)
-    hauteur = pd.Series([1_049_990.0, 1_050_003.0, 1_062_000.0],
-                        index=pd.to_datetime(["2028-04-10", "2028-04-11", "2028-06-30"]))
-    class Ctx:
-        cfg = {"reglages": {"halvings_bitcoin": ["2012-11-28", "2016-07-09", "2020-05-11", "2024-04-20"]}}
-        def s(self, g, k):
-            return hauteur if (g, k) == ("bitcoin", "hauteur") else None
-    c = calculs.cycles_crypto(Ctx(), {"btc": x})
-    assert c["halvings"][-1] == "2028-04-11" and len(c["halvings"]) == 5
-    assert c["hypothese"] is None or c["hypothese"]["prochain_halving"].startswith("2032")
-
-
 def test_cadrans_et_classements_jamais_figes():
     """Les lignes « aujourd'hui » des cadrans suivent les données : on change les notes, la ligne change."""
     cfg, ev, p = _payload_demo()
@@ -1293,11 +1249,12 @@ def test_dette_detenue_par_l_etranger(monkeypatch):
 
 
 def test_secours_partout_ou_possible():
-    """Redondance : FMI, BRI et puissance de calcul ont chacun une seconde source."""
+    """Redondance : FMI, BRI et tech américaine ont chacun une seconde source."""
     cfg = donnees.charger_config()
     assert [s["type"] for s in cfg["series"]["fmi_dette"]["fr"]["sources"]] == ["imf_weo"]      # deux adresses officielles dans imf_weo
     assert [s["type"] for s in cfg["series"]["credit"]["fr"]["sources"]] == ["bis_credit", "bis_credit_dbnomics"]
-    assert [s["type"] for s in cfg["series"]["bitcoin"]["hashrate"]["sources"]] == ["mempool_hashrate", "blockchain_info"]
+    assert [s["type"] for s in cfg["series"]["bitcoin"]["tech_us"]["sources"]] == ["yahoo", "cnbc", "fred"]
+    assert "hashrate" not in cfg["series"]["bitcoin"] and "halvings_bitcoin" not in cfg["reglages"]
 
 
 def test_bitcoins_emis_et_capitalisation():
@@ -1308,8 +1265,6 @@ def test_bitcoins_emis_et_capitalisation():
     cfg, ev, p = _payload_demo()
     tb = p["crypto"]["tuiles"][0]
     assert tb["emis"] and tb["hauteur"] and tb["titre"] == "Capitalisation du bitcoin"
-    noms = {v["nom"] for k in ("variations_mois", "variations_an") for v in p["changements"][k]}
-    assert not {"Ethereum", "Solana"} & noms                                     # seulement dans la section Cryptomonnaies
 
 
 def test_barometre_energie_sur_un_historique_connu():
@@ -1429,41 +1384,9 @@ def test_aucune_pastille_figee():
     fixes = [l for l in page.splitlines() if 'class="point p-vert"' in l and "pilule" not in l]
     assert not fixes, fixes
     cfg, ev, p = _payload_demo()
-    for k in ("cadrans", "perf", "variations", "themes", "crypto", "portefeuille", "classement"):
+    for k in ("cadrans", "perf", "themes", "crypto", "portefeuille", "classement"):
         assert p["etats"][k]["statut"] in ("vert", "orange", "rouge") and p["etats"][k]["sources"], k
-    assert all("statut" in v and v["date"] for k in ("variations_mois", "variations_an") for v in p["changements"][k])
-
-
-def test_fortes_variations_seulement_les_actifs_suivis_au_dessus_de_5_pourcent():
-    """Vue d'ensemble : les 4 poches et le bitcoin seulement, en euros, sur 1 mois et 1 an, et seulement au-delà de 5 %."""
-    cfg, ev, p = _payload_demo()
-    W = p["changements"]
-    attendus = [x["nom"] for x in cfg["portefeuille"]["poches"]] + ["Bitcoin"]
-    assert W["actifs"] == attendus and W["seuil"] == 5
-    assert set(W) == {"regimes", "variations_mois", "variations_an", "seuil", "actifs"}
-    for k in ("variations_mois", "variations_an"):
-        assert all(v["nom"] in attendus and abs(v["v"]) > 5 and v["depuis"] < v["date"] for v in W[k]), W[k]
-        assert [abs(v["v"]) for v in W[k]] == sorted((abs(v["v"]) for v in W[k]), reverse=True)
-
-    # calcul exact sur des séries connues : +10 % sur un mois → affiché ; +4 % → caché ; −6 % → affiché
-    class C(calculs.Contexte):
-        def __init__(self):
-            pass
-    jours = pd.bdate_range("2025-01-01", "2026-12-21")
-    def serie(fin_sur_mois):
-        s = pd.Series(100.0, index=jours)
-        s.iloc[-1] = 100 * (1 + fin_sur_mois / 100)
-        return s
-    ctx = C()
-    ctx.cfg = {"portefeuille": {"poches": [{"nom": "A", "isin": "a"}, {"nom": "B", "isin": "b"}], "suivre_aussi": [{"nom": "C", "groupe": "g", "cle": "c"}]}}
-    ctx.etat = {}
-    ser = {("etf", "a"): serie(10), ("etf", "b"): serie(4), ("g", "c"): serie(-6)}
-    ctx.s = lambda g, k: ser.get((g, k))
-    ctx.meta = lambda cles: {"statut": "vert", "sources": ["test"]}
-    W = calculs.changements(ctx, {}, [], {}, {})
-    assert [(v["nom"], v["v"]) for v in W["variations_mois"]] == [("A", 10.0), ("C", -6.0)]
-
-
+    assert "variations" not in p["etats"]
 def test_application_installable_sur_android():
     """Manifeste valide (nom, icônes 192 et 512, masquable, raccourcis vers des sections qui existent), service worker
     et icônes copiés à la racine du site, liens présents dans la page ; l'installation n'est jamais forcée."""
@@ -1484,3 +1407,31 @@ def test_application_installable_sur_android():
     site = _page.ecrire(p).parent
     for f in ("manifest.webmanifest", "sw.js", "assets/appli/icone-192.png", "assets/appli/icone-masquable-512.png"):
         assert (site / f).exists(), f
+
+
+def test_portefeuille_en_tete_hors_inflation_30_jours():
+    """Vue d'ensemble : 30 derniers jours, depuis le 1er janvier et depuis le début, hors inflation en principal.
+    Sur 30 jours, l'inflation est la variation du dernier mois publié de l'indice officiel."""
+    cfg, ev, p = _payload_demo()
+    S = p["portefeuille"]["suivi"]
+    M = S["mois"]
+    assert M["nom"] == "30 derniers jours" and M["perf"] is not None and M["inflation"] is not None
+    assert abs(((1 + M["perf"] / 100) / (1 + M["inflation"] / 100) - 1) * 100 - M["reel"]) < 1e-3
+    assert (pd.Timestamp(M["au"]) - pd.Timestamp(M["du"])).days == 30
+    assert "→" in M["periode_inflation"]
+    page = (Path(__file__).parent.parent / "templates" / "index.html").read_text(encoding="utf-8")
+    v = page[page.index("function vue() {"):page.index("function vue() {") + 400]
+    assert v.index("cartePortefeuille()") < v.index("Ce qui a changé")                     # tout en haut
+    assert "${pc(l && l.reel)}</b>" in page and "avec l'inflation : ${pc(l && l.perf)}" in page   # hors inflation en grand, brut en gris
+    assert "let choixR = 'Tout'" in page                                                       # boussole : « Tout » par défaut
+    assert "Fortes variations" not in page
+
+
+def test_bitcoin_face_a_la_tech_americaine():
+    """Graphique bitcoin / Nasdaq 100 : base 100 au premier point commun, deux séries, performances sur 1, 5 et 10 ans."""
+    cfg, ev, p = _payload_demo()
+    g = next(g for g in p["crypto"]["graphiques"] if g["id"] == "cr_tech")
+    assert [s["nom"] for s in g["series"]] == ["Bitcoin", "Nasdaq 100 (QQQ)"] and g["log"]
+    assert all(s["data"][0][1] == 100 and s["data"][0][0] == g["series"][0]["data"][0][0] for s in g["series"])
+    assert [x["nom"] for x in g["perfs"]] == ["Bitcoin", "Nasdaq 100"] and all("a1" in x for x in g["perfs"])
+    assert g["statut"] in ("vert", "orange") and set(g["sources"])

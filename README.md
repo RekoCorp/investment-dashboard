@@ -22,12 +22,12 @@ Page publique : https://rekocorp.github.io/investment-dashboard/
 
 | Partie | Contenu |
 |---|---|
-| **Vue d'ensemble** | Ce qui a changé : changements de cadran sur le dernier mois ; fortes variations (plus de 5 %) sur 1 mois et sur 1 an des actifs que vous suivez : les 4 poches du portefeuille et le bitcoin, en euros. En dessous de 5 %, rien ne s'affiche. **Les cadrans** : la boussole de tous les pays, avec à côté ce que chaque cadran favorise, les pays qui y sont et la poche du portefeuille qui y correspond. **Classements** : pays par note de santé, avec leur taux d'État à 10 ans ; monnaies les plus robustes. **Baromètre de l'énergie** : le pétrole est-il cher ? Le cours du Brent du jour situé dans son histoire depuis 1987, en dollars d'aujourd'hui et en or, avec l'historique du Brent et du WTI en graphique. Carte du monde et historique des régimes. |
+| **Vue d'ensemble** | **Mon portefeuille, hors inflation**, tout en haut : sur les 30 derniers jours, depuis le 1er janvier et depuis le début. Le chiffre principal est le gain de pouvoir d'achat ; la performance brute (avec l'inflation) est en gris dessous. Ce qui a changé : changements de cadran sur le dernier mois. **Les cadrans** : la boussole de tous les pays (onglet « Tout » par défaut), avec à côté ce que chaque cadran favorise, les pays qui y sont et la poche du portefeuille qui y correspond. **Classements** : pays par note de santé, avec leur taux d'État à 10 ans ; monnaies les plus robustes. **Baromètre de l'énergie** : le pétrole est-il cher ? Le cours du Brent du jour situé dans son histoire depuis 1987, en dollars d'aujourd'hui et en or, avec l'historique du Brent et du WTI en graphique. Carte du monde et historique des régimes. |
 | **Monde** | Règle croissance et règle inflation mondiales, côte à côte. Actions mondiales en onces d'or et valeurs d'efficacité ÷ valeurs de rareté, côte à côte. |
 | **Pays** | Un pays à la fois, au choix parmi 14 (la France par défaut). Asie-Pacifique : Japon, Chine, Inde, Corée du Sud, Australie. Amériques : États-Unis, Canada, Mexique. Europe : Allemagne, France, Italie, Espagne, Suisse, Royaume-Uni. Pour chacun : bilan de santé, règle croissance, règle inflation, la bourse en onces d'or, actions ÷ obligations d'État. |
-| **Cryptomonnaies** | Capitalisation de tous les bitcoins minés · capitalisation totale des cryptomonnaies · bitcoin, ethereum et solana en dollars · cycles de 4 ans (halvings, sommets et creux passés, fenêtres si le cycle se répète) · deux planchers de long terme (moyenne sur 200 semaines, prix réalisé) · MVRV · puissance de calcul · bitcoin face à la M2 américaine |
+| **Cryptomonnaies** | Capitalisation de tous les bitcoins minés · capitalisation totale des cryptomonnaies · bitcoin, ethereum et solana en dollars · deux planchers de long terme (moyenne sur 200 semaines, prix réalisé) · bitcoin face à la M2 américaine · bitcoin face à la tech américaine (Nasdaq 100, base 100, avec les performances sur 1, 5 et 10 ans) |
 | **Hypercroissance** | 8 secteurs (IA, robots, métaux, spatial, réseau électrique, nucléaire, quantique, génomique) et le cuivre : 1 semaine, 1 mois, 1 an, 3 ans |
-| **Portefeuille** | Date de départ et deux résultats clés (depuis le 1er janvier, depuis le début) · tableau **année par année**, la plus récente en haut, avec « depuis le début » en dernière ligne (une ligne s'ajoute seule chaque 1er janvier) : performance, inflation du pays choisi, performance hors inflation · **année en cours**, base 100 au 31 décembre et remise à 100 chaque 1er janvier : rééquilibré, jamais rééquilibré, chaque poche, volatilité et pertes maximales · graphique de l'année face aux 5 ETF les plus détenus au monde · vérification automatique des règles d'investissement |
+| **Portefeuille** | Tableau **année par année**, la plus récente en haut, avec « depuis le début » en dernière ligne (une ligne s'ajoute seule chaque 1er janvier) : performance, inflation du pays choisi, performance hors inflation · **année en cours**, base 100 au 31 décembre et remise à 100 chaque 1er janvier : rééquilibré, jamais rééquilibré, chaque poche, volatilité et pertes maximales · graphique de l'année face aux 5 ETF les plus détenus au monde · vérification automatique des règles d'investissement |
 
 Couleurs des cadrans, partout dans la page : **récession inflationniste en rouge**, **boom inflationniste en jaune**, **boom déflationniste en vert**, **récession déflationniste en bleu**.
 
@@ -72,7 +72,6 @@ Limite : le classement ne mesure pas la libre circulation des capitaux. Une monn
 - **Bitcoins minés** : la règle du protocole est appliquée à la hauteur actuelle de la chaîne (50 BTC par bloc au départ, divisés par deux tous les 210 000 blocs). La hauteur est lue chez Blockchain.com, puis chez mempool.space en secours.
 - **Capitalisation du bitcoin** : bitcoins minés × dernier cours.
 - **Capitalisation totale des cryptomonnaies** : jetons en circulation seulement, sans ceux qui restent à émettre (CoinGecko, puis CoinPaprika en secours), affichée à la valeur du jour.
-- **Halvings** : ceux de 2012 à 2024 sont dans `config/reglages.yaml`. Les suivants (2028, 2032…) sont datés automatiquement, au premier relevé où la chaîne franchit le bloc 210 000 × n. Le prochain halving est estimé à partir des blocs restants, à raison d'un bloc toutes les 10 minutes.
 
 ---
 
@@ -95,7 +94,8 @@ Limite : le classement ne mesure pas la libre circulation des capitaux. Une monn
 | Pétrole Brent et WTI, moyennes mensuelles depuis 1987 | EIA (via FRED) | FMI (via DBnomics et FRED) |
 | Indice des prix américain (niveau) | BLS (via FRED) | BLS (API officielle) |
 | Crypto : cours | Yahoo, Coinbase | Coinbase, Yahoo, FRED |
-| Crypto : chaîne du bitcoin | BGeometrics (MVRV), mempool.space (puissance de calcul), Blockchain.com (hauteur) | Blockchain.com, mempool.space |
+| Crypto : chaîne du bitcoin | BGeometrics (MVRV, pour le prix réalisé), Blockchain.com (hauteur) | mempool.space (hauteur) |
+| Tech américaine (Nasdaq 100), face au bitcoin | Yahoo (ETF QQQ, dividendes réinvestis) | CNBC, FRED (indice) |
 | Crypto : capitalisation totale | CoinGecko | CoinPaprika |
 
 Quand une source tombe, la suivante prend le relais. Quand elle répond mais a plus d'un jour ouvré de retard (Yahoo fige parfois les ETF européens), les jours manquants sont repris d'une seconde source et ramenés au même niveau, à condition que les deux sources évoluent ensemble à 0,5 % près sur les 20 derniers jours. Si toutes échouent, la dernière valeur valide est gardée, avec une pastille orange, jusqu'à ce qu'elle devienne trop ancienne : elle est alors retirée.
@@ -106,8 +106,8 @@ Quand une source tombe, la suivante prend le relais. Quand elle répond mais a p
 
 1. **Règle de sécurité** : chaque rythme de publication a une fraîcheur exigée (`config/reglages.yaml`, `controles`). Au-delà, la pastille passe à l'orange. Plus tard encore, la série est retirée des graphiques et des calculs, et listée en bas de la vue d'ensemble avec la raison.
 2. **Pastilles** : verte = fiable · orange = à vérifier (secours utilisé, variation inhabituelle, désaccord entre deux sources) · rouge = retirée. Chaque graphique, tableau, case et ligne de variation porte l'état réel des séries qu'il utilise ; aucune pastille n'est écrite en dur (un test le vérifie). Une variation inhabituelle reste signalée tant qu'elle est récente (14 jours pour une série quotidienne, 75 pour une mensuelle), puis devient de l'histoire.
-3. **Tests automatiques** (`tests/`, 105 tests) : calculs, formats des sources, page. Si un test échoue, rien n'est publié.
-4. **Vérificateur indépendant** (`scripts/verifier.py`) : environ 1 650 résultats sont recalculés par une autre méthode. Cela couvre les cadrans, les notes de santé, r − g, les écarts de taux, les classements, les bitcoins minés et la capitalisation, le baromètre de l'énergie (rang, cours, date, Brent mensuel recoupé avec les cours quotidiens), les fortes variations (chaque actif suivi, affiché seulement au-delà de 5 %) et le portefeuille : année en cours rééquilibrée et jamais rééquilibrée, chaque poche, enchaînement des années, calcul hors inflation, chaque ETF de comparaison. Le vérificateur contrôle aussi des bornes de plausibilité et repère les ruptures de niveau. **Un seul écart bloque la publication** : la page précédente reste en ligne, et le journal dit quel chiffre pose problème.
+3. **Tests automatiques** (`tests/`, 104 tests) : calculs, formats des sources, page. Si un test échoue, rien n'est publié.
+4. **Vérificateur indépendant** (`scripts/verifier.py`) : environ 1 650 résultats sont recalculés par une autre méthode. Cela couvre les cadrans, les notes de santé, r − g, les écarts de taux, les classements, les bitcoins minés et la capitalisation, le baromètre de l'énergie (rang, cours, date, Brent mensuel recoupé avec les cours quotidiens), le graphique bitcoin face à la tech américaine (base 100, dernier point, performance sur 1 an) et le portefeuille : année en cours rééquilibrée et jamais rééquilibrée, chaque poche, 30 derniers jours, enchaînement des années, calcul hors inflation, chaque ETF de comparaison. Le vérificateur contrôle aussi des bornes de plausibilité et repère les ruptures de niveau. **Un seul écart bloque la publication** : la page précédente reste en ligne, et le journal dit quel chiffre pose problème.
 5. **Contrôle des secours** (`scripts/secours.py`) : chaque source de secours est testée à chaque relevé, pour savoir avant la panne si elle fonctionne.
 6. **Contrôle dans un vrai navigateur** (`scripts/controle_page.py`) : la page est ouverte sur ordinateur et sur téléphone. Rien n'est publié en cas d'erreur JavaScript, de case vide, de page sans graphique ou de mise en page écrasée.
 7. **Relevé complet** : le journal de chaque exécution liste les dernières valeurs (lignes `VAL`, `CADRAN`, `PAYS`, `MONNAIE`, `PORTEFEUILLE`, `SUIVI`…), pour les comparer à des sources indépendantes.
@@ -197,8 +197,6 @@ reequilibrage_mois: [4, 10]  # les mois où l'on revient aux parts d'origine
 inflation_pays: fr           # le pays dont l'inflation sert au calcul « hors inflation » (fr, de, us, gb, ch, jp…)
 poches:                      # ses ETF : nom, isin, ticker Yahoo, part en % (les parts font 100)
   - {nom: Or physique (XGDU), isin: DE000A2T0VU5, ticker: XGDU.DE, part: 25, zone: monde}
-suivre_aussi:                # fortes variations de la vue d'ensemble : les poches, plus ces actifs
-  - {nom: Bitcoin, groupe: crypto, cle: btc, devise: USD}
 comparaison:                 # les ETF de référence : ticker Yahoo, devise de cotation, symbole CNBC (secours)
   - {nom: "S&P 500 (Vanguard VOO)", ticker: VOO, devise: USD, cnbc: VOO}
 ```
