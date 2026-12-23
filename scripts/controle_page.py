@@ -49,6 +49,21 @@ async def main() -> int:
             print(f"[{nom}] hauteur minimale : ligne du bilan de santé {h[0]} px · case des cadrans {h[1]} px")
             if h[0] is not None and h[0] < 60 or h[1] is not None and h[1] < 60:
                 erreurs.append(f"{nom} : mise en page écrasée (ligne du bilan {h[0]} px, case des cadrans {h[1]} px)")
+            # boussole des cadrans : chaque point de chaque pays doit donner sa croissance et son inflation au survol
+            # (le 23/12/2026, le dernier point avait changé de format et son infobulle était vide)
+            g = pg.locator("#vue .zone-graph").first
+            if await g.count():
+                await g.scroll_into_view_if_needed(); await pg.wait_for_timeout(1200)
+                ko = await pg.evaluate("""() => { const g = document.querySelector('#vue .zone-graph'), ec = window.echarts && echarts.getInstanceByDom(g);
+                  if (!ec) return ['boussole non dessinée']; const ko = [];
+                  ec.getOption().series.forEach((s, i) => { const n = s.data.length - 1;
+                    for (const j of new Set([n, Math.max(0, n - 3)])) { ec.dispatchAction({type: 'showTip', seriesIndex: i, dataIndex: j});
+                      const tip = [...g.querySelectorAll('div')].filter(d => d.style.position === 'absolute' && d.textContent.includes('croissance')).map(d => d.textContent)[0] || '';
+                      if (!/croissance -?\\d/.test(tip) || !/inflation -?\\d/.test(tip) || /undefined|NaN/.test(tip)) ko.push(s.name); } });
+                  ec.dispatchAction({type: 'hideTip'}); return [...new Set(ko)]; }""")
+                print(f"[{nom}] infobulles de la boussole : {'toutes complètes' if not ko else 'EN DÉFAUT : ' + ', '.join(ko)}")
+                if ko:
+                    erreurs.append(f"{nom} : infobulles de la boussole vides ({', '.join(ko[:5])})")
             print(f"[{nom}] en-tête : {entete}")
             print(f"[{nom}] sections : {sections}")
             print(f"[{nom}] bandeau données simulées : {'OUI' if demo else 'non'} · graphiques dessinés (dernière fiche ouverte) : {graphiques} · cases vides : {vides}")

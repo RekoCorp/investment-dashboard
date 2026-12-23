@@ -506,7 +506,7 @@ function optQuadrant(zs, legende, dense) {
       yAxis: {...ax, name: 'inflation  →', nameLocation: 'middle', nameGap: 8, nameRotate: 90, nameTextStyle: {color: C.texte3, fontSize: 10}},
       legend: {show: legende, type: 'plain', top: 0, left: 0, right: 0, itemWidth: 10, itemHeight: 10, icon: 'circle', textStyle: {color: C.texte2, fontSize: 11}},
       tooltip: {trigger: 'item', confine: true, backgroundColor: C.carte, borderColor: C.axe, textStyle: {color: C.texte, fontSize: 12},
-        formatter: p => `${esc(p.seriesName)} · ${p.data[2]}<br>croissance ${NF(p.data[0], 2)} · inflation ${NF(p.data[1], 2)}`},
+        formatter: p => { const v = p.value || p.data; return `${esc(p.seriesName)} · ${v[2]}<br>croissance ${NF(v[0], 2)} · inflation ${NF(v[1], 2)}`; }},   // dernier point : objet {value, label}
       series};
 }
 

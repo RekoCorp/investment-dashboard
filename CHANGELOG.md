@@ -2,6 +2,11 @@
 
 Du plus récent au plus ancien. L'état actuel du projet est décrit dans le [README](README.md) ; la fiabilité des données, dans [AUDIT.md](AUDIT.md). Les sections anciennes décrivent le projet tel qu'il était à leur date.
 
+## Correction de l'infobulle de la boussole (23/12/2026)
+
+- Survoler (ou toucher) le point d'un pays dans la boussole des cadrans n'affichait plus sa croissance ni son inflation : le dernier point avait changé de format avec les étiquettes. Corrigé.
+- Le contrôle dans le navigateur ouvre maintenant l'infobulle de chaque pays, sur ordinateur et sur téléphone, et bloque la publication si l'une est vide. Essayé sur la version fautive : il l'aurait bloquée.
+
 ## Pays nordiques (23/12/2026)
 
 - **Norvège, Suède, Finlande, Danemark** ajoutés en Europe, avec toutes les données des autres pays : bourse (OSEBX, OMX Stockholm 30, OMX Helsinki 25, OMX Copenhague 25), couronnes (BCE), taux à 10 ans, inflation, Big Mac, FMI, Banque mondiale, crédit privé (BRI), énergie. Ils apparaissent dans la boussole, la carte, le bilan de santé, les classements des pays et des monnaies.
