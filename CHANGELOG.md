@@ -2,6 +2,13 @@
 
 Du plus récent au plus ancien. L'état actuel du projet est décrit dans le [README](README.md) ; la fiabilité des données, dans [AUDIT.md](AUDIT.md). Les sections anciennes décrivent le projet tel qu'il était à leur date.
 
+## Pays nordiques (23/12/2026)
+
+- **Norvège, Suède, Finlande, Danemark** ajoutés en Europe, avec toutes les données des autres pays : bourse (OSEBX, OMX Stockholm 30, OMX Helsinki 25, OMX Copenhague 25), couronnes (BCE), taux à 10 ans, inflation, Big Mac, FMI, Banque mondiale, crédit privé (BRI), énergie. Ils apparaissent dans la boussole, la carte, le bilan de santé, les classements des pays et des monnaies.
+- Essai réel avant publication : toutes les sources répondent, sauf le taux norvégien quotidien (CNBC ne le publie pas). La Norvège utilise donc la moyenne mensuelle officielle, comme l'Inde. Inflation norvégienne : Eurostat en premier (plus rapide que l'OCDE).
+- Borne du solde primaire élargie à +35 % du PIB : la Norvège a dégagé +23 % en 2022 grâce au pétrole, un chiffre réel.
+- Les poids du « Monde » ne changent pas.
+
 ## Vue d'ensemble recentrée sur le portefeuille, crypto allégée (23/12/2026)
 
 - **Mon portefeuille, en tête de la vue d'ensemble** : 30 derniers jours, depuis le 1er janvier, depuis le début. Le chiffre principal est la performance hors inflation (indice officiel des prix ; sur 30 jours, variation du dernier mois publié) ; la performance brute est en gris dessous. La carte quitte la section Portefeuille, qui garde le tableau année par année et l'année en cours. Sa pastille suit aussi l'indice des prix.
