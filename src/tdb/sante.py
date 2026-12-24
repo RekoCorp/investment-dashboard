@@ -263,7 +263,12 @@ def bilan_sante(ctx: Contexte, z: dict, sg: dict) -> dict:
         it["informatif"] = bool(cs["indicateurs"][it["cle"]].get("informatif"))
     comptes = [i for i in items if not i["informatif"]]
     n = len(comptes)
-    out = {"indicateurs": items, "absents": absents, "nb": n, "categorie": "pays avancé" if cat == "avance" else "pays émergent"}
+    # indicateurs que tout pays devrait avoir dans sa note : ceux qui comptent, valables partout
+    attendus = [k for k, d in cs["indicateurs"].items() if (not gardes or k in gardes) and not d.get("informatif")
+                and not d.get("zone_euro_seulement")]
+    manquants = [cs["indicateurs"][k]["nom"] for k in attendus if k not in {i["cle"] for i in comptes}]
+    out = {"indicateurs": items, "absents": absents, "nb": n, "attendus": len(attendus), "manquants": manquants,
+           "partielle": bool(manquants), "categorie": "pays avancé" if cat == "avance" else "pays émergent"}
     if n < cs.get("minimum_indicateurs", 5):
         out.update(note=None, etat="Données insuffisantes", niveau=None)
         return out
@@ -285,6 +290,7 @@ def sante_tableau(zones: list, sante: dict) -> dict:
         cell = {i["cle"]: {"niveau": i["niveau"], "valeur": i["valeur"], "texte": i["texte"], "dec": i["dec"], "unite": i["unite"],
                            "titre": f"{i['nom']} : {i['periode']}"} for i in b.get("indicateurs", [])}
         lignes.append({"cle": z["cle"], "nom": z["nom"], "region": z.get("region"), "note": b.get("note"), "etat": b.get("etat"),
+                       "nb": b.get("nb"), "attendus": b.get("attendus"), "manquants": b.get("manquants", []),
                        "niveau": b.get("niveau"), "cellules": cell})
     lignes.sort(key=lambda l: -1 if l["note"] is None else l["note"], reverse=True)
     return {"colonnes": cols, "lignes": lignes}

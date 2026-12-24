@@ -829,33 +829,14 @@ def barometre_energie(ctx: Contexte) -> dict | None:
             ojour = jour / float(oor.dropna().iloc[-1])
             out["or"] = {"barils_par_once": round(1 / ojour, 1), "rang": round(float((bo < ojour).mean() * 100)),
                          "depuis": bo.index[0].strftime("%Y"), "moyenne_barils": round(float((1 / bo).mean()), 1)}
-    lignes = [{"nom": "Brent (mer du Nord)", "couleur": "texte", "epais": True, "data": pts(pd.concat([reel[reel.index < date], pd.Series([jour], index=[date])]).sort_index())}]
-    cles_g = [("matieres", "brent_mensuel"), ("cycle_us", "prix_conso"), ("matieres", "brent_usd")]
-    # WTI (pétrole américain), même traitement : moyennes mensuelles en dollars d'aujourd'hui, dernier point = cours du jour
-    wm, wj = ctx.s("matieres", "wti_mensuel"), ctx.s("matieres", "wti_usd")
-    if wm is not None and len(wm.dropna()):
-        wm = mensuel(wm.dropna())
-        w_reel = (wm * float(cpi.iloc[-1]) / cpi.reindex(wm.index)).dropna()
-        if wj is not None and len(wj.dropna()):
-            wjd = wj.dropna()
-            w_reel = pd.concat([w_reel[w_reel.index < wjd.index[-1]], pd.Series([float(wjd.iloc[-1])], index=[wjd.index[-1]])]).sort_index()
-            out["wti"] = {"prix": round(float(wjd.iloc[-1]), 2), "date": wjd.index[-1].strftime("%Y-%m-%d"),
-                          "ecart": round(jour - float(wjd.iloc[-1]), 2)}
-        lignes.append({"nom": "WTI (États-Unis)", "data": pts(w_reel), "couleur": "#2f6fdf"})
-        cles_g += [("matieres", "wti_mensuel"), ("matieres", "wti_usd")]
-    out["graphique"] = graphique(
-        "energie_histoire", "Pétrole depuis 1987 : Brent et WTI, en dollars d'aujourd'hui", lignes,
-        ctx, cles_g, unite="$",
-        refs=[{"valeur": round(seuils[25], 1), "nom": "bon marché"}, {"valeur": round(seuils[75], 1), "nom": "cher"},
-              {"valeur": round(seuils[90], 1), "nom": "très cher"}],
-        lecture="moyennes mensuelles corrigées de l'inflation américaine, dernier point : cours du jour ; lignes : 25e, 75e et "
-                "90e centiles du Brent depuis 1987 ; le Brent sert de référence mondiale, le WTI est le pétrole américain")
+    # graphique de l'histoire du pétrole (Brent et WTI) retiré le 24/12/2026 : la jauge et ses repères suffisent
     return out
 
 
 NOMS_DEVISES = {"usd": "Dollar américain", "eur": "Euro", "jpy": "Yen", "cny": "Yuan", "inr": "Roupie indienne",
                 "krw": "Won coréen", "aud": "Dollar australien", "cad": "Dollar canadien", "mxn": "Peso mexicain",
-                "chf": "Franc suisse", "gbp": "Livre sterling"}
+                "chf": "Franc suisse", "gbp": "Livre sterling", "nok": "Couronne norvégienne", "sek": "Couronne suédoise",
+                "dkk": "Couronne danoise"}
 
 
 def monnaies(ctx: Contexte, zones: list, sante: dict) -> dict:
@@ -928,6 +909,7 @@ def mieux_geres(ctx: Contexte, sante_tab: dict) -> list:
         t10 = t10.dropna() if t10 is not None else None
         m = ctx.meta([("taux10", l["cle"])]) if t10 is not None and len(t10) else {}
         out.append({"nom": l["nom"], "cle": l["cle"], "note": l["note"], "etat": l["etat"], "niveau": l["niveau"],
+                    "nb": l.get("nb"), "attendus": l.get("attendus"), "manquants": l.get("manquants", []),
                     "taux10": round(float(t10.iloc[-1]), 2) if m and m.get("statut") != "rouge" else None,
                     "taux10_date": t10.index[-1].strftime("%Y-%m-%d") if m and m.get("statut") != "rouge" else None,
                     "taux10_statut": m.get("statut"), "taux10_sources": m.get("sources", [])})

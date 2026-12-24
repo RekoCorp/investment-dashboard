@@ -39,7 +39,7 @@ BORNES = {"bourses": (1e-3, 1e7), "changes": (1e-4, 1e6), "taux10": (-1.5, 30), 
           "taux3m": (-1.5, 40), "avance": (50, 130), "bigmac": (-90, 150),
           "fmi_croissance": (-25, 25), "fmi_chomage": (0, 40), "fmi_dette": (0, 300), "fmi_solde": (-30, 20),
           "fmi_courant": (-30, 40), "fmi_inflation": (-10, 100), "fmi_primaire": (-30, 35), "bm_stabilite": (-3, 3), "bm_dependance": (10, 150), "energie": (0, 1000), "fmi_depenses": (5, 80), "fmi_recettes": (5, 80), "fmi_population": (1e5, 2e9), "credit": (-80, 80), "bm_dette_etrangers": (0, 300), "bm_dette_totale": (0, 400), "hongkong": (1e4, 1e8), "styles": (0.1, 1e5),  "crypto": (1e-3, 1e7), "themes": (0.01, 1e5)}
-PAR_CLE = {("crypto", "capi_totale"): (1e11, 1e14), ("matieres", "brent_mensuel"): (5, 250), ("matieres", "wti_mensuel"): (5, 250), ("matieres", "wti_usd"): (-50, 250), ("cycle_us", "prix_conso"): (90, 600), ("bitcoin", "mvrv"): (0.1, 20), ("bitcoin", "hauteur"): (8e5, 3e6),
+PAR_CLE = {("crypto", "capi_totale"): (1e11, 1e14), ("matieres", "brent_mensuel"): (5, 250), ("cycle_us", "prix_conso"): (90, 600), ("bitcoin", "mvrv"): (0.1, 20), ("bitcoin", "hauteur"): (8e5, 3e6),
            ("cycle_us", "m2"): (3000, 60000), ("cycle_us", "pib_nominal"): (5000, 1e5),
            ("zone_euro", "m3"): (-15, 30), ("matieres", "or_usd"): (250, 10000), ("matieres", "brent_usd"): (10, 250),
            ("matieres", "cuivre_usd"): (0.5, 20)}
@@ -144,6 +144,26 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         if pz["sante"]["note"] is not None:
             note = round(100 * sum(pts[i["niveau"]] for i in items) / (2 * len(items)))
             ok(note == pz["sante"]["note"], f"{cle} note de santé", f"affichée {pz['sante']['note']} / recalculée {note}")
+        # 2e bis. notes harmonisées : mêmes indicateurs comptés pour tous les pays (ceux de la configuration, valables partout)
+        attendus = {k for k, x in cfg["sante"]["indicateurs"].items() if k in cfg["sante"].get("affiches", [k])
+                    and not x.get("informatif") and not x.get("zone_euro_seulement")}
+        comptes_ = {i["cle"] for i in items}
+        ok(comptes_ <= attendus and pz["sante"].get("attendus") == len(attendus), f"{cle} note sur les indicateurs communs",
+           f"comptés hors liste commune : {sorted(comptes_ - attendus)} · attendus {pz['sante'].get('attendus')} / {len(attendus)}")
+        ok(sorted(pz["sante"].get("manquants", [])) == sorted(cfg["sante"]["indicateurs"][k]["nom"] for k in attendus - comptes_),
+           f"{cle} indicateurs manquants signalés", str(pz["sante"].get("manquants")))
+        # 2e ter. croissance réelle par habitant, recalculée autrement : indice du PIB réel sur 10 ans ÷ rapport des populations
+        g_, pop_ = d.get(("fmi_croissance", cle)), d.get(("fmi_population", cle))
+        if "croissance_actif" in sante and g_ is not None and pop_ is not None:
+            ans = [a_ for a_ in g_.dropna().index if a_ in pop_.index and (a_ - pd.DateOffset(years=1)) in pop_.index][-10:]
+            if len(ans) >= 7:
+                indice = float(np.prod([1 + g_[a_] / 100 for a_ in ans]))
+                rapport = float(pop_[ans[-1]] / pop_[ans[0] - pd.DateOffset(years=1)])
+                att = ((indice / rapport) ** (1 / len(ans)) - 1) * 100
+                ok(proche(sante["croissance_actif"]["valeur"], att, 0.02, rel=False), f"{cle} croissance réelle par habitant",
+                   f"affichée {sante['croissance_actif']['valeur']:.3f} / recalculée {att:.3f} ({ans[0].year}–{ans[-1].year})")
+                print(f"CROISSANCE | {z['nom']} | PIB réel {(indice ** (1 / len(ans)) - 1) * 100:+.2f} %/an | population "
+                      f"{(rapport ** (1 / len(ans)) - 1) * 100:+.2f} %/an | par habitant {att:+.2f} %/an | {ans[0].year}–{ans[-1].year}")
         # 2f. indicateurs FMI : bonne année (jamais une prévision)
         for k in ("croissance", "dette"):
             if k in sante:

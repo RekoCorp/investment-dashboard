@@ -2,7 +2,9 @@
 #
 # Chaque indicateur reçoit un niveau : bien (2 points), moyen (1 point) ou mauvais (0 point).
 # La note du pays = points obtenus ÷ points possibles × 100, sur les indicateurs disponibles (au moins 5).
-# Un indicateur sans donnée sûre et à jour n'est pas compté (règle de sécurité) : il est listé comme absent.
+# Tous les pays sont notés sur les mêmes indicateurs : un indicateur qui n'existe que pour certains pays (l'écart de taux
+# face à l'Allemagne, zone euro seulement) est affiché sans compter. Un indicateur sans donnée sûre et à jour n'est pas
+# compté (règle de sécurité) : il est listé comme absent, et la note est signalée « partielle » (par exemple 15 sur 16).
 #
 # Les seuils sont des repères usuels, pas des lois : réglables ici. Les pays émergents ont des seuils différents
 # (le FMI n'applique plus les mêmes seuils de dette aux pays avancés et émergents).
@@ -107,6 +109,7 @@ indicateurs:
     unite: "pb"
     dec: 0
     zone_euro_seulement: oui   # sans objet hors zone euro (autre monnaie) et pour l'Allemagne (la référence)
+    informatif: oui            # 24/12/2026 : affiché, ne compte plus, pour noter tous les pays sur les mêmes indicateurs
     pourquoi: "Prime exigée par les marchés pour prêter à ce pays plutôt qu'à l'Allemagne, dans la même monnaie : un thermomètre de la confiance."
     avance:   {echelle: [0, 300], bandes: [[-999, 80, bien], [80, 150, moyen], [150, 9999, mauvais]]}
     emergent: {echelle: [0, 300], bandes: [[-999, 80, bien], [80, 150, moyen], [150, 9999, mauvais]]}

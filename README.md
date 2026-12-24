@@ -50,7 +50,7 @@ Dans la grille des cadrans, la colonne de gauche (décroissance : les récession
 
 ### Le baromètre de l'énergie
 
-L'économie, c'est de l'énergie transformée, et cette énergie reste d'abord le pétrole. Le baromètre compare le cours du Brent du jour à toutes les moyennes mensuelles depuis 1987, exprimées en dollars d'aujourd'hui grâce à l'indice des prix américain. Sous le 25e centile de cette histoire, le pétrole est bon marché ; jusqu'au 75e, il est dans la normale ; jusqu'au 90e, il est cher ; au-delà, très cher. Une seconde mesure, indépendante de l'inflation, dit combien de barils achète une once d'or. Le graphique montre l'historique mensuel du Brent (en noir) et du WTI américain (en bleu), avec les zones « bon marché », « cher » et « très cher ». Sources : EIA et FMI (prix mensuels), BLS et Réserve fédérale (indice des prix), cours du jour du Brent et du WTI.
+L'économie, c'est de l'énergie transformée, et cette énergie reste d'abord le pétrole. Le baromètre compare le cours du Brent du jour à toutes les moyennes mensuelles depuis 1987, exprimées en dollars d'aujourd'hui grâce à l'indice des prix américain. Sous le 25e centile de cette histoire, le pétrole est bon marché ; jusqu'au 75e, il est dans la normale ; jusqu'au 90e, il est cher ; au-delà, très cher. Une seconde mesure, indépendante de l'inflation, dit combien de barils achète une once d'or. Sources : EIA et FMI (prix mensuels), BLS et Réserve fédérale (indice des prix), cours du jour du Brent.
 
 ### Le bilan de santé de chaque pays
 
@@ -58,8 +58,10 @@ Chaque indicateur compté vaut 2 points s'il est « bien », 1 s'il est « moyen
 
 | | Indicateurs |
 |---|---|
-| **Comptés dans la note** | croissance réelle par habitant sur 10 ans · chômage · inflation · taux réel à 10 ans · trappe à dette r − g · dette ÷ recettes de l'État · solde primaire · poids de l'État · balance courante · autosuffisance énergétique · excès de crédit privé (BRI) · dépendants pour 100 actifs · stabilité politique · antifragilité des obligations d'État · écart de taux face à l'Allemagne (zone euro) |
-| **Affichés sans compter** | dette publique ÷ PIB · cadran du pays |
+| **Comptés dans la note** | croissance réelle par habitant sur 10 ans · chômage · inflation · taux réel à 10 ans · trappe à dette r − g · dette ÷ recettes de l'État · solde primaire · poids de l'État · balance courante · autosuffisance énergétique · excès de crédit privé (BRI) · dépendants pour 100 actifs · stabilité politique · antifragilité des obligations d'État |
+| **Affichés sans compter** | dette publique ÷ PIB · cadran du pays · écart de taux face à l'Allemagne (zone euro seulement) |
+
+Tous les pays sont notés sur **les mêmes indicateurs**. Un indicateur qui n'existe que pour certains pays (l'écart de taux face à l'Allemagne) est affiché sans compter. Si une donnée manque, faute de source sûre et à jour, la note est calculée sur les autres indicateurs et signalée « partielle » (astérisque dans le classement, détail au survol et sur la fiche du pays).
 
 ### Les monnaies les plus robustes
 
@@ -82,7 +84,7 @@ Limite : le classement ne mesure pas la libre circulation des capitaux. Une monn
 | Change | BCE (cours de référence) | FRED, BRI |
 | Taux d'État à 10 ans | Trésor américain, ministère des Finances du Japon, Banques d'Angleterre, du Canada et d'Australie, Eurostat, OCDE, CNBC (cours du jour) | FRED, OCDE, Eurostat, Bundesbank, DBnomics |
 | Inflation | Instituts nationaux (BLS, ONS, ABS, Statistique Canada, e-Stat), Eurostat, OCDE | FMI, DBnomics, OCDE, FRED |
-| Bourses, ETF, or, pétrole (Brent et WTI), cuivre | Yahoo | CNBC, Stooq, FRED, Gold API, EIA |
+| Bourses, ETF, or, pétrole Brent, cuivre | Yahoo | CNBC, Stooq, FRED, Gold API, EIA |
 | Données budgétaires, chômage, croissance | FMI : années passées seulement, jamais de prévision | deuxième adresse du FMI (API SDMX) |
 | Indice des prix du pays du portefeuille (niveau) | Eurostat (indice harmonisé, base 2025, puis 2015) | Eurostat (variations mensuelles chaînées), BLS pour les États-Unis, OCDE, DBnomics, FRED |
 | ETF de comparaison (VOO, VTI, QQQ, IWDA, VWCE) | Yahoo, dividendes réinvestis | CNBC (les 5) |
@@ -91,7 +93,7 @@ Limite : le classement ne mesure pas la libre circulation des capitaux. Une monn
 | Énergie | Energy Institute, via Our World in Data | deuxième adresse de la même publication |
 | Indice Big Mac | The Economist (données publiées sur GitHub) | — |
 | Masse monétaire M2 américaine | Réserve fédérale (H.6) | FRED |
-| Pétrole Brent et WTI, moyennes mensuelles depuis 1987 | EIA (via FRED) | FMI (via DBnomics et FRED) |
+| Pétrole Brent, moyennes mensuelles depuis 1987 | EIA (via FRED) | FMI (via DBnomics et FRED) |
 | Indice des prix américain (niveau) | BLS (via FRED) | BLS (API officielle) |
 | Crypto : cours | Yahoo, Coinbase | Coinbase, Yahoo, FRED |
 | Crypto : chaîne du bitcoin | BGeometrics (MVRV, pour le prix réalisé), Blockchain.com (hauteur) | mempool.space (hauteur) |
@@ -106,7 +108,7 @@ Quand une source tombe, la suivante prend le relais. Quand elle répond mais a p
 
 1. **Règle de sécurité** : chaque rythme de publication a une fraîcheur exigée (`config/reglages.yaml`, `controles`). Au-delà, la pastille passe à l'orange. Plus tard encore, la série est retirée des graphiques et des calculs, et listée en bas de la vue d'ensemble avec la raison.
 2. **Pastilles** : verte = fiable · orange = à vérifier (secours utilisé, variation inhabituelle, désaccord entre deux sources) · rouge = retirée. Chaque graphique, tableau, case et ligne de variation porte l'état réel des séries qu'il utilise ; aucune pastille n'est écrite en dur (un test le vérifie). Une variation inhabituelle reste signalée tant qu'elle est récente (14 jours pour une série quotidienne, 75 pour une mensuelle), puis devient de l'histoire.
-3. **Tests automatiques** (`tests/`, 106 tests) : calculs, formats des sources, page. Si un test échoue, rien n'est publié.
+3. **Tests automatiques** (`tests/`, 107 tests) : calculs, formats des sources, page. Si un test échoue, rien n'est publié.
 4. **Vérificateur indépendant** (`scripts/verifier.py`) : environ 1 650 résultats sont recalculés par une autre méthode. Cela couvre les cadrans, les notes de santé, r − g, les écarts de taux, les classements, les bitcoins minés et la capitalisation, le baromètre de l'énergie (rang, cours, date, Brent mensuel recoupé avec les cours quotidiens), le graphique bitcoin face à la tech américaine (base 100, dernier point, performance sur 1 an) et le portefeuille : année en cours rééquilibrée et jamais rééquilibrée, chaque poche, 30 derniers jours, performance et apport de chaque poche sur les trois périodes, enchaînement des années, calcul hors inflation, chaque ETF de comparaison. Le vérificateur contrôle aussi des bornes de plausibilité et repère les ruptures de niveau. **Un seul écart bloque la publication** : la page précédente reste en ligne, et le journal dit quel chiffre pose problème.
 5. **Contrôle des secours** (`scripts/secours.py`) : chaque source de secours est testée à chaque relevé, pour savoir avant la panne si elle fonctionne.
 6. **Contrôle dans un vrai navigateur** (`scripts/controle_page.py`) : la page est ouverte sur ordinateur et sur téléphone. Rien n'est publié en cas d'erreur JavaScript, de case vide, de page sans graphique ou de mise en page écrasée.

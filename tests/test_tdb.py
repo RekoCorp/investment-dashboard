@@ -794,7 +794,7 @@ def test_vue_ensemble_et_monde_alleges():
     assert not {"monde_bourse", "petrole", "or", "cuivre_or", "dollar"} & ids and {"monde_rcroiss", "monde_rinfl"} <= ids and "cuivre" not in ids
     us = [z for r in p["regions"] for z in r["zones"] if z["cle"] == "us"][0]
     assert not any("VIX" in g["titre"] for g in us["graphiques"])       # VIX retiré (19/12)
-    assert "dollar_large" not in cfg["series"]["matieres"] and "wti_usd" in cfg["series"]["matieres"]   # WTI de retour (22/12) : comparé au Brent dans le baromètre
+    assert not {"dollar_large", "wti_usd", "wti_mensuel"} & set(cfg["series"]["matieres"])   # WTI retiré avec le graphique du pétrole (24/12)
     assert any(x["isin"] == "DE000A2T0VU5" for x in cfg["portefeuille"]["poches"])
 
 
@@ -1289,10 +1289,9 @@ def test_barometre_energie_sur_un_historique_connu():
     brent_j.iloc[-1] = 30.0
     E = calculs.barometre_energie(Ctx())
     assert E["zone"] == "Bon marché" and E["rang"] == 0
-    assert E["graphique"]["series"][0]["data"][-1] == ["2026-12-18", 30.0]
+    assert E["prix"] == 30.0 and "graphique" not in E                  # graphique du pétrole retiré (24/12)
     cfg, ev, p = _payload_demo()
-    noms = [s["nom"] for s in p["energie"]["graphique"]["series"]]
-    assert noms == ["Brent (mer du Nord)", "WTI (États-Unis)"] and "wti" in p["energie"]
+    assert "graphique" not in p["energie"] and "wti" not in p["energie"]
     M = p["monnaies"]
     assert M["criteres"] == ["inflation", "taux_reel", "courant"]              # « en or, 10 ans » retiré du classement
 
@@ -1480,3 +1479,22 @@ def test_apport_des_poches_somme_exacte_avec_reequilibrage():
     for l in (S["mois"], S["lignes"][-1], S["total"]):
         assert [x["nom"] for x in l["poches"]] == [x["nom"] for x in cfg["portefeuille"]["poches"]]
         assert abs(sum(x["apport"] for x in l["poches"]) - l["perf"]) < 0.01
+
+
+
+def test_notes_de_sante_harmonisees():
+    """Tous les pays sont notés sur les mêmes indicateurs : l'écart face à l'Allemagne (zone euro seulement) est affiché
+    sans compter ; un indicateur manquant rend la note « partielle », avec son nom."""
+    cfg, ev, p = _payload_demo()
+    zones = [z for r in p["regions"] for z in r["zones"] if z.get("sante") and z["sante"].get("note") is not None]
+    assert len(zones) >= 18
+    comptes = {z["cle"]: {i["cle"] for i in z["sante"]["indicateurs"] if not i["informatif"]} for z in zones}
+    base = set.union(*comptes.values())
+    assert "spread" not in base                                              # plus compté nulle part
+    assert all(z["sante"]["attendus"] == len(base) for z in zones)
+    for z in zones:
+        S = z["sante"]
+        assert S["partielle"] == bool(S["manquants"]) and S["nb"] + len(S["manquants"]) == S["attendus"]
+    fr = next(z for z in zones if z["cle"] == "fr")
+    assert any(i["cle"] == "spread" and i["informatif"] for i in fr["sante"]["indicateurs"])   # toujours affiché
+    assert all(g["attendus"] == len(base) for g in p["mieux_geres"])

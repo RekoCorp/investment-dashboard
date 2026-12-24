@@ -2,6 +2,14 @@
 
 Du plus récent au plus ancien. L'état actuel du projet est décrit dans le [README](README.md) ; la fiabilité des données, dans [AUDIT.md](AUDIT.md). Les sections anciennes décrivent le projet tel qu'il était à leur date.
 
+## Notes de santé harmonisées, graphique du pétrole retiré (24/12/2026)
+
+- **Mêmes indicateurs pour tous les pays.** L'écart de taux face à l'Allemagne, qui n'existe que pour la France, l'Italie, l'Espagne et la Finlande, est maintenant affiché sans compter : ces pays étaient notés sur un indicateur de plus que les autres. Le taux réel, r − g et l'antifragilité des obligations mesurent déjà le coût et la confiance de la dette, pour tous.
+- **Note partielle signalée.** Quand un indicateur manque faute de donnée sûre et à jour (aujourd'hui : le crédit privé des pays nordiques, BRI en panne), la note est calculée sur les autres et marquée d'un astérisque dans le classement, avec le détail au survol et sur la fiche du pays.
+- Le vérificateur contrôle que chaque pays est noté sur la liste commune, que les manques sont signalés, et recalcule la croissance réelle par habitant de chaque pays par une autre méthode (indice du PIB sur 10 ans ÷ rapport des populations).
+- **Baromètre de l'énergie** : graphique « Pétrole depuis 1987 : Brent et WTI » retiré, avec les séries du WTI devenues inutiles. La jauge, les repères et la mesure en or restent.
+- Noms des couronnes norvégienne, suédoise et danoise dans le classement des monnaies.
+
 ## Mon portefeuille sur téléphone (24/12/2026)
 
 - Sur téléphone, la carte devient une vraie grille : les noms des poches (avec leur poids) une seule fois à gauche, puis les trois périodes en colonnes, chaque chiffre sur la ligne de sa poche, tout aligné à droite. Titres courts (30 jours, 1er janv., Début) et « brut » au lieu de « avec l'inflation ». L'ordinateur garde sa présentation.

@@ -138,6 +138,7 @@ table.sante td.note{font-weight:600;text-align:right}table.sante tr.lien{cursor:
 .pf-chiffres .pp-l b{font-size:13px;display:inline;margin:0;text-align:right;font-weight:600;white-space:nowrap}
 .pp-n{font-weight:500}.pp-a{font-size:11px;color:var(--texte3);text-align:right;white-space:nowrap;min-width:58px}
 
+.partiel{color:var(--texte3);margin-left:1px}
 .pf-chiffres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(5,auto);grid-auto-flow:column;gap:0 10px}.pf-col{display:contents}.pf-col.pf-noms{display:none}.t-court{display:none}.pf-chiffres b{font-size:24px;display:block;margin:2px 0}.pf-chiffres .brut{font-size:12px;color:var(--texte3)}
 @media (max-width:640px){
   .pf-chiffres{grid-template-columns:46px repeat(3,minmax(0,1fr));gap:0 8px}.pf-chiffres>.pf-col>b{font-size:18px}
@@ -392,7 +393,6 @@ function carteEnergie() {
   const c = el('div', {class: 'carte', style: 'margin:12px 0'});
   const coul = {vert: C.vert || '#1e9e4a', texte: C.texte3, orange: '#e8a000', rouge: C.rouge};
   const seg = [[25, 'Bon marché', coul.vert], [50, 'Dans la normale', '#9aa3ad'], [15, 'Cher', coul.orange], [10, 'Très cher', coul.rouge]];
-  const g = E.graphique;
   const O = E.or ? `<p class="msg" style="margin:6px 0 0">En or : une once achète <b>${NF(E.or.barils_par_once, 1)} barils</b> (moyenne depuis ${esc(E.or.depuis)} : ${NF(E.or.moyenne_barils, 1)}). Le baril est plus cher en or que ${E.or.rang} % des mois depuis ${esc(E.or.depuis)}.</p>` : '';
   c.innerHTML = `<div class="entete"><h3>Baromètre de l'énergie : le pétrole est-il cher ?</h3></div>
     <p class="msg" style="margin:0 0 4px">L'économie, c'est de l'énergie transformée, et cette énergie reste d'abord le pétrole. Un pétrole cher freine la croissance et nourrit l'inflation.</p>`;
@@ -405,7 +405,6 @@ function carteEnergie() {
     <p class="msg" style="margin:10px 0 0">En dollars d'aujourd'hui, le baril est plus cher que <b>${E.rang} %</b> des mois depuis ${esc(E.depuis)}.
       Repères : bon marché sous ${NF(E.seuils['25'], 0)} $, cher au-dessus de ${NF(E.seuils['75'], 0)} $, très cher au-dessus de ${NF(E.seuils['90'], 0)} $.
       Moyenne : ${NF(E.moyenne, 0)} $ ; plus haut : ${NF(E.max, 0)} $ (${esc(E.date_max)}) ; plus bas : ${NF(E.min, 0)} $ (${esc(E.date_min)}).</p>${O}`));
-  corps.appendChild(carteGraph(g));
   c.appendChild(corps);
   c.appendChild(el('div', {class: 'pied'}, `<span class="point p-${E.statut}"></span>${esc((E.sources || []).join(', '))} · cours du Brent au ${DF(E.date)}, moyennes mensuelles depuis 1987 corrigées de l'inflation américaine (indice des prix connu jusqu'à ${E.date_calcul ? DF(E.date_calcul) : '–'}) · zones : 25e, 75e et 90e centiles de l'histoire · recalculé à chaque relevé`));
   return c;
@@ -416,9 +415,9 @@ function carteClassements() {
   const c = el('div', {class: 'carte', style: 'margin:12px 0'});
   const pc = (v, d = 1, plus = true) => v == null ? '–' : (plus && v > 0 ? '+' : '') + NF(v, d);
   const tg = `<div class="defile"><h4>Les pays les mieux gérés</h4><table><tr><th></th><th></th><th style="text-align:right">Note</th><th>État</th><th style="text-align:right">Taux d'État à 10 ans</th></tr>
-    ${G.map((g, k) => `<tr><td class="rang">${k + 1}</td><td><a href="#" data-pays="${esc(g.cle)}">${esc(g.nom)}</a></td><td class="n"><b class="n-${g.niveau}">${g.note}</b>/100</td><td class="n-${g.niveau}">${esc(g.etat)}</td>
+    ${G.map((g, k) => `<tr><td class="rang">${k + 1}</td><td><a href="#" data-pays="${esc(g.cle)}">${esc(g.nom)}</a></td><td class="n"${g.manquants && g.manquants.length ? ` title="${esc('Note partielle : ' + g.nb + ' indicateurs sur ' + g.attendus + ' ; manque ' + g.manquants.join(', ') + ' (pas de donnée sûre et à jour)')}"` : ''}><b class="n-${g.niveau}">${g.note}</b>/100${g.manquants && g.manquants.length ? '<sup class="partiel">*</sup>' : ''}</td><td class="n-${g.niveau}">${esc(g.etat)}</td>
       <td class="n" title="${esc((g.taux10_sources || []).join(', '))}${g.taux10_date ? ' · au ' + DF(g.taux10_date) : ''}">${g.taux10 == null ? '–' : NF(g.taux10, 2) + ' %'} <span class="point p-${g.taux10_statut || 'rouge'}"></span></td></tr>`).join('')}</table>
-    <div class="pied">${pastille('classement')}Note du bilan de santé de chaque pays (mêmes indicateurs, mêmes seuils) · taux : dernier cours relevé (date et source au survol), point vert = fiable</div></div>`;
+    <div class="pied">${pastille('classement')}Note du bilan de santé de chaque pays : les mêmes ${(G[0] || {}).attendus || ''} indicateurs et les mêmes seuils pour tous${G.some(g => g.manquants && g.manquants.length) ? ' · * note partielle : un indicateur manque, faute de donnée sûre et à jour (détail au survol)' : ''} · taux : dernier cours relevé (date et source au survol), point vert = fiable</div></div>`;
   const tm = `<div class="defile"><h4>Les monnaies les plus robustes</h4><table><tr><th></th><th></th>
     <th style="text-align:right">Inflation</th>
     <th style="text-align:right" title="Taux à 10 ans moins inflation">Taux réel</th><th style="text-align:right">Balance courante</th>
@@ -677,7 +676,8 @@ function carteSante(S, nom) {
     ? `<div class="sante-tete"><div><div class="sante-etat">Santé économique : données insuffisantes</div><div class="sante-sous">${S.nb} indicateurs disponibles sur ${S.nb + S.absents.length}</div></div></div>`
     : `<div class="sante-tete"><div class="sante-note n-${S.niveau}">${S.note}<small>/100</small></div>
        <div><div class="sante-etat n-${S.niveau}">Santé économique : ${esc(S.etat)}</div>
-       <div class="sante-sous">${S.nb} indicateurs · seuils de ${esc(S.categorie)} · bien = 2 points, moyen = 1, mauvais = 0</div></div>
+       <div class="sante-sous">${S.attendus ? `${S.nb} indicateurs sur ${S.attendus}, les mêmes pour tous les pays` : `${S.nb} indicateurs`} · seuils de ${esc(S.categorie)} · bien = 2 points, moyen = 1, mauvais = 0</div>
+       ${S.manquants && S.manquants.length ? `<div class="sante-sous">Note partielle : ${S.manquants.map(esc).join(', ')} manque, faute de donnée sûre et à jour ; la note est calculée sur les autres indicateurs.</div>` : ''}</div>
        <div style="flex:1;min-width:220px">${S.forces.map(f => `<span class="puce-n bien">▲ ${esc(f)}</span>`).join('')}${S.faiblesses.map(f => `<span class="puce-n mauvais">▼ ${esc(f)}</span>`).join('')}</div></div>`;
   c.innerHTML = `<div class="entete"><h3>Bilan de santé : ${esc(nom)}</h3></div>${tete}`;
   const j = el('div', {class: 'jauges'});

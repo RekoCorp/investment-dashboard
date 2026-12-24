@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 NIVEAUX = {
-    "matieres": {"brent_usd": (25, 0.35, 0.03), "wti_usd": (23, 0.37, 0.03), "or_usd": (285, 0.16, 0.09),
+    "matieres": {"brent_usd": (25, 0.35, 0.03), "or_usd": (285, 0.16, 0.09),
                  "cuivre_usd": (0.85, 0.25, 0.05)},
     "changes": {"usd": (1.0, 0.08, 0), "jpy": (110, 0.10, 0.01), "cny": (8.2, 0.07, -0.005), "krw": (1150, 0.10, 0.004), "aud": (1.6, 0.10, -0.002),
                 "inr": (45, 0.08, 0.035), "gbp": (0.62, 0.07, 0.01), "cad": (1.4, 0.07, 0.0), "brl": (2.0, 0.15, 0.04), "mxn": (9, 0.12, 0.03),
@@ -59,7 +59,7 @@ def _ou(rng, idx, x0, cible, vitesse, vol, cible_fin=None):
     return pd.Series(out, index=idx)
 
 
-FIN = {"brent_usd": 72, "wti_usd": 68, "or_usd": 3900, "cuivre_usd": 4.6, "usd": 1.08,
+FIN = {"brent_usd": 72, "or_usd": 3900, "cuivre_usd": 4.6, "usd": 1.08,
        "jpy": 163, "cny": 7.8, "hkd": 8.4, "krw": 1520, "twd": 34, "aud": 1.66, "inr": 93, "gbp": 0.86,
        "cad": 1.58, "brl": 6.2, "mxn": 20.5, "idr": 18500,
        "thb": 37, "myr": 4.8, "php": 64, "vnd": 28500, "bdt": 132, "rub": 92, "chf": 0.94,
@@ -103,10 +103,10 @@ def generer(cfg: dict, fin: pd.Timestamp | None = None, graine: int = 7) -> tupl
     for groupe, items in cfg["series"].items():
         for cle, defn in items.items():
             f = defn.get("frequence", "D")
-            if (groupe, cle) in (("matieres", "brent_mensuel"), ("matieres", "wti_mensuel")):   # moyennes mensuelles depuis 1987
+            if (groupe, cle) == ("matieres", "brent_mensuel"):   # moyennes mensuelles depuis 1987
                 m87 = pd.date_range("1987-01-31", fin, freq="ME")
                 s = pd.Series(np.exp(np.cumsum(rng.normal(0.003, 0.08, len(m87)))), index=m87)
-                s = s / s.iloc[-1] * FIN["brent_usd" if cle == "brent_mensuel" else "wti_usd"]
+                s = s / s.iloc[-1] * FIN["brent_usd"]
             elif groupe == "comparaison":
                 dj = pd.bdate_range(debut, fin)
                 s = pd.Series(100 * np.exp(np.cumsum(rng.normal(0.0003, 0.011, len(dj)))), index=dj)
