@@ -2,6 +2,11 @@
 
 Du plus récent au plus ancien. L'état actuel du projet est décrit dans le [README](README.md) ; la fiabilité des données, dans [AUDIT.md](AUDIT.md). Les sections anciennes décrivent le projet tel qu'il était à leur date.
 
+## Mon portefeuille sur téléphone (24/12/2026)
+
+- Sur téléphone, la carte devient une vraie grille : les noms des poches (avec leur poids) une seule fois à gauche, puis les trois périodes en colonnes, chaque chiffre sur la ligne de sa poche, tout aligné à droite. Titres courts (30 jours, 1er janv., Début) et « brut » au lieu de « avec l'inflation ». L'ordinateur garde sa présentation.
+- Le contrôle dans le navigateur mesure l'alignement des poches entre les colonnes, sur ordinateur et sur téléphone, et bloque la publication au-delà de 2 pixels de décalage.
+
 ## Poches sous chaque période (24/12/2026)
 
 - Le détail des poches n'est plus un tableau à part : chaque période (30 jours, depuis le 1er janvier, depuis le début) a sa liste juste sous son chiffre, avec la performance et l'apport de chaque poche. Les trois colonnes sont alignées ligne par ligne, sur ordinateur comme sur téléphone.

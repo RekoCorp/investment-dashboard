@@ -137,9 +137,19 @@ table.sante td.note{font-weight:600;text-align:right}table.sante tr.lien{cursor:
 .pp-l{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:baseline;font-size:13px;padding:3px 0}
 .pf-chiffres .pp-l b{font-size:13px;display:inline;margin:0;text-align:right;font-weight:600;white-space:nowrap}
 .pp-n{font-weight:500}.pp-a{font-size:11px;color:var(--texte3);text-align:right;white-space:nowrap;min-width:58px}
-@media (max-width:640px){.pp-l{grid-template-columns:1fr auto;font-size:12px;gap:0 4px;padding:3px 0 4px}.pp-l b{font-size:12px}.pp-a{grid-column:1 / -1;min-width:0;font-size:10px}}
-.pf-chiffres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(5,auto);grid-auto-flow:column;gap:0 10px}.pf-col{display:contents}.pf-chiffres b{font-size:24px;display:block;margin:2px 0}.pf-chiffres .brut{font-size:12px;color:var(--texte3)}
-@media (max-width:640px){.pf-chiffres{gap:6px}.pf-chiffres b{font-size:18px}.pf-chiffres .msg{font-size:11px}}
+
+.pf-chiffres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(5,auto);grid-auto-flow:column;gap:0 10px}.pf-col{display:contents}.pf-col.pf-noms{display:none}.t-court{display:none}.pf-chiffres b{font-size:24px;display:block;margin:2px 0}.pf-chiffres .brut{font-size:12px;color:var(--texte3)}
+@media (max-width:640px){
+  .pf-chiffres{grid-template-columns:46px repeat(3,minmax(0,1fr));gap:0 8px}.pf-chiffres>.pf-col>b{font-size:18px}
+  .pf-col.pf-noms{display:contents}.t-long{display:none}.t-court{display:inline}
+  .pf-chiffres .msg{font-size:12px;font-weight:600;color:var(--texte)}
+  .pf-chiffres .brut{font-size:11px}
+  .pp{max-width:none;margin:10px 0 4px}
+  .pp-l{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;height:38px;padding:0;gap:0}
+  .pf-noms .pp-l{align-items:flex-start}
+  .pf-col:not(.pf-noms) .pp-n{display:none}.pf-col:not(.pf-noms)>*{text-align:right}
+  .pf-chiffres .pp-l b{font-size:13px}.pp-a{min-width:0;font-size:10px}
+}
 .semaine .ligne .point{margin-right:6px;vertical-align:1px}
 .classements h4{margin:0 0 6px;font-size:13px}.classements a{color:inherit;text-decoration:none;border-bottom:1px dotted var(--texte3)}.rang{color:var(--texte3);width:22px}
 /* téléphone : on garde la grille 2 × 2 (gauche = décroissance, droite = croissance ; haut = prix qui montent), en plus compact */
@@ -426,6 +436,14 @@ function carteClassements() {
 // ce que chaque poche a fait sur la période, juste sous le chiffre de cette période : sa performance (en euros) et son
 // apport en points au portefeuille (poids de la veille × variation du jour, jour après jour : la somme des apports égale
 // la performance brute)
+// téléphone : les noms des poches une seule fois, dans une colonne à gauche, sur les mêmes lignes que leurs chiffres
+function colonneNoms(periodes) {
+  const P0 = (periodes.find(l => l && l.poches && l.poches.length) || {}).poches;
+  if (!P0) return '';
+  const court = n => (n.match(/\(([^)]+)\)\s*$/) || [])[1] || n;
+  return `<div class="pf-col pf-noms"><div class="msg">&nbsp;</div><b>&nbsp;</b><div class="brut">&nbsp;</div><div class="brut"></div>` +
+    `<div class="pp">${P0.map(x => `<div class="pp-l"><span class="pp-n">${esc(court(x.nom))}</span><span class="pp-a">${NF(x.poids, 0)} %</span></div>`).join('')}</div></div>`;
+}
 function listePoches(l) {
   if (!l || !l.poches || !l.poches.length) return '';
   const pc = v => (v > 0 ? '+' : '') + NF(v, 1) + ' %', cl = v => v >= 0 ? 'hausse' : 'baisse';
@@ -442,13 +460,14 @@ function cartePortefeuille() {
   const cur = S.lignes[S.lignes.length - 1], T = S.total, M = S.mois;
   // chaque période donne exactement 5 éléments (titre, chiffre, brut, complément, poches) : la grille les aligne ligne par ligne
   const bloc = (titre, l, extra) => `<div class="pf-col"><div class="msg">${titre}</div><b class="${cl(l && l.reel)}" title="${esc('inflation ' + pc(l && l.inflation) + ' (indice des prix ' + ((l && l.periode_inflation) || '') + ')')}">${pc(l && l.reel)}</b>
-    <div class="brut">avec l'inflation : ${pc(l && l.perf)}</div><div class="brut">${extra || ''}</div>${listePoches(l) || '<div></div>'}</div>`;
+    <div class="brut"><span class="t-long">avec l'inflation : </span><span class="t-court">brut </span>${pc(l && l.perf)}</div><div class="brut">${extra || ''}</div>${listePoches(l) || '<div></div>'}</div>`;
   const c = el('div', {class: 'carte', style: 'margin-bottom:14px'});
   c.innerHTML = `<div class="entete"><h3 style="display:flex;align-items:center;gap:6px">${pastille('portefeuille')}${esc(D.portefeuille_nom || 'Mon portefeuille')} : hors inflation</h3></div>
     <div class="pf-chiffres">
-      ${bloc('30 derniers jours', M)}
-      ${bloc('Depuis le 1er janvier', cur)}
-      ${bloc(`Depuis le début (${DF(P.debut_config)})`, T, T.reel_par_an != null ? `soit ${pc(T.reel_par_an)} par an hors inflation` : '')}
+      ${colonneNoms([M, cur, T])}
+      ${bloc('<span class="t-long">30 derniers jours</span><span class="t-court">30 jours</span>', M)}
+      ${bloc('<span class="t-long">Depuis le 1er janvier</span><span class="t-court">1er janv.</span>', cur)}
+      ${bloc(`<span class="t-long">Depuis le début (${DF(P.debut_config)})</span><span class="t-court">Début</span>`, T, T.reel_par_an != null ? `<span class="t-long">soit </span>${pc(T.reel_par_an)} par an<span class="t-long"> hors inflation</span>` : '')}
     </div>
     <div class="pied">Hors inflation = ce que le portefeuille a gagné en pouvoir d'achat : (1 + performance) ÷ (1 + inflation) − 1, avec l'indice officiel des prix (${esc(S.pays_inflation)}) ; sur 30 jours, la variation du dernier mois publié · sous chaque période : la performance de chaque poche et son apport, les points qu'elle a ajoutés (ou retirés) à la performance avec l'inflation ; les apports s'additionnent exactement à ce total · rééquilibré en ${P.reequilibrage_mois.map(m => MOIS[m - 1]).join(' et ')} · en euros, hors frais et fiscalité · données au ${DF(cur.au)} · détail dans la section Portefeuille</div>`;
   return c;

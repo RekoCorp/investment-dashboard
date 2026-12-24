@@ -64,6 +64,13 @@ async def main() -> int:
                 print(f"[{nom}] infobulles de la boussole : {'toutes complètes' if not ko else 'EN DÉFAUT : ' + ', '.join(ko)}")
                 if ko:
                     erreurs.append(f"{nom} : infobulles de la boussole vides ({', '.join(ko[:5])})")
+            # mon portefeuille (vue d'ensemble) : les poches de chaque période sur les mêmes lignes, dans toutes les colonnes
+            ecart = await pg.evaluate("""() => { const cols = [...document.querySelectorAll('#vue .pf-chiffres .pp')].filter(p => p.offsetParent);
+                if (cols.length < 3) return null; const hauts = cols.map(c => [...c.querySelectorAll('.pp-l')].map(l => Math.round(l.getBoundingClientRect().top)));
+                let max = 0; hauts[0].forEach((h, i) => hauts.forEach(c => { max = Math.max(max, Math.abs((c[i] ?? 1e9) - h)); })); return max; }""")
+            print(f"[{nom}] poches du portefeuille : décalage maximal entre colonnes {ecart} px")
+            if ecart is None or ecart > 2:
+                erreurs.append(f"{nom} : poches du portefeuille mal alignées ({ecart} px)")
             print(f"[{nom}] en-tête : {entete}")
             print(f"[{nom}] sections : {sections}")
             print(f"[{nom}] bandeau données simulées : {'OUI' if demo else 'non'} · graphiques dessinés (dernière fiche ouverte) : {graphiques} · cases vides : {vides}")

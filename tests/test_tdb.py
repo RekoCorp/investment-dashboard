@@ -1422,7 +1422,7 @@ def test_portefeuille_en_tete_hors_inflation_30_jours():
     page = (Path(__file__).parent.parent / "templates" / "index.html").read_text(encoding="utf-8")
     v = page[page.index("function vue() {"):page.index("function vue() {") + 400]
     assert v.index("cartePortefeuille()") < v.index("Ce qui a changé")                     # tout en haut
-    assert "${pc(l && l.reel)}</b>" in page and "avec l'inflation : ${pc(l && l.perf)}" in page   # hors inflation en grand, brut en gris
+    assert "${pc(l && l.reel)}</b>" in page and "avec l'inflation : </span><span class=\"t-court\">brut </span>${pc(l && l.perf)}" in page   # hors inflation en grand, brut en gris
     assert "let choixR = 'Tout'" in page                                                       # boussole : « Tout » par défaut
     assert "Fortes variations" not in page
 
