@@ -201,13 +201,14 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         base = df.index[df.index <= pd.Timestamp(fin.year - 1, 12, 31)]
         base = base[-1] if len(base) else df.index[0]
         u_base = v_base = None
-        valeurs = {}
+        valeurs, unites = {}, {}
         for i, (dt, row) in enumerate(df.iterrows()):
             v = float((u * row.values).sum())
             valeurs[dt] = v
             if i > 0 and dt.month in pc["reequilibrage_mois"] and (dt.year, dt.month) not in deja and df.index[i - 1].month != dt.month:
                 u = w * v / row.values
                 deja.add((dt.year, dt.month))
+            unites[dt] = u.copy()                              # parts détenues après la clôture (rééquilibrage compris)
             if dt == base:
                 u_base, v_base = u.copy(), v                 # positions détenues à la clôture du 31 décembre
         perf_rb = v - 100                                     # depuis le départ (sert au contrôle du suivi annuel)
@@ -254,6 +255,26 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
                     r = ((1 + M["perf"] / 100) / (1 + M["inflation"] / 100) - 1) * 100
                     ok(proche(M["reel"], r, 0.02, rel=False), "suivi : 30 jours hors inflation", f"{M['reel']} / {r:.2f}")
                 print(f"SUIVI | 30 derniers jours | {M['perf']} % | inflation {M['inflation']} % ({M['periode_inflation']}) | hors inflation {M['reel']} %")
+            # ce que chaque poche a fait (vue d'ensemble) : performance de l'ETF entre les deux clôtures, et apport en points
+            # recalculé autrement, avec les parts détenues chaque jour : Σ parts × variation de cours ÷ valeur de départ
+            vs = pd.Series(valeurs)
+            for l in (S.get("mois"), S["lignes"][-1], S["total"]):
+                if not l or not l.get("poches"):
+                    ok(False, f"poches : {l and l['nom']} présentes", "absentes"); continue
+                d0 = vs.index[vs.index <= pd.Timestamp(l["du"])]
+                d0 = d0[-1] if len(d0) else vs.index[0]
+                jours = df.index[(df.index > d0) & (df.index <= fin)]
+                somme = 0.0
+                for j, x in enumerate(l["poches"]):
+                    col = df.columns[j]
+                    ok(x["nom"] == col, f"poches : ordre {col}", x["nom"])
+                    pf_ = (df[col].iloc[-1] / df[col].loc[d0] - 1) * 100
+                    ap = sum(unites[df.index[df.index.get_loc(t_) - 1]][j] * (df[col].loc[t_] - df[col].iloc[df.index.get_loc(t_) - 1]) for t_ in jours) / valeurs[d0] * 100
+                    somme += x["apport"]
+                    ok(proche(x["perf"], pf_, 0.05, rel=False), f"poches : {l['nom']} · {col} performance", f"{x['perf']:.2f} / {pf_:.2f}")
+                    ok(proche(x["apport"], ap, 0.3, rel=False), f"poches : {l['nom']} · {col} apport", f"{x['apport']:.2f} / {ap:.2f}")
+                    print(f"POCHE | {l['nom']} | {col} | {x['perf']:+.2f} % | apport {x['apport']:+.2f} pt | poids {x['poids']} %")
+                ok(proche(somme, l["perf"], 0.01, rel=False), f"poches : {l['nom']} · somme des apports = performance", f"{somme:.3f} / {l['perf']:.3f}")
             cur = S["lignes"][-1]
             for ref in pc.get("comparaison") or []:
                 k = "".join(ch for ch in str(ref["ticker"]).lower() if ch.isalnum())

@@ -2,6 +2,12 @@
 
 Du plus récent au plus ancien. L'état actuel du projet est décrit dans le [README](README.md) ; la fiabilité des données, dans [AUDIT.md](AUDIT.md). Les sections anciennes décrivent le projet tel qu'il était à leur date.
 
+## Ce que chaque poche a fait (24/12/2026)
+
+- **Vue d'ensemble, Mon portefeuille** : sous les trois périodes (30 jours, depuis le 1er janvier, depuis le début), un tableau donne pour chaque poche sa performance en euros et son apport en points au portefeuille, avec son poids actuel. Les apports sont calculés jour après jour (poids de la veille × variation du jour), rééquilibrages compris : leur somme est exactement la performance brute. Sur téléphone, le tableau se resserre (ticker et poids seulement).
+- Le vérificateur recalcule chaque performance et chaque apport par une autre méthode (parts détenues chaque jour × variation de cours) et contrôle que la somme des apports égale la performance.
+- **BRI** : l'ancienne API (v1) répond « 503 » depuis le 22/12 ; l'API v2 est maintenant interrogée en premier, la v1 en secours. Les quatre pastilles rouges du crédit privé des pays nordiques viennent de cette panne.
+
 ## Correction de l'infobulle de la boussole (23/12/2026)
 
 - Survoler (ou toucher) le point d'un pays dans la boussole des cadrans n'affichait plus sa croissance ni son inflation : le dernier point avait changé de format avec les étiquettes. Corrigé.

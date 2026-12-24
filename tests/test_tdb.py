@@ -1435,3 +1435,48 @@ def test_bitcoin_face_a_la_tech_americaine():
     assert all(s["data"][0][1] == 100 and s["data"][0][0] == g["series"][0]["data"][0][0] for s in g["series"])
     assert [x["nom"] for x in g["perfs"]] == ["Bitcoin", "Nasdaq 100"] and all("a1" in x for x in g["perfs"])
     assert g["statut"] in ("vert", "orange") and set(g["sources"])
+
+
+def test_bri_api_v2_puis_v1(monkeypatch):
+    """BRI : l'API v2 d'abord (CSV SDMX 3.0, trimestres « 2026-Q2 ») ; si elle échoue, l'ancienne v1."""
+    from tdb import sources as S
+    appels = []
+    class Rep:
+        def __init__(self, txt): self.text = txt
+    v2 = "STRUCTURE,STRUCTURE_ID,ACTION,FREQ,BORROWERS_CTY,TIME_PERIOD,OBS_VALUE\ndataflow,BIS:WS_CREDIT_GAP(1.0),I,Q,NO,2026-Q1,-3.5\ndataflow,BIS:WS_CREDIT_GAP(1.0),I,Q,NO,2026-Q2,-2.9\n"
+    def faux(url, params=None, headers=None, lent=False):
+        appels.append(url)
+        if "/api/v2/" in url and ok_v2[0]:
+            return Rep(v2)
+        if "/api/v1/" in url:
+            return Rep("TIME_PERIOD,OBS_VALUE\n2026-Q1,-3.4\n")
+        raise S.SourceError(f"{url} : HTTP 503")
+    monkeypatch.setattr(S, "_get", faux)
+    ok_v2 = [True]
+    s = S.bis_credit("NO")
+    assert list(s.round(1)) == [-3.5, -2.9] and s.index[-1] == pd.Timestamp("2026-04-01") and "/api/v2/" in appels[0]
+    ok_v2[0] = False
+    assert list(S.bis_credit("NO")) == [-3.4]                     # la v2 en panne : la v1 prend le relais
+
+
+def test_apport_des_poches_somme_exacte_avec_reequilibrage():
+    """Apport de chaque poche : la somme est exactement la performance du portefeuille, rééquilibrages compris."""
+    jours = pd.bdate_range("2025-01-01", "2026-12-23")
+    rng = np.random.default_rng(3)
+    prix = pd.DataFrame({n: 100 * np.exp(np.cumsum(rng.normal(0, 0.01, len(jours)))) for n in ("A", "B", "C", "D")}, index=jours)
+    v, w = calculs.simuler(prix, np.array([.25, .25, .25, .25]), [4, 10], True)
+    for d0 in (jours[0], pd.Timestamp("2025-12-31"), pd.Timestamp("2026-11-23")):
+        d0 = jours[jours <= d0][-1]
+        P = calculs.apport_des_poches(prix, v, w, d0, jours[-1])
+        assert abs(sum(x["apport"] for x in P) - (v.iloc[-1] / v.loc[d0] - 1) * 100) < 1e-3
+        for x in P:
+            assert abs(x["perf"] - (prix[x["nom"]].iloc[-1] / prix[x["nom"]].loc[d0] - 1) * 100) < 1e-3
+    # sans rééquilibrage, sur une période, l'apport d'une poche = poids de départ × sa performance
+    v2, w2 = calculs.simuler(prix, np.array([.4, .3, .2, .1]), [], False)
+    P = calculs.apport_des_poches(prix, v2, w2, jours[0], jours[-1])
+    assert abs(P[0]["apport"] - 0.4 * P[0]["perf"]) < 1e-3
+    cfg, ev, p = _payload_demo()
+    S = p["portefeuille"]["suivi"]
+    for l in (S["mois"], S["lignes"][-1], S["total"]):
+        assert [x["nom"] for x in l["poches"]] == [x["nom"] for x in cfg["portefeuille"]["poches"]]
+        assert abs(sum(x["apport"] for x in l["poches"]) - l["perf"]) < 0.01

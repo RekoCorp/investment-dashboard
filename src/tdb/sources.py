@@ -408,11 +408,24 @@ def imf(flux: str, cle: str, debut: str = "2000-01-01", agence: str = "IMF.STA",
 
 # --- BRI (Banque des règlements internationaux) : changes contre dollar, taux directeurs ----------------
 def _bis_csv(flux: str, cle: str, debut: str) -> pd.Series:
-    r = _get(f"https://stats.bis.org/api/v1/data/{flux}/{cle}/all", params={"format": "csv", "startPeriod": debut[:10]})
-    df = pd.read_csv(io.StringIO(r.text))
-    if "TIME_PERIOD" not in df or "OBS_VALUE" not in df:
-        raise SourceError(f"BRI {flux} {cle} : format inattendu")
-    return _clean(df.set_index("TIME_PERIOD")["OBS_VALUE"])
+    """BRI : l'API v2 (SDMX 3.0, celle que la BRI demande d'utiliser), puis l'ancienne v1 (en panne du 22 au 24/12/2026)."""
+    essais = [(f"https://stats.bis.org/api/v2/data/dataflow/BIS/{flux}/~/{cle}", None,
+               {"Accept": "application/vnd.sdmx.data+csv;version=2.0.0, text/csv"}),
+              (f"https://stats.bis.org/api/v1/data/{flux}/{cle}/all", {"format": "csv", "startPeriod": debut[:10]}, None)]
+    erreurs = []
+    for url, params, entetes in essais:
+        try:
+            r = _get(url, params=params, headers=entetes)
+            df = pd.read_csv(io.StringIO(r.text))
+        except (SourceError, ValueError) as e:
+            erreurs.append(str(e)[:160])
+            continue
+        if "TIME_PERIOD" not in df or "OBS_VALUE" not in df:
+            erreurs.append(f"BRI {flux} {cle} : format inattendu ({url.split('/api/')[1][:2]})")
+            continue
+        s = _clean(df.set_index("TIME_PERIOD")["OBS_VALUE"])
+        return s[s.index >= pd.Timestamp(debut)]
+    raise SourceError(" ; ".join(erreurs))
 
 
 def _usd_par_eur(debut: str) -> pd.Series:

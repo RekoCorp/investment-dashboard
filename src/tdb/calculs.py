@@ -444,7 +444,7 @@ def portefeuille(ctx: Contexte) -> dict:
                   [{"nom": n, **stats(pa[n], 252)} for n in pa.columns]
         for l in tableau:
             l.pop("par_an", None)
-    suivi = suivi_portefeuille(ctx, v, debut)          # année par année, année en cours : la même simulation quotidienne
+    suivi = suivi_portefeuille(ctx, v, debut, prix, w)          # année par année, année en cours : la même simulation quotidienne
     return {"graphiques": [g_perf], "derive": derive, "tableau": tableau, "suivi": suivi,
             "debut_config": debut.strftime("%Y-%m-%d"), "reequilibrage_mois": mois,
             "noms": list(prix.columns),
@@ -466,7 +466,22 @@ def _valeur_au(s: pd.Series, d: pd.Timestamp, ouverture: bool = False) -> tuple[
     return None
 
 
-def suivi_portefeuille(ctx: Contexte, v: pd.Series, debut: pd.Timestamp) -> dict:
+def apport_des_poches(prix: pd.DataFrame, v: pd.Series, w: pd.DataFrame, d0: pd.Timestamp, d1: pd.Timestamp) -> list[dict]:
+    """Ce que chaque poche a fait entre deux clôtures : sa performance (en euros) et son apport à la performance du
+    portefeuille, en points. Chaque jour, une poche apporte son poids de la veille (après rééquilibrage éventuel) × sa
+    variation du jour × la valeur de la veille : la somme des apports est exactement la performance du portefeuille."""
+    p, vv, ww = prix[(prix.index >= d0) & (prix.index <= d1)], v[(v.index >= d0) & (v.index <= d1)], w[(w.index >= d0) & (w.index <= d1)]
+    if len(p) < 2:
+        return []
+    r = p / p.shift(1) - 1
+    apport = (ww.shift(1).mul(r).mul(vv.shift(1), axis=0)).iloc[1:].sum() / float(vv.iloc[0]) * 100
+    perf = (p.iloc[-1] / p.iloc[0] - 1) * 100
+    return [{"nom": n, "perf": round(float(perf[n]), 4), "apport": round(float(apport[n]), 4), "poids": round(float(ww[n].iloc[-1] * 100), 1)}
+            for n in p.columns]
+
+
+def suivi_portefeuille(ctx: Contexte, v: pd.Series, debut: pd.Timestamp, prix_poches: pd.DataFrame | None = None,
+                       poids_poches: pd.DataFrame | None = None) -> dict:
     """Suivi année par année du portefeuille rééquilibré (série quotidienne v), sans aucune saisie :
     - une ligne par année civile depuis le départ (la première commence au départ), l'année en cours « depuis le 1er janvier »,
       et une ligne « depuis le début » ; une nouvelle année s'ajoute seule le 1er janvier ;
@@ -551,6 +566,11 @@ def suivi_portefeuille(ctx: Contexte, v: pd.Series, debut: pd.Timestamp) -> dict
                      cles, refs=[{"valeur": 100, "nom": f"31/12/{fin.year - 1}" if a.year < fin.year else "départ"}],
                      lecture=f"base 100 à la clôture du {a:%d/%m/%Y}, remis à 100 chaque 1er janvier ; en euros, dividendes réinvestis ; "
                              "les ETF américains sont convertis en euros au cours de la BCE")
+    if prix_poches is not None and poids_poches is not None:            # vue d'ensemble : ce que chaque poche a fait sur les trois périodes
+        for l in (mois, lignes[-1], total):
+            x = _valeur_au(v, pd.Timestamp(l["du"]), ouverture=True)
+            if x is not None:
+                l["poches"] = apport_des_poches(prix_poches, v, poids_poches, x[1], fin)
     return {"lignes": lignes, "total": total, "mois": mois, "refs": [{"nom": r["nom"], "cle": r["cle"]} for r in refs],
             "pays_inflation": nom_pays, "graphique_annee": g_an, **ctx.meta(cles)}
 
