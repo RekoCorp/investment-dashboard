@@ -87,7 +87,7 @@ Limite : le classement ne mesure pas la libre circulation des capitaux. Une monn
 | Indice des prix du pays du portefeuille (niveau) | Eurostat (indice harmonisé, base 2025, puis 2015) | Eurostat (variations mensuelles chaînées), BLS pour les États-Unis, OCDE, DBnomics, FRED |
 | ETF de comparaison (VOO, VTI, QQQ, IWDA, VWCE) | Yahoo, dividendes réinvestis | CNBC (les 5) |
 | Démographie, stabilité politique | Banque mondiale | DBnomics (démographie) |
-| Crédit privé | BRI | DBnomics |
+| Crédit privé | BRI (API v2, puis v1) | DBnomics |
 | Énergie | Energy Institute, via Our World in Data | deuxième adresse de la même publication |
 | Indice Big Mac | The Economist (données publiées sur GitHub) | — |
 | Masse monétaire M2 américaine | Réserve fédérale (H.6) | FRED |
