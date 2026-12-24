@@ -133,14 +133,12 @@ table.sante td.note{font-weight:600;text-align:right}table.sante tr.lien{cursor:
 .classements{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}@media (max-width:980px){.classements{grid-template-columns:minmax(0,1fr)}}
 .choix-pays{margin-bottom:10px}.choix-pays .puces{margin:0 0 6px;align-items:center}.groupe-pays{font-size:12px;color:var(--texte3);min-width:110px}
 .perfs{width:100%;font-size:12px;margin:4px 0 2px}.perfs th{font-weight:400;color:var(--texte2);text-align:right}.perfs td{text-align:right;padding:2px 0}.perfs td:first-child{text-align:left}
-.poches{width:100%;border-collapse:collapse;margin:12px 0 4px;font-size:13px;table-layout:fixed}
-.poches th{font-weight:500;color:var(--texte2);font-size:11px;text-align:right;padding:4px 6px;border-bottom:1px solid var(--trait)}
-.poches th:first-child,.poches td:first-child{text-align:left;width:34%}
-.poches td{text-align:right;padding:5px 6px;border-bottom:1px solid var(--trait);vertical-align:top}
-.poches td b{display:block;font-weight:600;white-space:nowrap}.poches td span{display:block;font-size:11px;color:var(--texte3)}
-.poches tr.total td{border-bottom:0}.poches i{font-style:normal}.poches td span{white-space:nowrap}
-@media (max-width:640px){.poches i.long{display:none}.poches{font-size:12px}.poches th,.poches td{padding:4px 3px}.poches th:first-child,.poches td:first-child{width:28%}.poches td span{font-size:10px}}
-.pf-chiffres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.pf-chiffres b{font-size:24px;display:block;margin:2px 0}.pf-chiffres .brut{font-size:12px;color:var(--texte3)}
+.pp{margin:10px 0 8px;border-top:1px solid var(--trait);padding-top:6px;max-width:320px}
+.pp-l{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:baseline;font-size:13px;padding:3px 0}
+.pf-chiffres .pp-l b{font-size:13px;display:inline;margin:0;text-align:right;font-weight:600;white-space:nowrap}
+.pp-n{font-weight:500}.pp-a{font-size:11px;color:var(--texte3);text-align:right;white-space:nowrap;min-width:58px}
+@media (max-width:640px){.pp-l{grid-template-columns:1fr auto;font-size:12px;gap:0 4px;padding:3px 0 4px}.pp-l b{font-size:12px}.pp-a{grid-column:1 / -1;min-width:0;font-size:10px}}
+.pf-chiffres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(5,auto);grid-auto-flow:column;gap:0 10px}.pf-col{display:contents}.pf-chiffres b{font-size:24px;display:block;margin:2px 0}.pf-chiffres .brut{font-size:12px;color:var(--texte3)}
 @media (max-width:640px){.pf-chiffres{gap:6px}.pf-chiffres b{font-size:18px}.pf-chiffres .msg{font-size:11px}}
 .semaine .ligne .point{margin-right:6px;vertical-align:1px}
 .classements h4{margin:0 0 6px;font-size:13px}.classements a{color:inherit;text-decoration:none;border-bottom:1px dotted var(--texte3)}.rang{color:var(--texte3);width:22px}
@@ -425,18 +423,15 @@ function carteClassements() {
   c.querySelectorAll('a[data-pays]').forEach(a => a.onclick = e => { e.preventDefault(); ouvrirPays(a.dataset.pays); });
   return c;
 }
-// ce que chaque poche a fait sur les trois périodes : sa performance, et son apport en points au total du portefeuille
-// (poids de la veille × variation du jour, jour après jour : la somme des apports égale la performance brute)
-function tablePoches(periodes) {
-  const P0 = (periodes.find(l => l && l.poches && l.poches.length) || {}).poches;
-  if (!P0) return '';
-  const pc = (v, d) => v == null ? '–' : (v > 0 ? '+' : '') + NF(v, d) + ' %', cl = v => v == null ? '' : v >= 0 ? 'hausse' : 'baisse';
+// ce que chaque poche a fait sur la période, juste sous le chiffre de cette période : sa performance (en euros) et son
+// apport en points au portefeuille (poids de la veille × variation du jour, jour après jour : la somme des apports égale
+// la performance brute)
+function listePoches(l) {
+  if (!l || !l.poches || !l.poches.length) return '';
+  const pc = v => (v > 0 ? '+' : '') + NF(v, 1) + ' %', cl = v => v >= 0 ? 'hausse' : 'baisse';
   const court = n => (n.match(/\(([^)]+)\)\s*$/) || [])[1] || n;
-  const lignes = P0.map((p0, i) => `<tr><td title="${esc(p0.nom)}"><b>${esc(court(p0.nom))}</b><span><i class="long">${esc(p0.nom.replace(/\s*\([^)]+\)\s*$/, ''))} · </i>${NF(p0.poids, 0)} %<i class="long"> aujourd'hui</i></span></td>` +
-    periodes.map(l => { const x = l && l.poches && l.poches[i];
-      return x ? `<td><b class="${cl(x.perf)}">${pc(x.perf, 1)}</b><span><i class="long">apport </i>${x.apport > 0 ? '+' : ''}${NF(x.apport, 2)}&nbsp;pt</span></td>` : '<td>–</td>'; }).join('') + '</tr>').join('');
-  const total = `<tr class="total"><td><b>Total</b><span>brut</span></td>` + periodes.map(l => `<td><b class="${cl(l && l.perf)}">${pc(l && l.perf, 1)}</b><span><i class="long">= somme des apports</i></span></td>`).join('') + '</tr>';
-  return `<table class="poches"><tr><th>Poche</th><th>30 jours</th><th>Depuis le 1er janv.</th><th>Depuis le début</th></tr>${lignes}${total}</table>`;
+  return `<div class="pp">${l.poches.map(x => `<div class="pp-l" title="${esc(x.nom + ' · ' + NF(x.poids, 0) + ' % du portefeuille aujourd\'hui')}"><span class="pp-n">${esc(court(x.nom))}</span>` +
+    `<b class="${cl(x.perf)}">${pc(x.perf)}</b><span class="pp-a">${x.apport > 0 ? '+' : ''}${NF(x.apport, 2)}&nbsp;pt</span></div>`).join('')}</div>`;
 }
 // mon portefeuille, en tête de la vue d'ensemble : la performance hors inflation d'abord, ce qui compte ; la performance brute dessous
 function cartePortefeuille() {
@@ -445,17 +440,17 @@ function cartePortefeuille() {
   const pc = v => v == null ? '–' : (v > 0 ? '+' : '') + NF(v, 1) + ' %', cl = v => v == null ? '' : v >= 0 ? 'hausse' : 'baisse';
   const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   const cur = S.lignes[S.lignes.length - 1], T = S.total, M = S.mois;
-  const bloc = (titre, l, extra) => `<div><div class="msg">${titre}</div><b class="${cl(l && l.reel)}" title="${esc('inflation ' + pc(l && l.inflation) + ' (indice des prix ' + ((l && l.periode_inflation) || '') + ')')}">${pc(l && l.reel)}</b>
-    <div class="brut">avec l'inflation : ${pc(l && l.perf)}</div>${extra || ''}</div>`;
+  // chaque période donne exactement 5 éléments (titre, chiffre, brut, complément, poches) : la grille les aligne ligne par ligne
+  const bloc = (titre, l, extra) => `<div class="pf-col"><div class="msg">${titre}</div><b class="${cl(l && l.reel)}" title="${esc('inflation ' + pc(l && l.inflation) + ' (indice des prix ' + ((l && l.periode_inflation) || '') + ')')}">${pc(l && l.reel)}</b>
+    <div class="brut">avec l'inflation : ${pc(l && l.perf)}</div><div class="brut">${extra || ''}</div>${listePoches(l) || '<div></div>'}</div>`;
   const c = el('div', {class: 'carte', style: 'margin-bottom:14px'});
   c.innerHTML = `<div class="entete"><h3 style="display:flex;align-items:center;gap:6px">${pastille('portefeuille')}${esc(D.portefeuille_nom || 'Mon portefeuille')} : hors inflation</h3></div>
     <div class="pf-chiffres">
       ${bloc('30 derniers jours', M)}
       ${bloc('Depuis le 1er janvier', cur)}
-      ${bloc(`Depuis le début (${DF(P.debut_config)})`, T, T.reel_par_an != null ? `<div class="brut">soit ${pc(T.reel_par_an)} par an hors inflation</div>` : '')}
+      ${bloc(`Depuis le début (${DF(P.debut_config)})`, T, T.reel_par_an != null ? `soit ${pc(T.reel_par_an)} par an hors inflation` : '')}
     </div>
-    ${tablePoches([M, cur, T])}
-    <div class="pied">Hors inflation = ce que le portefeuille a gagné en pouvoir d'achat : (1 + performance) ÷ (1 + inflation) − 1, avec l'indice officiel des prix (${esc(S.pays_inflation)}) ; sur 30 jours, la variation du dernier mois publié · apport d'une poche = les points qu'elle a ajoutés (ou retirés) à la performance brute du portefeuille ; les apports s'additionnent exactement au total · rééquilibré en ${P.reequilibrage_mois.map(m => MOIS[m - 1]).join(' et ')} · en euros, hors frais et fiscalité · données au ${DF(cur.au)} · détail dans la section Portefeuille</div>`;
+    <div class="pied">Hors inflation = ce que le portefeuille a gagné en pouvoir d'achat : (1 + performance) ÷ (1 + inflation) − 1, avec l'indice officiel des prix (${esc(S.pays_inflation)}) ; sur 30 jours, la variation du dernier mois publié · sous chaque période : la performance de chaque poche et son apport, les points qu'elle a ajoutés (ou retirés) à la performance avec l'inflation ; les apports s'additionnent exactement à ce total · rééquilibré en ${P.reequilibrage_mois.map(m => MOIS[m - 1]).join(' et ')} · en euros, hors frais et fiscalité · données au ${DF(cur.au)} · détail dans la section Portefeuille</div>`;
   return c;
 }
 function vue() {

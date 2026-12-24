@@ -2,6 +2,10 @@
 
 Du plus récent au plus ancien. L'état actuel du projet est décrit dans le [README](README.md) ; la fiabilité des données, dans [AUDIT.md](AUDIT.md). Les sections anciennes décrivent le projet tel qu'il était à leur date.
 
+## Poches sous chaque période (24/12/2026)
+
+- Le détail des poches n'est plus un tableau à part : chaque période (30 jours, depuis le 1er janvier, depuis le début) a sa liste juste sous son chiffre, avec la performance et l'apport de chaque poche. Les trois colonnes sont alignées ligne par ligne, sur ordinateur comme sur téléphone.
+
 ## Ce que chaque poche a fait (24/12/2026)
 
 - **Vue d'ensemble, Mon portefeuille** : sous les trois périodes (30 jours, depuis le 1er janvier, depuis le début), un tableau donne pour chaque poche sa performance en euros et son apport en points au portefeuille, avec son poids actuel. Les apports sont calculés jour après jour (poids de la veille × variation du jour), rééquilibrages compris : leur somme est exactement la performance brute. Sur téléphone, le tableau se resserre (ticker et poids seulement).
