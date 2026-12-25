@@ -2,6 +2,11 @@
 
 Du plus récent au plus ancien. L'état actuel du projet est décrit dans le [README](README.md) ; la fiabilité des données, dans [AUDIT.md](AUDIT.md). Les sections anciennes décrivent le projet tel qu'il était à leur date.
 
+## Pays-Bas à la place du Danemark (25/12/2026)
+
+- **Danemark retiré** : sa bourse (OMX Copenhague 25) suit surtout une seule entreprise, ce qui brouillait son cadran.
+- **Pays-Bas ajoutés** : bourse AEX (Yahoo, CNBC), taux à 10 ans (CNBC chaque jour, Eurostat et FRED en secours), inflation (Eurostat, OCDE, DBnomics, FMI), Big Mac de la zone euro, FMI, Banque mondiale, crédit privé (BRI), énergie. Comme pour les autres pays de l'euro, l'écart de taux face à l'Allemagne est affiché sans compter. Les poids du « Monde » ne changent pas.
+
 ## Notes de santé harmonisées, graphique du pétrole retiré (24/12/2026)
 
 - **Mêmes indicateurs pour tous les pays.** L'écart de taux face à l'Allemagne, qui n'existe que pour la France, l'Italie, l'Espagne et la Finlande, est maintenant affiché sans compter : ces pays étaient notés sur un indicateur de plus que les autres. Le taux réel, r − g et l'antifragilité des obligations mesurent déjà le coût et la confiance de la dette, pour tous.

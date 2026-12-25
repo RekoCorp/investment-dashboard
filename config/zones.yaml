@@ -35,9 +35,9 @@ regions:
       - {cle: fr, iso3: FRA, categorie: avance, pays: [France], nom: France, devise: eur, boussole: oui, taux_court: ez}
       - {cle: it, iso3: ITA, categorie: avance, pays: [Italy], nom: Italie, devise: eur, boussole: oui, taux_court: ez}
       - {cle: es, iso3: ESP, categorie: avance, pays: [Spain], nom: Espagne, devise: eur, boussole: oui, taux_court: ez}
+      - {cle: nl, iso3: NLD, categorie: avance, pays: [Netherlands], nom: Pays-Bas, devise: eur, boussole: oui, taux_court: ez}
       - {cle: ch, iso3: CHE, categorie: avance, pays: [Switzerland], nom: Suisse, devise: chf, boussole: oui, taux_court: ch}
       - {cle: gb, iso3: GBR, categorie: avance, pays: [United Kingdom], nom: Royaume-Uni, devise: gbp, boussole: oui, taux_court: gb}
       - {cle: "no", iso3: NOR, categorie: avance, pays: [Norway], nom: Norvège, devise: nok, boussole: oui, taux_court: "no"}
       - {cle: se, iso3: SWE, categorie: avance, pays: [Sweden], nom: Suède, devise: sek, boussole: oui, taux_court: se}
       - {cle: fi, iso3: FIN, categorie: avance, pays: [Finland], nom: Finlande, devise: eur, boussole: oui, taux_court: ez}
-      - {cle: dk, iso3: DNK, categorie: avance, pays: [Denmark], nom: Danemark, devise: dkk, boussole: oui, taux_court: dk}

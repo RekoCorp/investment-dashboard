@@ -39,18 +39,18 @@ Nombre de sources prévues pour chaque donnée : la principale, puis les secours
 | France | 2+S | € | 3 | 4 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 2 | 2 | 1 | 2 |
 | Italie | 2 | € | 3 | 4 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 2 | 2 | 1 | 2 |
 | Espagne | 2 | € | 3 | 4 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 2 | 2 | 1 | 2 |
+| Pays-Bas | 2 | € | 3 | 4 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 2 | 2 | 1 | 2 |
 | Suisse | 2 | 2 | 3 | 3 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 2 | 2 | 1 | 2 |
 | Royaume-Uni | 2+S | 2 | 3 | 4 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 2 | 2 | 1 | 2 |
 | Norvège | 2 | 2 | 3 | 4 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 2 | 2 | 1 | 2 |
 | Suède | 2 | 2 | 3 | 4 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 2 | 2 | 1 | 2 |
 | Finlande | 2 | € | 3 | 4 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 2 | 2 | 1 | 2 |
-| Danemark | 2 | 2 | 3 | 4 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 2 | 2 | 1 | 2 |
 
 Chiffre = nombre de sources (la première, puis les secours ; le FMI compte pour 1 mais passe par deux adresses officielles) · +S = secours Stooq facultatif · ≈ = approximation signalée · · = aucune source gratuite
 
 Hors tableau : or, pétrole Brent, cuivre (3 à 4 sources chacun), cryptomonnaies (2 à 3), ETF du portefeuille (Yahoo et CNBC), ETF de comparaison (Yahoo et CNBC), indice des prix du pays du portefeuille (Eurostat en 3 variantes, OCDE, DBnomics, FRED), M2 américaine (Réserve fédérale, FRED).
 
-Les pays nordiques (ajoutés le 23/12/2026) ont les mêmes données que les autres pays européens ; le Big Mac de la Finlande est celui de la zone euro. Ils n'entrent pas dans les poids du « Monde », qui restent ceux du MSCI ACWI des pays déjà suivis.
+Les pays nordiques (ajoutés le 23/12/2026) et les Pays-Bas (25/12/2026) ont les mêmes données que les autres pays européens ; le Big Mac de la Finlande et des Pays-Bas est celui de la zone euro. Ils n'entrent pas dans les poids du « Monde », qui restent ceux du MSCI ACWI des pays déjà suivis.
 
 Restent à source unique, faute d'alternative gratuite et fiable : indice Big Mac (The Economist), stabilité politique (Banque mondiale), MVRV du bitcoin (BGeometrics, sert au prix réalisé). Le FMI est un seul fournisseur, mais il est interrogé par deux adresses officielles (DataMapper, puis API SDMX). Sa copie par DBnomics a été écartée : c'est une ancienne édition, et un secours faux est pire que pas de secours.
 

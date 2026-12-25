@@ -72,10 +72,9 @@ changes:
   cad: {nom: Dollar canadien, frequence: D, recoupement: oui, sources: [{type: ecb, devise: CAD}, {type: fred_cross, id: DEXCAUS}]}
   mxn: {nom: Peso mexicain, frequence: D, recoupement: oui, sources: [{type: ecb, devise: MXN}, {type: fred_cross, id: DEXMXUS}]}
   idr: {nom: Roupie indonésienne, frequence: D, sources: [{type: ecb, devise: IDR}, {type: bis_change, pays: ID, devise: IDR}]}
-  # pays nordiques (ajoutés le 23/12/2026) ; la Finlande est dans l'euro
+  # pays nordiques (ajoutés le 23/12/2026 ; Danemark retiré le 25/12) ; la Finlande est dans l'euro
   nok: {nom: Couronne norvégienne, frequence: D, recoupement: oui, sources: [{type: ecb, devise: NOK}, {type: fred_cross, id: DEXNOUS}]}
   sek: {nom: Couronne suédoise, frequence: D, recoupement: oui, sources: [{type: ecb, devise: SEK}, {type: fred_cross, id: DEXSDUS}]}
-  dkk: {nom: Couronne danoise, frequence: D, recoupement: oui, sources: [{type: ecb, devise: DKK}, {type: fred_cross, id: DEXDNUS}]}
 
 # Indices boursiers en monnaie locale (cours, hors dividendes : les indices avec dividendes sont sous licence).
 bourses:
@@ -93,10 +92,10 @@ bourses:
   it: {nom: FTSE MIB, frequence: D, sources: [{type: yahoo, ticker: FTSEMIB.MI}, {type: cnbc, symbole: ".FTMIB"}]}
   es: {nom: IBEX 35, frequence: D, sources: [{type: yahoo, ticker: "^IBEX"}, {type: cnbc, symbole: ".IBEX"}]}
   ch: {nom: SMI, frequence: D, sources: [{type: yahoo, ticker: "^SSMI"}, {type: cnbc, symbole: ".SSMI"}]}
+  nl: {nom: AEX (Amsterdam), frequence: D, sources: [{type: yahoo, ticker: "^AEX"}, {type: cnbc, symbole: ".AEX"}]}
   "no": {nom: Oslo Børs (OSEBX), frequence: D, sources: [{type: yahoo, ticker: OSEBX.OL}, {type: cnbc, symbole: ".OSEBX"}]}
   se: {nom: OMX Stockholm 30, frequence: D, sources: [{type: yahoo, ticker: "^OMX"}, {type: cnbc, symbole: ".OMXS30"}]}
   fi: {nom: OMX Helsinki 25, frequence: D, sources: [{type: yahoo, ticker: "^OMXH25"}, {type: cnbc, symbole: ".OMXH25"}]}
-  dk: {nom: OMX Copenhague 25, frequence: D, sources: [{type: yahoo, ticker: "^OMXC25"}, {type: cnbc, symbole: ".OMXC25"}]}
   mx: {nom: S&P/BMV IPC, frequence: D, sources: [{type: yahoo, ticker: ^MXX}, {type: cnbc, symbole: ".MXX"}]}
 
 # Taux d'État à 10 ans, en %. Mensuels (OCDE via FRED), sauf les États-Unis (quotidien).
@@ -115,11 +114,11 @@ taux10:
   it: {nom: Taux 10 ans Italie, frequence: D, fraicheur_jours: 7, masquer_jours: 120, publication: "chaque jour ouvré (cours de marché ; historique long : moyennes mensuelles officielles)", sources: [{type: cnbc, symbole: "IT10Y-IT", taux: oui}, {type: eurostat, geo: IT, dataset: irt_lt_mcby_m, filtres: {}}, {type: fred, id: IRLTLT01ITM156N}], historique: {type: eurostat, geo: IT, dataset: irt_lt_mcby_m, filtres: {}}}
   es: {nom: Taux 10 ans Espagne, frequence: D, fraicheur_jours: 7, masquer_jours: 120, publication: "chaque jour ouvré (cours de marché ; historique long : moyennes mensuelles officielles)", sources: [{type: cnbc, symbole: "ES10Y-ES", taux: oui}, {type: eurostat, geo: ES, dataset: irt_lt_mcby_m, filtres: {}}, {type: fred, id: IRLTLT01ESM156N}], historique: {type: eurostat, geo: ES, dataset: irt_lt_mcby_m, filtres: {}}}
   ch: {nom: Taux 10 ans Suisse, frequence: D, fraicheur_jours: 7, masquer_jours: 120, publication: "chaque jour ouvré (cours de marché ; historique long : moyennes mensuelles officielles)", sources: [{type: cnbc, symbole: "CH10Y-CH", taux: oui}, {type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "CHE.M.IRLT.PA._Z._Z._Z._Z.N"}, {type: fred, id: IRLTLT01CHM156N}], historique: {type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "CHE.M.IRLT.PA._Z._Z._Z._Z.N"}}
+  nl: {nom: Taux 10 ans Pays-Bas, frequence: D, fraicheur_jours: 7, masquer_jours: 120, publication: "chaque jour ouvré (cours de marché ; historique long : moyennes mensuelles officielles)", sources: [{type: cnbc, symbole: "NL10Y-NL", taux: oui}, {type: eurostat, geo: NL, dataset: irt_lt_mcby_m, filtres: {}}, {type: fred, id: IRLTLT01NLM156N}], historique: {type: eurostat, geo: NL, dataset: irt_lt_mcby_m, filtres: {}}}
   # Norvège : aucun taux quotidien gratuit fiable (CNBC ne le publie pas, testé le 23/12/2026) : moyenne mensuelle officielle, comme l'Inde
   "no": {nom: Taux 10 ans Norvège, frequence: M, sources: [{type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "NOR.M.IRLT.PA._Z._Z._Z._Z.N"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_STES@DF_FINMARK", serie: "NOR.M.IRLT.PA._Z._Z._Z._Z.N"}, {type: fred, id: IRLTLT01NOM156N}]}
   se: {nom: Taux 10 ans Suède, frequence: D, fraicheur_jours: 7, masquer_jours: 120, publication: "chaque jour ouvré (cours de marché ; historique long : moyennes mensuelles officielles)", sources: [{type: cnbc, symbole: "SE10Y-SE", taux: oui}, {type: eurostat, geo: SE, dataset: irt_lt_mcby_m, filtres: {}}, {type: fred, id: IRLTLT01SEM156N}], historique: {type: eurostat, geo: SE, dataset: irt_lt_mcby_m, filtres: {}}}
   fi: {nom: Taux 10 ans Finlande, frequence: D, fraicheur_jours: 7, masquer_jours: 120, publication: "chaque jour ouvré (cours de marché ; historique long : moyennes mensuelles officielles)", sources: [{type: cnbc, symbole: "FI10Y-FI", taux: oui}, {type: eurostat, geo: FI, dataset: irt_lt_mcby_m, filtres: {}}, {type: fred, id: IRLTLT01FIM156N}], historique: {type: eurostat, geo: FI, dataset: irt_lt_mcby_m, filtres: {}}}
-  dk: {nom: Taux 10 ans Danemark, frequence: D, fraicheur_jours: 7, masquer_jours: 120, publication: "chaque jour ouvré (cours de marché ; historique long : moyennes mensuelles officielles)", sources: [{type: cnbc, symbole: "DK10Y-DK", taux: oui}, {type: eurostat, geo: DK, dataset: irt_lt_mcby_m, filtres: {}}, {type: fred, id: IRLTLT01DKM156N}], historique: {type: eurostat, geo: DK, dataset: irt_lt_mcby_m, filtres: {}}}
   mx: {nom: Taux 10 ans Mexique, frequence: D, fraicheur_jours: 7, masquer_jours: 120, publication: "chaque jour ouvré (cours de marché ; historique long : moyennes mensuelles officielles)", sources: [{type: cnbc, symbole: "MX10Y-MX", taux: oui}, {type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "MEX.M.IRLT.PA._Z._Z._Z._Z.N"}, {type: fred, id: IRLTLT01MXM156N}], historique: {type: oecd, dataflow: "OECD.SDD.STES,DSD_STES@DF_FINMARK", cle: "MEX.M.IRLT.PA._Z._Z._Z._Z.N"}}
 
 # Inflation sur un an, en %.
@@ -139,11 +138,11 @@ inflation:
   es: {nom: Inflation Espagne, frequence: M, sources: [{type: eurostat, geo: ES}, {type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "ESP.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: DSD_PRICES@DF_PRICES_ALL, serie: "ESP.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "ESP.CPI._T.YOY_PCH_PA_PT.M"}]}
   # FMI en premier : l'OCDE ne publie plus la Suisse dans ce jeu (copie DBnomics arrêtée en 12/2025, vérifié le 22/12/2026)
   ch: {nom: Inflation Suisse, frequence: M, sources: [{type: imf, flux: CPI, cle: "CHE.CPI._T.YOY_PCH_PA_PT.M"}, {type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "CHE.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: DSD_PRICES@DF_PRICES_ALL, serie: "CHE.M.N.CPI.PA._T.N.GY"}]}
+  nl: {nom: Inflation Pays-Bas, frequence: M, sources: [{type: eurostat, geo: NL}, {type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "NLD.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "NLD.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "NLD.CPI._T.YOY_PCH_PA_PT.M"}]}
   # Norvège : Eurostat publie aussi son indice harmonisé, plus vite que l'OCDE (essai du 23/12/2026 : OCDE indisponible)
   "no": {nom: Inflation Norvège, frequence: M, sources: [{type: eurostat, geo: "NO"}, {type: imf, flux: CPI, cle: "NOR.CPI._T.YOY_PCH_PA_PT.M"}, {type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "NOR.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "NOR.M.N.CPI.PA._T.N.GY"}]}
   se: {nom: Inflation Suède, frequence: M, sources: [{type: eurostat, geo: SE}, {type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "SWE.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "SWE.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "SWE.CPI._T.YOY_PCH_PA_PT.M"}]}
   fi: {nom: Inflation Finlande, frequence: M, sources: [{type: eurostat, geo: FI}, {type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "FIN.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "FIN.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "FIN.CPI._T.YOY_PCH_PA_PT.M"}]}
-  dk: {nom: Inflation Danemark, frequence: M, sources: [{type: eurostat, geo: DK}, {type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "DNK.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "DNK.M.N.CPI.PA._T.N.GY"}, {type: imf, flux: CPI, cle: "DNK.CPI._T.YOY_PCH_PA_PT.M"}]}
   mx: {nom: Inflation Mexique, frequence: M, sources: [{type: imf, flux: CPI, cle: "MEX.CPI._T.YOY_PCH_PA_PT.M"}, {type: oecd, dataflow: "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL", cle: "MEX.M.N.CPI.PA._T.N.GY"}, {type: dbnomics, fournisseur: OECD, jeu: "DSD_PRICES@DF_PRICES_ALL", serie: "MEX.M.N.CPI.PA._T.N.GY"}]}
 
 # Indice Big Mac (The Economist, publié sur GitHub) : sur- ou sous-évaluation de chaque monnaie face à l'euro, en %.
@@ -155,7 +154,6 @@ bigmac:
   ch: {nom: Big Mac Suisse, frequence: S, sources: [{type: bigmac, iso: CHE}]}
   "no": {nom: Big Mac Norvège, frequence: S, sources: [{type: bigmac, iso: NOR}]}
   se: {nom: Big Mac Suède, frequence: S, sources: [{type: bigmac, iso: SWE}]}
-  dk: {nom: Big Mac Danemark, frequence: S, sources: [{type: bigmac, iso: DNK}]}
   au: {nom: Big Mac Australie, frequence: S, sources: [{type: bigmac, iso: AUS}]}
   in: {nom: Big Mac Inde, frequence: S, sources: [{type: bigmac, iso: IND}]}
   us: {nom: Big Mac États-Unis, frequence: S, sources: [{type: bigmac, iso: USA}]}
@@ -167,6 +165,7 @@ bigmac:
   it: {nom: "Big Mac zone euro (face au dollar)", frequence: S, sources: [{type: bigmac, iso: EUZ, base: USD}]}
   es: {nom: "Big Mac zone euro (face au dollar)", frequence: S, sources: [{type: bigmac, iso: EUZ, base: USD}]}
   fi: {nom: "Big Mac zone euro (face au dollar)", frequence: S, sources: [{type: bigmac, iso: EUZ, base: USD}]}
+  nl: {nom: "Big Mac zone euro (face au dollar)", frequence: S, sources: [{type: bigmac, iso: EUZ, base: USD}]}
 
 # Finances publiques françaises (Eurostat) et politique monétaire (BCE). Fréquence A = annuelle.
 

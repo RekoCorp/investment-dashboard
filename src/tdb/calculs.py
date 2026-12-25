@@ -835,8 +835,7 @@ def barometre_energie(ctx: Contexte) -> dict | None:
 
 NOMS_DEVISES = {"usd": "Dollar américain", "eur": "Euro", "jpy": "Yen", "cny": "Yuan", "inr": "Roupie indienne",
                 "krw": "Won coréen", "aud": "Dollar australien", "cad": "Dollar canadien", "mxn": "Peso mexicain",
-                "chf": "Franc suisse", "gbp": "Livre sterling", "nok": "Couronne norvégienne", "sek": "Couronne suédoise",
-                "dkk": "Couronne danoise"}
+                "chf": "Franc suisse", "gbp": "Livre sterling", "nok": "Couronne norvégienne", "sek": "Couronne suédoise"}
 
 
 def monnaies(ctx: Contexte, zones: list, sante: dict) -> dict:
