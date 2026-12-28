@@ -249,8 +249,10 @@ def bilan_sante(ctx: Contexte, z: dict, sg: dict) -> dict:
               "texte": x.get("texte"), "periode": x["periode"], "note": x.get("note"), **ctx.meta(x["cles"])}
         if cat in d:   # indicateur à bandes
             b = d[cat]
-            it.update(niveau=niveau_bandes(x["valeur"], b["bandes"]), echelle=b["echelle"],
-                      avant=None if x["avant"] is None else niveau_bandes(x["avant"], b["bandes"]),
+            # le niveau se lit sur la valeur telle qu'elle est affichée (arrondie) : « 1,0 » est toujours dans la bande « 1 et plus »
+            aff = lambda v: None if v is None else round(v, d.get("dec", 1))
+            it.update(niveau=niveau_bandes(aff(x["valeur"]), b["bandes"]), echelle=b["echelle"],
+                      avant=None if x["avant"] is None else niveau_bandes(aff(x["avant"]), b["bandes"]),
                       bandes=[[max(lo, b["echelle"][0]), min(hi, b["echelle"][1]), n] for lo, hi, n in b["bandes"]
                               if hi > b["echelle"][0] and lo < b["echelle"][1]],
                       legende=legende(b["bandes"], d.get("unite", "")))

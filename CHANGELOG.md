@@ -2,6 +2,10 @@
 
 Du plus récent au plus ancien. L'état actuel du projet est décrit dans le [README](README.md) ; la fiabilité des données, dans [AUDIT.md](AUDIT.md). Les sections anciennes décrivent le projet tel qu'il était à leur date.
 
+## Relevés bloqués le 28/12/2026 au matin
+
+- Les relevés de 6 h, 9 h et 11 h n'ont pas été publiés : un test a échoué, ce qui bloque la publication (la page est restée sur le relevé de 1 h 53, données justes). Cause : un cas limite d'arrondi. Une valeur de 0,9996 s'affichait « 1,0 » mais était classée dans la bande « 0 à 1 ». Le niveau de chaque indicateur se lit maintenant sur la valeur arrondie telle qu'elle est affichée, dans le calcul comme dans le vérificateur, avec un test dédié.
+
 ## Pays-Bas à la place du Danemark (25/12/2026)
 
 - **Danemark retiré** : sa bourse (OMX Copenhague 25) suit surtout une seule entreprise, ce qui brouillait son cadran.

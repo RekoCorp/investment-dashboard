@@ -138,7 +138,8 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         for i in pz["sante"]["indicateurs"]:
             b = cfg["sante"]["indicateurs"][i["cle"]].get(cat)
             if b and i["valeur"] is not None:
-                niv = next((n for lo, hi, n in b["bandes"] if lo <= i["valeur"] < hi), None)
+                va = round(i["valeur"], cfg["sante"]["indicateurs"][i["cle"]].get("dec", 1))   # la valeur telle qu'affichée
+                niv = next((n for lo, hi, n in b["bandes"] if lo <= va < hi), None)
                 ok(niv == i["niveau"], f"{cle} santé {i['cle']}", f"valeur {i['valeur']} → attendu {niv}, affiché {i['niveau']}")
         items = [i for i in pz["sante"]["indicateurs"] if not i.get("informatif")]   # le Big Mac informe, ne note pas
         if pz["sante"]["note"] is not None:

@@ -989,7 +989,8 @@ def test_indicateurs_long_terme_du_18_decembre_soir():
         if k == "tw":
             continue
         r = ind["r_g"]
-        assert r["niveau"] == ("bien" if r["valeur"] < 0 else "moyen" if r["valeur"] < 1 else "mauvais")
+        v = round(r["valeur"], 1)                        # classé sur la valeur affichée (1 décimale) : 0,9996 s'affiche 1,0 → mauvais
+        assert r["niveau"] == ("bien" if v < 0 else "moyen" if v < 1 else "mauvais")
     # r − g recalculé à la main pour la France
     from tdb.calculs import mensuel
     fr = {i["cle"]: i for i in zones["fr"]["sante"]["indicateurs"]}
@@ -1498,3 +1499,16 @@ def test_notes_de_sante_harmonisees():
     fr = next(z for z in zones if z["cle"] == "fr")
     assert any(i["cle"] == "spread" and i["informatif"] for i in fr["sante"]["indicateurs"])   # toujours affiché
     assert all(g["attendus"] == len(base) for g in p["mieux_geres"])
+
+
+
+def test_niveau_lu_sur_la_valeur_affichee():
+    """28/12/2026 : r − g = 0,9996 s'affichait « 1,0 » mais était classé « moyen » (bande 0 à 1). Le niveau se lit
+    maintenant sur la valeur arrondie comme à l'écran, et le vérificateur fait de même."""
+    from tdb import sante as S
+    cs = {"indicateurs": {"r_g": {"nom": "r − g", "dec": 1, "pourquoi": "", "avance": {"echelle": [-6, 6],
+          "bandes": [[-99, 0, "bien"], [0, 1, "moyen"], [1, 99, "mauvais"]]}}}}
+    d = cs["indicateurs"]["r_g"]
+    aff = round(0.9996, d["dec"])
+    assert aff == 1.0 and S.niveau_bandes(aff, d["avance"]["bandes"]) == "mauvais"
+    assert S.niveau_bandes(round(0.94, 1), d["avance"]["bandes"]) == "moyen"
