@@ -952,7 +952,7 @@ def test_allegement_long_terme_du_18_decembre_apres_midi():
     assert "cr_dd" not in {g["id"] for g in p["crypto"]["graphiques"]}
     P = p["portefeuille"]
     assert [g["id"] for g in P["graphiques"]] == ["pf_perf"]
-    assert not {"long", "lien_regimes", "correlations"} & set(P) and P["debut"].endswith("2025")
+    assert not {"long", "lien_regimes", "correlations"} & set(P) and P["debut"].endswith(str(P["annee"] - 1))
     assert "derive" not in p["changements"]
     assert set(p["changements"]) == {"regimes"}                                  # fortes variations retirées le 23/12
 
@@ -1319,14 +1319,18 @@ def test_suivi_portefeuille_annee_par_annee():
     S = P["suivi"]
     fin = pd.Timestamp(S["lignes"][-1]["au"])
     debut = pd.Timestamp(P["debut_config"])
-    assert [l["nom"][:4] for l in S["lignes"]] == [str(a) for a in range(debut.year, fin.year + 1)]
-    assert S["lignes"][-1]["en_cours"] and S["lignes"][-1]["du"] == f"{fin.year - 1}-12-31"
+    an = calculs.annee_en_cours(fin)                                        # l'année suit le calendrier (1er janvier 2027 : 2027)
+    assert [l["nom"][:4] for l in S["lignes"]] == [str(a) for a in range(debut.year, an + 1)]
+    assert S["lignes"][-1]["en_cours"] and S["lignes"][-1]["du"] == f"{an - 1}-12-31"
     chaine = np.prod([1 + l["perf"] / 100 for l in S["lignes"]]) * 100 - 100
     assert abs(chaine - S["total"]["perf"]) < 0.05                          # les années s'enchaînent jusqu'au total
-    rb = next(l for l in P["tableau"] if l["nom"] == "Rééquilibré")
-    assert abs(rb["perf"] - S["lignes"][-1]["perf"]) < 0.01                 # tableau de l'année = ligne de l'année en cours
-    assert [l["nom"] for l in P["tableau"][:2]] == ["Rééquilibré", "Jamais rééquilibré cette année"] and "par_an" not in rb
-    assert P["debut"] == f"31/12/{fin.year - 1}" or P["debut"].endswith(str(fin.year - 1))   # base : dernière clôture de l'année passée
+    if S["lignes"][-1].get("sans_seance"):                                  # 1er janvier : aucune séance, rien à tabuler
+        assert P["tableau"] == [] and S["lignes"][-1]["perf"] == 0
+    else:
+        rb = next(l for l in P["tableau"] if l["nom"] == "Rééquilibré")
+        assert abs(rb["perf"] - S["lignes"][-1]["perf"]) < 0.01             # tableau de l'année = ligne de l'année en cours
+        assert [l["nom"] for l in P["tableau"][:2]] == ["Rééquilibré", "Jamais rééquilibré cette année"] and "par_an" not in rb
+    assert P["debut"] == f"31/12/{an - 1}" or P["debut"].endswith(str(an - 1))   # base : dernière clôture de l'année passée
     g = P["graphiques"][0]
     assert all(abs(s["data"][0][1] - 100) < 1e-6 for s in g["series"])        # tout part de 100 au 31/12
     for l in S["lignes"] + [S["total"]]:
@@ -1512,3 +1516,35 @@ def test_niveau_lu_sur_la_valeur_affichee():
     aff = round(0.9996, d["dec"])
     assert aff == 1.0 and S.niveau_bandes(aff, d["avance"]["bandes"]) == "mauvais"
     assert S.niveau_bandes(round(0.94, 1), d["avance"]["bandes"]) == "moyen"
+
+
+def test_nouvelle_annee_le_1er_janvier_sans_seance(monkeypatch):
+    """1er janvier 2027, bourses fermées : dernier cours le 30/12/2026. L'année 2026 est close (ligne « 2026 »), une
+    ligne « 2027 (depuis le 1er janvier) » s'ajoute à 0 % avec ses poches à 0, et le graphique de l'année devient 2027."""
+    from tdb import calculs
+    assert calculs.annee_en_cours(pd.Timestamp("2026-12-30"), pd.Timestamp("2027-01-01")) == 2027
+    assert calculs.annee_en_cours(pd.Timestamp("2026-12-30"), pd.Timestamp("2026-12-31")) == 2026
+    assert calculs.annee_en_cours(pd.Timestamp("2027-01-04"), pd.Timestamp("2027-01-04")) == 2027
+    monkeypatch.setattr(calculs, "annee_en_cours", lambda fin, aujourd_hui=None: max(fin.year, 2027))
+    j = pd.bdate_range("2025-01-02", "2026-12-30")
+    rng = np.random.default_rng(5)
+    prix = pd.DataFrame({n: 100 * np.exp(np.cumsum(rng.normal(0, 0.01, len(j)))) for n in ("A", "B")}, index=j)
+    v, w = calculs.simuler(prix, np.array([.5, .5]), [4, 10], True)
+    m = pd.date_range("2024-01-01", "2026-11-01", freq="MS")
+    d = {("prix_indice", "fr"): pd.Series(100 * 1.002 ** np.arange(len(m)), index=m),
+         ("matieres", "or_usd"): pd.Series(3000.0, index=pd.bdate_range("2020-01-01", "2026-12-30"))}
+    class Ctx(calculs.Contexte):
+        def __init__(self): self.cfg = {"portefeuille": {"inflation_pays": "fr", "comparaison": []},
+                                         "zones": {"regions": [{"zones": [{"cle": "fr", "nom": "France"}]}]}}
+        def s(self, g, k): return d.get((g, k))
+        def en_eur(self, s, dev): return s
+        def meta(self, cles): return {"statut": "vert", "sources": ["essai"], "date": "2026-12-30", "date_min": "2026-11-01"}
+    S = calculs.suivi_portefeuille(Ctx(), v, pd.Timestamp("2025-01-01"), prix, w)
+    assert [l["nom"] for l in S["lignes"]] == ["2025", "2026", "2027 (depuis le 1er janvier)"]
+    l26, l27 = S["lignes"][1], S["lignes"][2]
+    assert not l26["en_cours"] and abs(l26["perf"] - (v.iloc[-1] / v[v.index <= "2025-12-31"].iloc[-1] - 1) * 100) < 1e-3
+    assert l27["en_cours"] and l27["sans_seance"] and l27["perf"] == 0 and l27["inflation"] == 0 and l27["reel"] == 0
+    assert l27["periode_inflation"] == "aucun mois de 2027 encore publié"
+    assert [x["perf"] for x in l27["poches"]] == [0, 0] and [x["apport"] for x in l27["poches"]] == [0, 0]
+    assert abs(np.prod([1 + l["perf"] / 100 for l in S["lignes"]]) * 100 - 100 - S["total"]["perf"]) < 1e-3
+    assert S["graphique_annee"]["titre"].startswith("Année 2027") and "aucune séance en 2027" in S["graphique_annee"]["lecture"]

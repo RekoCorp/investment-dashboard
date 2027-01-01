@@ -2,6 +2,13 @@
 
 Du plus récent au plus ancien. L'état actuel du projet est décrit dans le [README](README.md) ; la fiabilité des données, dans [AUDIT.md](AUDIT.md). Les sections anciennes décrivent le projet tel qu'il était à leur date.
 
+## Passage à la nouvelle année (01/01/2027)
+
+- **L'année en cours suit maintenant le calendrier** (heure de Paris), et non plus le dernier cours de bourse. Le 1er janvier, les bourses sont fermées (dernier cours le 30 ou le 31/12) : avant, la page restait sur « 2026 (depuis le 1er janvier) » jusqu'à la première séance. Désormais, dès le 1er janvier, 2026 devient une année close, une ligne « 2027 (depuis le 1er janvier) » s'ajoute à 0 %, les poches repartent de 0, les graphiques de l'année passent à 2027 (base 100 à la dernière clôture de 2026), et la carte l'indique : « aucune séance en 2027 pour l'instant ».
+- **Trésor américain** : le fichier des taux de la nouvelle année n'existe qu'après la première séance (404 le 1er janvier). Il n'est plus exigé les 10 premiers jours de janvier ; avant, toute la source tombait et le taux américain passait en orange.
+- Le vérificateur suit la même règle du calendrier et sait qu'un tableau de l'année vide est normal tant qu'aucune séance n'a eu lieu (il aurait sinon planté et bloqué la publication).
+- Test dédié : 1er janvier avec un dernier cours au 30/12, lignes 2025, 2026 (close), 2027 à 0 %, poches à 0, inflation « aucun mois publié », enchaînement des années exact.
+
 ## Relevés bloqués le 28/12/2026 au matin
 
 - Les relevés de 6 h, 9 h et 11 h n'ont pas été publiés : un test a échoué, ce qui bloque la publication (la page est restée sur le relevé de 1 h 53, données justes). Cause : un cas limite d'arrondi. Une valeur de 0,9996 s'affichait « 1,0 » mais était classée dans la bande « 0 à 1 ». Le niveau de chaque indicateur se lit maintenant sur la valeur arrondie telle qu'elle est affichée, dans le calcul comme dans le vérificateur, avec un test dédié.

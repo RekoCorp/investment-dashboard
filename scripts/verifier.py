@@ -219,7 +219,8 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         u = w * 100 / df.iloc[0].values
         deja = set()
         fin = df.index[-1]
-        base = df.index[df.index <= pd.Timestamp(fin.year - 1, 12, 31)]
+        an_cours = max(fin.year, pd.Timestamp.now(tz="Europe/Paris").year)   # l'année suit le calendrier de Paris
+        base = df.index[df.index <= pd.Timestamp(an_cours - 1, 12, 31)]
         base = base[-1] if len(base) else df.index[0]
         u_base = v_base = None
         valeurs, unites = {}, {}
@@ -237,12 +238,16 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         rb_an = (v / v_base - 1) * 100
         bh_an = (float((u_base * df.iloc[-1].values).sum()) / v_base - 1) * 100
         aff = {l["nom"]: l["perf"] for l in pf["tableau"]}
-        ok(proche(aff["Rééquilibré"], rb_an, 0.3, rel=False), "portefeuille rééquilibré, année en cours", f"affiché {aff['Rééquilibré']:.2f} / recalculé {rb_an:.2f}")
-        ok(proche(aff["Jamais rééquilibré cette année"], bh_an, 0.3, rel=False), "portefeuille jamais rééquilibré cette année",
-           f"affiché {aff['Jamais rééquilibré cette année']:.2f} / recalculé {bh_an:.2f}")
-        for po in pc["poches"]:
-            att = (df[po["nom"]].iloc[-1] / df.loc[base, po["nom"]] - 1) * 100
-            ok(proche(aff[po["nom"]], att, 0.3, rel=False), f"poche {po['nom']}, année en cours", f"affiché {aff[po['nom']]:.2f} / recalculé {att:.2f}")
+        if not aff:     # 1er janvier et jours fériés : aucune séance depuis la clôture du 31/12, le tableau doit être vide
+            ok(fin <= pd.Timestamp(an_cours - 1, 12, 31) and abs(rb_an) < 1e-9, "année en cours sans séance : tableau vide",
+               f"dernière séance {fin:%d/%m/%Y}")
+        else:
+            ok(proche(aff["Rééquilibré"], rb_an, 0.3, rel=False), "portefeuille rééquilibré, année en cours", f"affiché {aff['Rééquilibré']:.2f} / recalculé {rb_an:.2f}")
+            ok(proche(aff["Jamais rééquilibré cette année"], bh_an, 0.3, rel=False), "portefeuille jamais rééquilibré cette année",
+               f"affiché {aff['Jamais rééquilibré cette année']:.2f} / recalculé {bh_an:.2f}")
+            for po in pc["poches"]:
+                att = (df[po["nom"]].iloc[-1] / df.loc[base, po["nom"]] - 1) * 100
+                ok(proche(aff[po["nom"]], att, 0.3, rel=False), f"poche {po['nom']}, année en cours", f"affiché {aff[po['nom']]:.2f} / recalculé {att:.2f}")
         ok(pf["debut"] == f"{base:%d/%m/%Y}", "année en cours : date de base", f"affichée {pf['debut']} / attendue {base:%d/%m/%Y}")
         poids = sum(x["actuel"] for x in pf["derive"])
         ok(proche(poids, 100, 0.5, rel=False), "poids actuels du portefeuille", f"somme {poids:.2f} %")

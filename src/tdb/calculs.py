@@ -44,6 +44,14 @@ def hebdo(s: pd.Series) -> pd.Series:
     return _borne(s.resample("W-FRI").last().dropna(), s)
 
 
+def annee_en_cours(fin: pd.Timestamp, aujourd_hui: pd.Timestamp | None = None) -> int:
+    """L'année en cours suit le calendrier (heure de Paris), pas le dernier cours de bourse : le 1er janvier, la nouvelle
+    année commence à 0 %, même si aucune bourse n'a encore ouvert (le 1er janvier est férié partout)."""
+    if aujourd_hui is None:
+        aujourd_hui = pd.Timestamp.now(tz="Europe/Paris").tz_localize(None)
+    return max(fin.year, aujourd_hui.year)
+
+
 def pts(s: pd.Series | None, n: int = 4) -> list:
     if s is None:
         return []
@@ -425,19 +433,21 @@ def portefeuille(ctx: Contexte) -> dict:
     # tout repart de 100 chaque 1er janvier, sans rien toucher. « Jamais rééquilibré » : les mêmes positions qu'au
     # 31 décembre, gardées sans les rééquilibrages de l'année (avril et octobre) : l'écart mesure leur effet.
     fin = prix.index[-1]
-    avant = prix.index[prix.index <= pd.Timestamp(fin.year - 1, 12, 31)]
+    an = annee_en_cours(fin)
+    avant = prix.index[prix.index <= pd.Timestamp(an - 1, 12, 31)]
     base = avant[-1] if len(avant) else prix.index[0]
+    sans_seance = fin.year < an          # 1er janvier et jours fériés suivants : aucune séance encore dans l'année
     pa = prix[prix.index >= base]
     v_an = v[v.index >= base] / float(v.loc[base]) * 100
     w_base = w.loc[base].values                                   # poids réels au 31 décembre (dérive depuis octobre comprise)
     v_bh_an, _ = simuler(pa, w_base, mois, False)
-    an = fin.year
     lignes = [{"nom": n, "data": pts(base100(pa[n]))} for n in pa.columns]
     lignes.append({"nom": "Portefeuille rééquilibré", "data": pts(v_an), "epais": True, "couleur": "texte"})
     lignes.append({"nom": "Jamais rééquilibré cette année", "data": pts(v_bh_an), "style": "pointille", "couleur": "gris"})
     g_perf = graphique("pf_perf", f"Année {an} : le portefeuille et ses poches, base 100", lignes, ctx, meta_cles,
                        refs=[{"valeur": 100, "nom": f"31/12/{an - 1}" if base.year < an else "départ"}],
-                       lecture=f"base 100 à la clôture du {base:%d/%m/%Y} ; remis à 100 automatiquement chaque 1er janvier")
+                       lecture=f"base 100 à la clôture du {base:%d/%m/%Y} ; remis à 100 automatiquement chaque 1er janvier"
+                               + (f" ; aucune séance en {an} pour l'instant" if sans_seance else ""))
     tableau = []
     if len(pa) >= 3:
         tableau = [{"nom": "Rééquilibré", **stats(v_an, 252)}, {"nom": "Jamais rééquilibré cette année", **stats(v_bh_an, 252)}] + \
@@ -471,6 +481,8 @@ def apport_des_poches(prix: pd.DataFrame, v: pd.Series, w: pd.DataFrame, d0: pd.
     portefeuille, en points. Chaque jour, une poche apporte son poids de la veille (après rééquilibrage éventuel) × sa
     variation du jour × la valeur de la veille : la somme des apports est exactement la performance du portefeuille."""
     p, vv, ww = prix[(prix.index >= d0) & (prix.index <= d1)], v[(v.index >= d0) & (v.index <= d1)], w[(w.index >= d0) & (w.index <= d1)]
+    if len(p) == 1:                  # aucune séance depuis le début de la période (1er janvier) : rien n'a bougé
+        return [{"nom": n, "perf": 0.0, "apport": 0.0, "poids": round(float(ww[n].iloc[-1] * 100), 1)} for n in p.columns]
     if len(p) < 2:
         return []
     r = p / p.shift(1) - 1
@@ -518,6 +530,8 @@ def suivi_portefeuille(ctx: Contexte, v: pd.Series, debut: pd.Timestamp, prix_po
         y = ipc[ipc.index <= b.to_period("M").to_timestamp()]
         if not len(x) or not len(y) or x.index[-1] < m0 - pd.DateOffset(months=2):
             return None, None
+        if y.index[-1] <= x.index[-1]:       # aucun mois de la période encore publié (début d'année)
+            return 0.0, f"aucun mois de {b.year} encore publié"
         return (float(y.iloc[-1]) / float(x.iloc[-1]) - 1) * 100, f"{x.index[-1]:%m/%Y} → {y.index[-1]:%m/%Y}"
 
     def ligne(nom, a, b, en_cours=False):
@@ -532,12 +546,16 @@ def suivi_portefeuille(ctx: Contexte, v: pd.Series, debut: pd.Timestamp, prix_po
         return l
 
     lignes = []
-    for an in range(debut.year, fin.year + 1):
+    courante = annee_en_cours(fin)       # le 1er janvier, la nouvelle année s'ajoute à 0 % et l'année écoulée est close
+    for an in range(debut.year, courante + 1):
         a = debut if an == debut.year else pd.Timestamp(an - 1, 12, 31)
         b = pd.Timestamp(an, 12, 31)
-        nom = (f"{an} (depuis le 1er janvier)" if an == fin.year else str(an)) if an > debut.year or debut <= pd.Timestamp(an, 1, 5) \
+        nom = (f"{an} (depuis le 1er janvier)" if an == courante else str(an)) if an > debut.year or debut <= pd.Timestamp(an, 1, 5) \
             else f"{an} (depuis le {debut:%d/%m})"
-        lignes.append(ligne(nom, a, b, en_cours=an == fin.year))
+        l = ligne(nom, a, b, en_cours=an == courante)
+        if fin <= a:                     # aucune séance encore cette année (après la clôture du 31/12) : rien n'a bougé
+            l.update(au=a.strftime("%Y-%m-%d"), sans_seance=True)
+        lignes.append(l)
     total = ligne(f"Depuis le début ({debut:%d/%m/%Y})", debut, fin)
     # 30 derniers jours : l'indice des prix est mensuel, on prend donc la variation du dernier mois publié
     mois = ligne("30 derniers jours", max(debut, fin - pd.Timedelta(days=30)), fin)
@@ -551,7 +569,7 @@ def suivi_portefeuille(ctx: Contexte, v: pd.Series, debut: pd.Timestamp, prix_po
         if total["reel"] is not None:
             total["reel_par_an"] = round(((1 + total["reel"] / 100) ** (1 / ans) - 1) * 100, 4)
     # graphique de l'année en cours : tout repart de 0 % à la clôture du 31 décembre (ou au départ du portefeuille)
-    a = max(debut, pd.Timestamp(fin.year - 1, 12, 31))
+    a = max(debut, pd.Timestamp(courante - 1, 12, 31))
     series = []
     for nom, s, extra in [("Mon portefeuille (rééquilibré)", v, {"epais": True, "couleur": "texte"})] + \
                          [(r["nom"], r["s"], {}) for r in refs]:
@@ -562,10 +580,11 @@ def suivi_portefeuille(ctx: Contexte, v: pd.Series, debut: pd.Timestamp, prix_po
         series.append({"nom": nom, "data": pts(w / x[0] * 100), **extra})
     cles = [("prix_indice", pays), ("matieres", "or_usd"), ("changes", "usd")] + [("comparaison", r["cle"]) for r in refs]
     nom_pays = next((z["nom"] for r in ctx.cfg["zones"]["regions"] for z in r["zones"] if z["cle"] == pays), pays)
-    g_an = graphique("pf_annee", f"Année {fin.year} : mon portefeuille face aux ETF les plus détenus au monde, base 100", series, ctx,
-                     cles, refs=[{"valeur": 100, "nom": f"31/12/{fin.year - 1}" if a.year < fin.year else "départ"}],
+    g_an = graphique("pf_annee", f"Année {courante} : mon portefeuille face aux ETF les plus détenus au monde, base 100", series, ctx,
+                     cles, refs=[{"valeur": 100, "nom": f"31/12/{courante - 1}" if a.year < courante else "départ"}],
                      lecture=f"base 100 à la clôture du {a:%d/%m/%Y}, remis à 100 chaque 1er janvier ; en euros, dividendes réinvestis ; "
-                             "les ETF américains sont convertis en euros au cours de la BCE")
+                             "les ETF américains sont convertis en euros au cours de la BCE"
+                             + (f" ; aucune séance en {courante} pour l'instant" if fin.year < courante else ""))
     if prix_poches is not None and poids_poches is not None:            # vue d'ensemble : ce que chaque poche a fait sur les trois périodes
         for l in (mois, lignes[-1], total):
             x = _valeur_au(v, pd.Timestamp(l["du"]), ouverture=True)

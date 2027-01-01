@@ -601,7 +601,10 @@ def _tresor_annees(type_courbe: str, debut: str) -> pd.DataFrame:
             try:
                 r = _get(url, params={"type": type_courbe, "field_tdr_date_value": an, "page": "", "_format": "csv"})
             except SourceError:
-                if an == pd.Timestamp.now("UTC").year:   # l'année en cours est indispensable : sinon données périmées
+                maintenant = pd.Timestamp.now("UTC")
+                # l'année en cours est indispensable (sinon données périmées), sauf les premiers jours de janvier : le
+                # fichier de la nouvelle année n'existe qu'après la première séance (404 le 1er janvier 2027)
+                if an == maintenant.year and not (maintenant.month == 1 and maintenant.day <= 10):
                     raise
                 continue
             df = pd.read_csv(io.StringIO(r.text))
