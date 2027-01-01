@@ -2,6 +2,11 @@
 
 Du plus récent au plus ancien. L'état actuel du projet est décrit dans le [README](README.md) ; la fiabilité des données, dans [AUDIT.md](AUDIT.md). Les sections anciennes décrivent le projet tel qu'il était à leur date.
 
+## Année en cours dans les tableaux crypto et hypercroissance (01/01/2027)
+
+- Nouvelle colonne **« Depuis le 1er janv. »** dans le tableau des cryptomonnaies (en dollars) et dans celui des secteurs d'hypercroissance (en euros, cuivre et bitcoin compris) : dernier cours ÷ dernière clôture de l'année passée. L'année suit le calendrier, comme pour le portefeuille : le 1er janvier, les cryptos (cotées tous les jours) ont déjà bougé, les ETF (bourses fermées) sont à 0 %.
+- Le vérificateur recalcule maintenant, depuis les séries brutes, l'année en cours et la performance sur 1 an de chaque ligne des deux tableaux (il ne contrôlait pas ces tableaux jusqu'ici).
+
 ## Passage à la nouvelle année (01/01/2027)
 
 - **L'année en cours suit maintenant le calendrier** (heure de Paris), et non plus le dernier cours de bourse. Le 1er janvier, les bourses sont fermées (dernier cours le 30 ou le 31/12) : avant, la page restait sur « 2026 (depuis le 1er janvier) » jusqu'à la première séance. Désormais, dès le 1er janvier, 2026 devient une année close, une ligne « 2027 (depuis le 1er janvier) » s'ajoute à 0 %, les poches repartent de 0, les graphiques de l'année passent à 2027 (base 100 à la dernière clôture de 2026), et la carte l'indique : « aucune séance en 2027 pour l'instant ».

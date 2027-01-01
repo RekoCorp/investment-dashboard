@@ -622,6 +622,20 @@ def variations_courtes(s: pd.Series) -> dict:
     return out
 
 
+def depuis_janvier(s: pd.Series) -> float | None:
+    """Performance de l'année en cours, en % : dernier cours ÷ dernière clôture de l'année passée. L'année suit le
+    calendrier (le 1er janvier, elle part de 0 %, même sans séance). None si la série ne couvre pas la fin d'année passée."""
+    s = s.dropna()
+    if len(s) < 2:
+        return None
+    an = annee_en_cours(s.index[-1])
+    fin_passee = pd.Timestamp(an - 1, 12, 31)
+    ref = s[s.index <= fin_passee]
+    if not len(ref) or (fin_passee - ref.index[-1]).days > 10:
+        return None
+    return float((s.iloc[-1] / ref.iloc[-1] - 1) * 100)
+
+
 def perf_periodes(s: pd.Series, annees=(1, 5, 10)) -> dict:
     """Performance sur 1 an, puis rendement annuel moyen sur 5 et 10 ans, en %."""
     s = s.dropna()
@@ -725,9 +739,9 @@ def crypto(ctx: Contexte) -> dict:
                                 lecture=f"base 100 le {j.index[0]:%d/%m/%Y}, en dollars, échelle logarithmique ; Nasdaq 100 dividendes réinvestis · "
                                         + " · ".join(f"{x['nom']} : 1 an {fmt(x.get('a1'))}, 5 ans {fmt(x.get('a5'))} par an, 10 ans {fmt(x.get('a10'))} par an"
                                                      for x in perfs)))
-    tab = [{"nom": noms[k], **perf_periodes(s, (1, 3, 5)), "perte_max": float((s / s.cummax() - 1).min() * 100),
+    tab = [{"nom": noms[k], "cle": k, "ytd": depuis_janvier(s), **perf_periodes(s, (1, 3, 5)), "perte_max": float((s / s.cummax() - 1).min() * 100),
             "recul": float((s.iloc[-1] / s.max() - 1) * 100)} for k, s in eur.items()]
-    return {"tuiles": tuiles, "graphiques": gs, "tableau": tab}
+    return {"tuiles": tuiles, "graphiques": gs, "tableau": tab, "annee": annee_en_cours(max(s.index[-1] for s in eur.values()))}
 
 
 # --- thèmes d'hypercroissance ------------------------------------------------------------------------
@@ -754,12 +768,12 @@ def themes(ctx: Contexte, pf_hebdo: pd.Series | None) -> dict:
         if pf_hebdo is not None:
             j = pd.concat([r, np.log(pf_hebdo).diff()], axis=1, sort=True).dropna().tail(52)
             corr = float(j.iloc[:, 0].corr(j.iloc[:, 1])) if len(j) > 30 else None
-        tab.append({"nom": nom, **variations_courtes(s), **perf_periodes(s, (1, 3, 5)), "recul": float((s.iloc[-1] / s.max() - 1) * 100),
+        tab.append({"nom": nom, **variations_courtes(s), "ytd": depuis_janvier(s), **perf_periodes(s, (1, 3, 5)), "recul": float((s.iloc[-1] / s.max() - 1) * 100),
                     "vol": float(r.tail(52).std() * math.sqrt(52) * 100), "correlation": corr, "date": s.index[-1].strftime("%Y-%m-%d")})
     cu_eur = ctx.en_eur(ctx.s("matieres", "cuivre_usd"), "USD") if ctx.s("matieres", "cuivre_usd") is not None else None
     if cu_eur is not None and len(cu_eur) > 260:     # le cuivre suivi au même rythme que les secteurs
         r = np.log(hebdo(cu_eur)).diff().dropna()
-        tab.append({"nom": "Cuivre", **variations_courtes(cu_eur), **perf_periodes(cu_eur, (1, 3, 5)),
+        tab.append({"nom": "Cuivre", **variations_courtes(cu_eur), "ytd": depuis_janvier(cu_eur), **perf_periodes(cu_eur, (1, 3, 5)),
                     "vol": float(r.tail(52).std() * math.sqrt(52) * 100), "correlation": None, "date": cu_eur.index[-1].strftime("%Y-%m-%d")})
     gs = [barres("th_perf", "Les 8 secteurs : performance en euros", [{"nom": t["nom"], **{k: t.get(k) for k in ("a1", "a3", "a5")}} for t in tab],
                  ctx, cles, periodes=("a1", "a3", "a5"), note_calcul="ETF américains représentatifs, convertis au taux BCE")]
@@ -768,7 +782,7 @@ def themes(ctx: Contexte, pf_hebdo: pd.Series | None) -> dict:
         gs.append(graphique("cuivre", "Cuivre, en dollars la livre", [{"nom": "Cuivre", "data": pts(hebdo(cu))}], ctx,
                             [("matieres", "cuivre_usd")], unite="$ / livre",
                             lecture="métal des réseaux électriques, des moteurs et des centres de données : sa demande suit l'électrification"))
-    return {"tableau": tab, "graphiques": gs}
+    return {"tableau": tab, "graphiques": gs, "annee": annee_en_cours(max(s.index[-1] for s in eur.values()))}
 
 
 # --- test de l'avance de la boussole ---------------------------------------------------------------

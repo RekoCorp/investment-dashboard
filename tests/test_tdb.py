@@ -1548,3 +1548,22 @@ def test_nouvelle_annee_le_1er_janvier_sans_seance(monkeypatch):
     assert [x["perf"] for x in l27["poches"]] == [0, 0] and [x["apport"] for x in l27["poches"]] == [0, 0]
     assert abs(np.prod([1 + l["perf"] / 100 for l in S["lignes"]]) * 100 - 100 - S["total"]["perf"]) < 1e-3
     assert S["graphique_annee"]["titre"].startswith("Année 2027") and "aucune séance en 2027" in S["graphique_annee"]["lecture"]
+
+
+def test_depuis_le_1er_janvier_cryptos_et_secteurs(monkeypatch):
+    """Colonne « depuis le 1er janvier » : dernier cours ÷ dernière clôture de l'année passée. Le 1er janvier, une
+    crypto (cotée tous les jours) a déjà bougé, un ETF (bourse fermée) est à 0 % ; une série trop récente n'a rien."""
+    from tdb import calculs
+    monkeypatch.setattr(calculs, "annee_en_cours", lambda fin, aujourd_hui=None: max(fin.year, 2027))
+    crypto = pd.Series([100.0, 110.0, 99.0], index=pd.to_datetime(["2026-12-30", "2026-12-31", "2027-01-01"]))
+    assert abs(calculs.depuis_janvier(crypto) - (99 / 110 - 1) * 100) < 1e-9
+    etf = pd.Series([50.0, 52.0], index=pd.to_datetime(["2026-12-29", "2026-12-30"]))
+    assert calculs.depuis_janvier(etf) == 0.0
+    neuve = pd.Series([1.0, 2.0], index=pd.to_datetime(["2027-01-01", "2027-01-02"]))
+    assert calculs.depuis_janvier(neuve) is None
+    cfg, ev, p = _payload_demo()
+    for t in (p["crypto"]["tableau"], p["themes"]["tableau"]):
+        assert t and all("ytd" in l for l in t) and all(l["ytd"] is not None for l in t)
+    assert p["crypto"]["annee"] == p["themes"]["annee"] == p["portefeuille"]["annee"]
+    page = (Path(__file__).parent.parent / "templates" / "index.html").read_text(encoding="utf-8")
+    assert page.count(">Depuis le 1er janv.</th>") == 2

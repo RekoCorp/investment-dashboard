@@ -397,6 +397,33 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
                 ok(proche(x["a1"], att, 0.15, rel=False), f"bitcoin / tech : {x['nom']} sur 1 an", f"{x['a1']} / {att:.1f}")
             print(f"TECH | {x['nom']} | 1 an {x.get('a1')} % | 5 ans {x.get('a5')} % par an | 10 ans {x.get('a10')} % par an")
 
+    # 2j quater. tableaux des cryptomonnaies (en dollars) et de l'hypercroissance (en euros) : année en cours et 1 an,
+    # recalculés depuis les séries brutes ; l'année suit le calendrier de Paris
+    an_c = pd.Timestamp.now(tz="Europe/Paris").year
+    def ytd_1an(s):
+        s = s.dropna()
+        an_ = max(s.index[-1].year, an_c)
+        r0 = s[s.index <= pd.Timestamp(an_ - 1, 12, 31)]
+        y = (s.iloc[-1] / r0.iloc[-1] - 1) * 100 if len(r0) and (pd.Timestamp(an_ - 1, 12, 31) - r0.index[-1]).days <= 10 else None
+        r1 = s[s.index <= s.index[-1] - pd.Timedelta(days=int(365.25))]
+        return y, ((s.iloc[-1] / r1.iloc[-1] - 1) * 100 if len(r1) else None)
+    def en_euros(s):
+        return (s / usd.reindex(s.index.union(usd.index)).ffill().reindex(s.index)).dropna()
+    lignes_tab = [(f"crypto · {l['nom']}", l, d.get(("crypto", l.get("cle")))) for l in (p.get("crypto") or {}).get("tableau", [])]
+    noms_th = {x["nom"]: k for k, x in cfg["series"].get("themes", {}).items()}
+    for l in (p.get("themes") or {}).get("tableau", []):
+        brut = d.get(("themes", noms_th[l["nom"]])) if l["nom"] in noms_th else d.get(("crypto", "btc")) if "bitcoin" in l["nom"] \
+            else d.get(("matieres", "cuivre_usd")) if l["nom"] == "Cuivre" else None
+        lignes_tab.append((f"hypercroissance · {l['nom']}", l, None if brut is None else en_euros(brut)))
+    for nom_, l, s in lignes_tab:
+        if s is None:
+            ok(False, f"{nom_} : série brute retrouvée", "absente"); continue
+        y, a1 = ytd_1an(s)
+        ok((l.get("ytd") is None) == (y is None) and (y is None or proche(l["ytd"], y, 0.1, rel=False)),
+           f"{nom_} : depuis le 1er janvier", f"affiché {l.get('ytd')} / recalculé {y}")
+        ok(a1 is None or proche(l.get("a1"), a1, 0.15, rel=False), f"{nom_} : 1 an", f"affiché {l.get('a1')} / recalculé {a1}")
+        print(f"TABLEAU | {nom_} | depuis le 1er janvier {y if y is None else round(y, 2)} % | 1 an {a1 if a1 is None else round(a1, 1)} % | dernier cours {s.index[-1]:%d/%m/%Y}")
+
     # 2k. bitcoin en onces d'or
     cr = next((g for g in p["crypto"]["graphiques"] if g["id"] == "cr_onces"), None)
     if cr:

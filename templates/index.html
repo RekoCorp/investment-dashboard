@@ -719,8 +719,8 @@ function crypto() {
      ${x.emis ? `<div class="r" title="${esc(x.calcul || '')}">${NF(x.emis / 1e6, 3)} millions de bitcoins minés · bloc ${new Intl.NumberFormat('fr-FR').format(x.hauteur)} au ${DF(x.date_hauteur)}</div>` : ''}`)));
   s.appendChild(t);
   const pc = v => v == null ? '–' : (v > 0 ? '+' : '') + NF(v, 1) + ' %';
-  s.appendChild(el('div', {class: 'carte defile'}, `<table><tr><th></th><th style="text-align:right">1 an</th><th style="text-align:right">3 ans, par an</th><th style="text-align:right">5 ans, par an</th><th style="text-align:right">Perte max.</th><th style="text-align:right">Sous le plus haut</th></tr>
-    ${K.tableau.map(l => `<tr><td>${esc(l.nom)}</td><td class="n">${pc(l.a1)}</td><td class="n">${pc(l.a3)}</td><td class="n">${pc(l.a5)}</td><td class="n">${NF(l.perte_max, 0)} %</td><td class="n">${NF(l.recul, 0)} %</td></tr>`).join('')}</table>
+  s.appendChild(el('div', {class: 'carte defile'}, `<table><tr><th></th><th style="text-align:right" title="${esc('année ' + (K.annee || '') + ' : depuis la dernière clôture de ' + ((K.annee || 1) - 1))}">Depuis le 1er janv.</th><th style="text-align:right">1 an</th><th style="text-align:right">3 ans, par an</th><th style="text-align:right">5 ans, par an</th><th style="text-align:right">Perte max.</th><th style="text-align:right">Sous le plus haut</th></tr>
+    ${K.tableau.map(l => `<tr><td>${esc(l.nom)}</td><td class="n ${l.ytd == null ? '' : l.ytd >= 0 ? 'hausse' : 'baisse'}">${pc(l.ytd)}</td><td class="n">${pc(l.a1)}</td><td class="n">${pc(l.a3)}</td><td class="n">${pc(l.a5)}</td><td class="n">${NF(l.perte_max, 0)} %</td><td class="n">${NF(l.recul, 0)} %</td></tr>`).join('')}</table>
     <div class="pied">${pastille('crypto')}En dollars · cotation 7 jours sur 7, relevée à chaque mise à jour · actifs très volatils</div>`));
   const g = el('div', {class: 'grille'}); g.style.marginTop = '12px';
   K.graphiques.forEach(x => g.appendChild(carteGraph(x))); s.appendChild(g);
@@ -733,8 +733,8 @@ function themesSection() {
   const s = section('themes', 'Secteurs d\'hypercroissance');
   const pc = v => v == null ? '–' : (v > 0 ? '+' : '') + NF(v, 1) + ' %';
   const cl = v => v == null ? '' : v >= 0 ? 'hausse' : 'baisse';
-  s.appendChild(el('div', {class: 'carte defile'}, `<table><tr><th></th><th style="text-align:right">1 semaine</th><th style="text-align:right">1 mois</th><th style="text-align:right">1 an</th><th style="text-align:right">3 ans, par an</th><th style="text-align:right">Volatilité</th><th style="text-align:right">Corrélation avec ton portefeuille</th></tr>
-    ${T.tableau.map(l => `<tr><td>${esc(l.nom)}</td><td class="n ${cl(l.s1)}">${pc(l.s1)}</td><td class="n ${cl(l.m1)}">${pc(l.m1)}</td><td class="n ${cl(l.a1)}">${pc(l.a1)}</td><td class="n">${pc(l.a3)}</td><td class="n">${NF(l.vol, 0)} %</td><td class="n">${l.correlation == null ? '–' : NF(l.correlation, 2)}</td></tr>`).join('')}</table>
+  s.appendChild(el('div', {class: 'carte defile'}, `<table><tr><th></th><th style="text-align:right">1 semaine</th><th style="text-align:right">1 mois</th><th style="text-align:right" title="${esc('année ' + (T.annee || '') + ' : depuis la dernière clôture de ' + ((T.annee || 1) - 1))}">Depuis le 1er janv.</th><th style="text-align:right">1 an</th><th style="text-align:right">3 ans, par an</th><th style="text-align:right">Volatilité</th><th style="text-align:right">Corrélation avec ton portefeuille</th></tr>
+    ${T.tableau.map(l => `<tr><td>${esc(l.nom)}</td><td class="n ${cl(l.s1)}">${pc(l.s1)}</td><td class="n ${cl(l.m1)}">${pc(l.m1)}</td><td class="n ${cl(l.ytd)}">${pc(l.ytd)}</td><td class="n ${cl(l.a1)}">${pc(l.a1)}</td><td class="n">${pc(l.a3)}</td><td class="n">${NF(l.vol, 0)} %</td><td class="n">${l.correlation == null ? '–' : NF(l.correlation, 2)}</td></tr>`).join('')}</table>
     <div class="pied">${pastille('themes')}ETF américains utilisés comme thermomètres des secteurs, et le cuivre · en euros · corrélation sur 52 semaines : proche de 0 = diversifie ton portefeuille · cours publiés chaque jour ouvré</div>`));
   const g = el('div', {class: 'grille'}); g.style.marginTop = '12px';
   T.graphiques.forEach(x => g.appendChild(x.type === 'barres' ? carteBarres(x) : carteGraph(x))); s.appendChild(g);
