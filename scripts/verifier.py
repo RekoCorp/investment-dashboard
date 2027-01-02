@@ -423,6 +423,16 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
            f"{nom_} : depuis le 1er janvier", f"affiché {l.get('ytd')} / recalculé {y}")
         ok(a1 is None or proche(l.get("a1"), a1, 0.15, rel=False), f"{nom_} : 1 an", f"affiché {l.get('a1')} / recalculé {a1}")
         print(f"TABLEAU | {nom_} | depuis le 1er janvier {y if y is None else round(y, 2)} % | 1 an {a1 if a1 is None else round(a1, 1)} % | dernier cours {s.index[-1]:%d/%m/%Y}")
+        # corrélation avec le portefeuille : rendements hebdomadaires (vendredi), 52 dernières semaines, valeur simulée complète
+        if nom_.startswith("hypercroissance") and l.get("correlation") is not None and "valeurs" in dir() and valeurs:
+            vp = pd.Series(valeurs).sort_index()
+            rs = np.log(s.resample("W-FRI").last().dropna()).diff()
+            rp = np.log(vp.resample("W-FRI").last().dropna()).diff()
+            jj = pd.concat([rs, rp], axis=1).dropna().tail(52)
+            if len(jj) > 30:
+                cc = float(jj.iloc[:, 0].corr(jj.iloc[:, 1]))
+                ok(proche(l["correlation"], cc, 0.08, rel=False), f"{nom_} : corrélation avec le portefeuille (52 semaines)",
+                   f"affichée {l['correlation']:.2f} / recalculée {cc:.2f} sur {len(jj)} semaines")
 
     # 2k. bitcoin en onces d'or
     cr = next((g for g in p["crypto"]["graphiques"] if g["id"] == "cr_onces"), None)

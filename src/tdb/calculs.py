@@ -449,13 +449,14 @@ def portefeuille(ctx: Contexte) -> dict:
                        lecture=f"base 100 à la clôture du {base:%d/%m/%Y} ; remis à 100 automatiquement chaque 1er janvier"
                                + (f" ; aucune séance en {an} pour l'instant" if sans_seance else ""))
     tableau = []
-    if len(pa) >= 3:
+    if len(pa) >= 2:      # dès la première séance de l'année (la volatilité et la perte max. viennent avec les séances suivantes)
         tableau = [{"nom": "Rééquilibré", **stats(v_an, 252)}, {"nom": "Jamais rééquilibré cette année", **stats(v_bh_an, 252)}] + \
                   [{"nom": n, **stats(pa[n], 252)} for n in pa.columns]
         for l in tableau:
             l.pop("par_an", None)
     suivi = suivi_portefeuille(ctx, v, debut, prix, w)          # année par année, année en cours : la même simulation quotidienne
-    return {"graphiques": [g_perf], "derive": derive, "tableau": tableau, "suivi": suivi,
+    return {"_valeur": v,          # valeur quotidienne complète (interne, retirée avant publication) : corrélations sur 52 semaines
+            "graphiques": [g_perf], "derive": derive, "tableau": tableau, "suivi": suivi,
             "debut_config": debut.strftime("%Y-%m-%d"), "reequilibrage_mois": mois,
             "noms": list(prix.columns),
             "debut": base.strftime("%d/%m/%Y"), "fin": fin.strftime("%d/%m/%Y"), "annee": an,
@@ -1025,11 +1026,10 @@ def construire(cfg: dict, donnees: dict, evals: list, demo: bool, genere: str) -
     mon = monnaies(ctx, zones, sante)
     geres = mieux_geres(ctx, sante_tableau(zones, sante))
     pf = portefeuille(ctx)
-    pf_h = None
-    if not pf.get("erreur"):
-        d0 = pf["graphiques"][0]["series"]
-        rb = next(x for x in d0 if x["nom"] == "Portefeuille rééquilibré")["data"]
-        pf_h = pd.Series([v for _, v in rb], index=pd.to_datetime([d for d, _ in rb]))
+    # corrélation des secteurs avec le portefeuille : sur la valeur quotidienne complète (52 dernières semaines), et non
+    # sur les points du graphique de l'année en cours (02/01/2027 : quelques points en janvier, dates d'affichage en double)
+    v_pf = pf.pop("_valeur", None)
+    pf_h = hebdo(v_pf.dropna()) if isinstance(v_pf, pd.Series) and len(v_pf.dropna()) > 30 else None
     out = {
         "meta": {"genere": genere, "demo": demo, "resume": None,
                  "releves_paris": ctx.cfg["reglages"].get("releves_paris", [])},

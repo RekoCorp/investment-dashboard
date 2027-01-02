@@ -2,6 +2,13 @@
 
 Du plus récent au plus ancien. L'état actuel du projet est décrit dans le [README](README.md) ; la fiabilité des données, dans [AUDIT.md](AUDIT.md). Les sections anciennes décrivent le projet tel qu'il était à leur date.
 
+## Relevés bloqués le 02/01/2027 : les pièges du calendrier traités à la racine
+
+- **Symptôme** : relevés de 6 h, 8 h et 11 h non publiés (e-mail « Some jobs were not successful ») ; la page est restée sur le relevé précédent, données justes.
+- **Cause 1 (bug réel, aurait frappé la page lundi 4 janvier)** : le tableau de l'année en cours n'apparaissait qu'à partir de 3 jours de cours. À la première séance de l'année, il était vide, et le vérificateur aurait bloqué la publication jusqu'à la troisième. Il apparaît maintenant dès la première séance (performance tout de suite, volatilité et perte maximale dès les séances suivantes).
+- **Cause 2 (mesure fausse)** : la corrélation des secteurs d'hypercroissance avec le portefeuille était calculée sur les points du graphique de l'année en cours, et non sur 52 semaines comme annoncé. En janvier, presque rien ; et les dates de ces points, ramenées à « aujourd'hui » pour l'affichage, pouvaient se dédoubler et faire planter le calcul. Elle utilise maintenant la valeur quotidienne complète du portefeuille, et le vérificateur la recalcule.
+- **Pour que ça n'arrive plus** : un nouveau test rejoue tout le projet à 7 dates critiques (31/12, 1er janvier bourses fermées, premier week-end, première et deuxième séances, jours de rééquilibrage d'avril et d'octobre, dernier jour de l'année) et contrôle à chaque date les règles du vérificateur. Ces bugs apparaissaient seulement le jour J en production ; ils sont maintenant rejoués à chaque relevé.
+
 ## Année en cours dans les tableaux crypto et hypercroissance (01/01/2027)
 
 - Nouvelle colonne **« Depuis le 1er janv. »** dans le tableau des cryptomonnaies (en dollars) et dans celui des secteurs d'hypercroissance (en euros, cuivre et bitcoin compris) : dernier cours ÷ dernière clôture de l'année passée. L'année suit le calendrier, comme pour le portefeuille : le 1er janvier, les cryptos (cotées tous les jours) ont déjà bougé, les ETF (bourses fermées) sont à 0 %.

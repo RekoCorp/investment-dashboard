@@ -1326,6 +1326,8 @@ def test_suivi_portefeuille_annee_par_annee():
     assert abs(chaine - S["total"]["perf"]) < 0.05                          # les années s'enchaînent jusqu'au total
     if S["lignes"][-1].get("sans_seance"):                                  # 1er janvier : aucune séance, rien à tabuler
         assert P["tableau"] == [] and S["lignes"][-1]["perf"] == 0
+    elif not P["tableau"]:
+        raise AssertionError("une séance a eu lieu cette année : le tableau de l'année en cours doit exister")
     else:
         rb = next(l for l in P["tableau"] if l["nom"] == "Rééquilibré")
         assert abs(rb["perf"] - S["lignes"][-1]["perf"]) < 0.01             # tableau de l'année = ligne de l'année en cours
@@ -1567,3 +1569,64 @@ def test_depuis_le_1er_janvier_cryptos_et_secteurs(monkeypatch):
     assert p["crypto"]["annee"] == p["themes"]["annee"] == p["portefeuille"]["annee"]
     page = (Path(__file__).parent.parent / "templates" / "index.html").read_text(encoding="utf-8")
     assert page.count(">Depuis le 1er janv.</th>") == 2
+
+
+
+def test_tableau_de_l_annee_des_la_premiere_seance(monkeypatch):
+    """Début d'année (02/01/2027 : ce test échouait selon le jour, le tableau n'apparaissait qu'après 3 séances). Aucune
+    séance : tableau vide ; une seule séance : tableau présent (performance, sans volatilité) ; ensuite : tout."""
+    from tdb import calculs
+    monkeypatch.setattr(calculs, "annee_en_cours", lambda fin, aujourd_hui=None: max(fin.year, 2027))
+    for jours, attendu in ((0, 0), (1, 6), (5, 6)):
+        j = pd.bdate_range("2025-01-02", "2026-12-31").append(pd.bdate_range("2027-01-04", periods=jours) if jours else pd.DatetimeIndex([]))
+        rng = np.random.default_rng(7)
+        prix = pd.DataFrame({n: 100 * np.exp(np.cumsum(rng.normal(0, 0.01, len(j)))) for n in ("A", "B", "C", "D")}, index=j)
+        v, w = calculs.simuler(prix, np.array([.25] * 4), [4, 10], True)
+        an = calculs.annee_en_cours(prix.index[-1])
+        base = prix.index[prix.index <= pd.Timestamp(an - 1, 12, 31)][-1]
+        pa = prix[prix.index >= base]
+        assert (len(pa) >= 2) == (jours > 0)
+        stats = calculs.stats(v[v.index >= base] / float(v.loc[base]) * 100, 252)
+        if jours == 1:
+            assert stats["vol"] is None and stats["perte_max"] is None and stats["perf"] is not None
+        if jours:
+            assert abs(stats["perf"] - (v.iloc[-1] / v.loc[base] - 1) * 100) < 1e-9
+
+
+import pytest
+
+
+@pytest.mark.parametrize("fin,aujourd_hui", [
+    ("2026-12-31", "2027-01-01"),   # 1er janvier, bourses fermées : aucune séance dans l'année
+    ("2026-12-31", "2027-01-03"),   # premier week-end de l'année
+    ("2027-01-04", "2027-01-04"),   # première séance
+    ("2027-01-05", "2027-01-05"),   # deuxième séance
+    ("2027-04-01", "2027-04-01"),   # jour de rééquilibrage
+    ("2027-10-01", "2027-10-01"),   # second rééquilibrage
+    ("2027-12-31", "2027-12-31"),   # dernier jour de l'année
+])
+def test_calendrier_complet_sans_bug(monkeypatch, fin, aujourd_hui):
+    """Tout le projet rejoué aux dates critiques de l'année (02/01/2027 : les bugs de calendrier n'apparaissaient qu'en
+    production, le jour J). Aucune erreur, et les règles que le vérificateur contrôle sont tenues à chaque date."""
+    from tdb import donnees, demo
+    auj = pd.Timestamp(aujourd_hui)
+    monkeypatch.setattr(calculs, "annee_en_cours", lambda f, aujourd_hui=None: max(f.year, auj.year))
+    cfg = donnees.charger_config()
+    d, etats = demo.generer(cfg, fin=pd.Timestamp(fin))
+    d = donnees.prolonger_escaliers(d, etats)
+    ev = controles.evaluer(etats, d, cfg["reglages"])
+    p = calculs.construire(cfg, controles.affichables(d, ev), ev, True, "test")
+    P, S = p["portefeuille"], p["portefeuille"]["suivi"]
+    an = auj.year
+    assert P["annee"] == an and S["lignes"][-1]["nom"].startswith(str(an)) and S["lignes"][-1]["en_cours"]
+    assert S["graphique_annee"]["titre"].startswith(f"Année {an}")
+    seance = pd.Timestamp(fin) > pd.Timestamp(an - 1, 12, 31)
+    assert bool(P["tableau"]) == seance and bool(S["lignes"][-1].get("sans_seance")) == (not seance)
+    for l in (S["mois"], S["lignes"][-1], S["total"]):                 # la somme des apports = la performance, toujours
+        assert l["poches"] and abs(sum(x["apport"] for x in l["poches"]) - l["perf"]) < 0.01, l["nom"]
+    chaine = np.prod([1 + l["perf"] / 100 for l in S["lignes"]]) * 100 - 100
+    assert abs(chaine - S["total"]["perf"]) < 0.01                         # les années s'enchaînent jusqu'au total
+    for t in (p["crypto"]["tableau"], p["themes"]["tableau"]):
+        assert all(l.get("ytd") is not None for l in t)
+    if not seance:
+        assert all(abs(l["ytd"]) < 1e-9 for l in p["themes"]["tableau"] if "bitcoin" not in l["nom"])
