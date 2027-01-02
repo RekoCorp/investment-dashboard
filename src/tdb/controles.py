@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from . import horloge
 
 GROUPES_NIVEAU = {"taux10", "inflation", "avance", "cycle_us", "taux3m", "bigmac", "fmi_croissance", "fmi_chomage", "fmi_dette", "fmi_solde", "fmi_courant", "fmi_inflation", "fmi_primaire", "bm_stabilite", "bm_dependance", "energie", "zone_euro", "fmi_depenses", "credit"}  # variations en points, pas en %
 
@@ -37,7 +38,7 @@ def sauts(s: pd.Series, groupe: str, sigma: float, fenetre_jours: int = 400, rel
 
 def evaluer(etats: list, donnees: dict, reglages: dict, aujourd_hui: pd.Timestamp | None = None) -> list:
     c = reglages["controles"]
-    aujourd_hui = aujourd_hui or pd.Timestamp.today().normalize()
+    aujourd_hui = aujourd_hui or horloge.aujourd_hui()
     out = []
     for e in etats:
         e = dict(e)

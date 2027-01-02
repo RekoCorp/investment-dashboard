@@ -118,8 +118,9 @@ def test_simulation_reequilibrage():
 def test_date_jamais_future():
     s = pd.Series([1.0, 2.0], index=pd.DatetimeIndex(["2026-12-14", "2026-12-15"]))
     assert calculs.hebdo(s).index.max() == pd.Timestamp("2026-12-15")
-    futur = pd.Series([1.0], index=[pd.Timestamp.today().normalize() + pd.Timedelta(days=20)])
-    assert calculs.pts(futur)[0][0] == pd.Timestamp.today().strftime("%Y-%m-%d")   # l'affichage ne montre jamais le futur
+    from tdb import horloge
+    futur = pd.Series([1.0], index=[horloge.aujourd_hui() + pd.Timedelta(days=20)])
+    assert calculs.pts(futur)[0][0] == horloge.aujourd_hui().strftime("%Y-%m-%d")   # l'affichage ne montre jamais le futur
 
 
 def test_mois_alignes_quel_que_soit_le_jour():
@@ -385,7 +386,8 @@ def test_disposition_identique_pour_tous_les_pays():
 def test_source_en_retard_cede_la_place(monkeypatch):
     from tdb import donnees, sources as S
     vieux = pd.Series([1.0, 2.0], index=pd.to_datetime(["2023-10-01", "2023-11-01"]))
-    neuf = pd.Series([1.0, 3.0], index=[pd.Timestamp.today().normalize() - pd.Timedelta(days=60), pd.Timestamp.today().normalize() - pd.Timedelta(days=30)])
+    from tdb import horloge
+    neuf = pd.Series([1.0, 3.0], index=[horloge.aujourd_hui() - pd.Timedelta(days=60), horloge.aujourd_hui() - pd.Timedelta(days=30)])
     monkeypatch.setitem(S.SOURCES, "fred", lambda **k: vieux)
     monkeypatch.setitem(S.SOURCES, "bis_taux", lambda **k: neuf)
     monkeypatch.setattr(donnees, "sauver", lambda *a: None)
@@ -1556,13 +1558,14 @@ def test_depuis_le_1er_janvier_cryptos_et_secteurs(monkeypatch):
     """Colonne « depuis le 1er janvier » : dernier cours ÷ dernière clôture de l'année passée. Le 1er janvier, une
     crypto (cotée tous les jours) a déjà bougé, un ETF (bourse fermée) est à 0 % ; une série trop récente n'a rien."""
     from tdb import calculs
-    monkeypatch.setattr(calculs, "annee_en_cours", lambda fin, aujourd_hui=None: max(fin.year, 2027))
+    monkeypatch.setenv("TDB_AUJOURDHUI", "2027-01-01")
     crypto = pd.Series([100.0, 110.0, 99.0], index=pd.to_datetime(["2026-12-30", "2026-12-31", "2027-01-01"]))
     assert abs(calculs.depuis_janvier(crypto) - (99 / 110 - 1) * 100) < 1e-9
     etf = pd.Series([50.0, 52.0], index=pd.to_datetime(["2026-12-29", "2026-12-30"]))
     assert calculs.depuis_janvier(etf) == 0.0
     neuve = pd.Series([1.0, 2.0], index=pd.to_datetime(["2027-01-01", "2027-01-02"]))
     assert calculs.depuis_janvier(neuve) is None
+    monkeypatch.setenv("TDB_AUJOURDHUI", "2026-12-18")          # retour à la date fixe des tests
     cfg, ev, p = _payload_demo()
     for t in (p["crypto"]["tableau"], p["themes"]["tableau"]):
         assert t and all("ytd" in l for l in t) and all(l["ytd"] is not None for l in t)
@@ -1610,7 +1613,7 @@ def test_calendrier_complet_sans_bug(monkeypatch, fin, aujourd_hui):
     production, le jour J). Aucune erreur, et les règles que le vérificateur contrôle sont tenues à chaque date."""
     from tdb import donnees, demo
     auj = pd.Timestamp(aujourd_hui)
-    monkeypatch.setattr(calculs, "annee_en_cours", lambda f, aujourd_hui=None: max(f.year, auj.year))
+    monkeypatch.setenv("TDB_AUJOURDHUI", aujourd_hui)           # toute l'horloge du projet, pas seulement l'année
     cfg = donnees.charger_config()
     d, etats = demo.generer(cfg, fin=pd.Timestamp(fin))
     d = donnees.prolonger_escaliers(d, etats)

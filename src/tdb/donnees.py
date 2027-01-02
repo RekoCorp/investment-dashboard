@@ -10,6 +10,7 @@ import pandas as pd
 import yaml
 
 from . import sources as S
+from . import horloge
 
 RACINE = Path(__file__).resolve().parents[2]
 CONFIG = RACINE / "config"
@@ -176,7 +177,7 @@ def recuperer_serie(groupe: str, cle: str, defn: dict, debut: str, tolerance: fl
             params = {k: v for k, v in src.items() if k not in ("type", "echelle", "glissement_annuel", "chainer_mensuel")}
             s = _appliquer(src, f(debut=debut, **params))
             seuil = defn.get("fraicheur_jours") or (fraicheur or {}).get(etat["frequence"])
-            age = (pd.Timestamp.today().normalize() - s.index[-1]).days if len(s) else 10 ** 6
+            age = (horloge.aujourd_hui() - s.index[-1]).days if len(s) else 10 ** 6
             en_retard = seuil is not None and age > int(seuil) and not _oui(defn.get("escalier"))
             resultats.append((i, src, s))
             if en_retard and i < len(defn.get("sources", [])) - 1:
@@ -200,7 +201,7 @@ def recuperer_serie(groupe: str, cle: str, defn: dict, debut: str, tolerance: fl
         etat["source"] = S.libelle(src)
         etat["secours"] = i > 0
         if _oui(defn.get("completer_recent")) and i == 0 and len(s) and \
-                s.index[-1] < pd.Timestamp.today().normalize() - pd.offsets.BDay(1):
+                s.index[-1] < horloge.aujourd_hui() - pd.offsets.BDay(1):
             for src2 in defn.get("sources", [])[1:]:
                 try:
                     p2 = {k: v for k, v in src2.items() if k not in ("type", "echelle", "glissement_annuel", "chainer_mensuel")}
@@ -290,7 +291,7 @@ def recuperer_etf(poche: dict, debut: str) -> tuple[pd.Series | None, dict]:
         etat["source"] = f"Yahoo {ticker} ({devise})"
         etat["devise"] = devise
         if poche.get("cnbc") and devise.upper() == "EUR" and len(s) and \
-                s.index[-1] < pd.Timestamp.today().normalize() - pd.offsets.BDay(1):
+                s.index[-1] < horloge.aujourd_hui() - pd.offsets.BDay(1):
             try:
                 s, info = completer_recent(s, S.cnbc(poche["cnbc"], debut=debut), f"CNBC {poche['cnbc']}")
                 if info:
@@ -357,7 +358,7 @@ def tout_recuperer(cfg: dict) -> tuple[dict, list]:
 
 def prolonger_escaliers(donnees: dict, etats: list) -> dict:
     """Une série « en escalier » (ex. taux de dépôt de la BCE) ne publie qu'aux changements : sa dernière valeur reste en vigueur."""
-    aujourd_hui = pd.Timestamp.today().normalize()
+    aujourd_hui = horloge.aujourd_hui()
     out = dict(donnees)
     for e in etats:
         k = (e["groupe"], e["cle"])

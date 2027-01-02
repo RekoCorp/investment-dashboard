@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from tdb import calculs, controles, donnees  # noqa: E402
+from tdb import calculs, controles, donnees, horloge  # noqa: E402
 
 PROBLEMES: list[str] = []
 NB_OK = 0
@@ -48,7 +48,7 @@ TROU_MAX = {"D": 15, "M": 70, "Q": 200, "S": 400, "A": 800}
 
 def integrite(d: dict, evals: list, raccords: set = frozenset()) -> None:
     print("\n## 1. Intégrité de chaque série")
-    aujourd_hui = pd.Timestamp.today().normalize()
+    aujourd_hui = horloge.aujourd_hui()
     freq = {(e["groupe"], e["cle"]): e.get("frequence", "D") for e in evals}
     for (g, k), s in sorted(d.items()):
         nom = f"{g}/{k}"
@@ -169,7 +169,7 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         for k in ("croissance", "dette"):
             if k in sante:
                 an = int(sante[k]["periode"][:4])
-                ok(an <= pd.Timestamp.today().year - 1, f"{cle} FMI {k}", f"année {an} = prévision ?")
+                ok(an <= horloge.aujourd_hui().year - 1, f"{cle} FMI {k}", f"année {an} = prévision ?")
         # 2g. règle des cadrans recalculée : (actions ÷ Brent en monnaie locale), moyenne 12 mois ÷ moyenne 84 mois − 1
         g = {x["id"]: x for x in pz["graphiques"]}
         rc = g.get(f"{cle}_rcroiss")
@@ -219,7 +219,7 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         u = w * 100 / df.iloc[0].values
         deja = set()
         fin = df.index[-1]
-        an_cours = max(fin.year, pd.Timestamp.now(tz="Europe/Paris").year)   # l'année suit le calendrier de Paris
+        an_cours = max(fin.year, horloge.aujourd_hui().year)   # l'année suit le calendrier de Paris
         base = df.index[df.index <= pd.Timestamp(an_cours - 1, 12, 31)]
         base = base[-1] if len(base) else df.index[0]
         u_base = v_base = None
@@ -339,7 +339,7 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
         mq = bq.groupby(bq.index.to_period("M")).mean()
         mm = bm.groupby(bm.index.to_period("M")).mean()
         j = pd.concat([mm, mq], axis=1, join="inner").dropna()
-        j = j[j.index >= (pd.Timestamp.today() - pd.Timedelta(days=3 * 365)).to_period("M")]
+        j = j[j.index >= (horloge.aujourd_hui() - pd.Timedelta(days=3 * 365)).to_period("M")]
         if len(j):
             e = (j.iloc[:, 0] / j.iloc[:, 1] - 1).abs()
             # comptant (EIA) contre contrat à terme (Yahoo) : ils divergent en période de tension (avril 2026 : 14,5 %) ;
@@ -399,7 +399,7 @@ def recalculs(cfg: dict, d: dict, evals: list, p: dict) -> None:
 
     # 2j quater. tableaux des cryptomonnaies (en dollars) et de l'hypercroissance (en euros) : année en cours et 1 an,
     # recalculés depuis les séries brutes ; l'année suit le calendrier de Paris
-    an_c = pd.Timestamp.now(tz="Europe/Paris").year
+    an_c = horloge.aujourd_hui().year
     def ytd_1an(s):
         s = s.dropna()
         an_ = max(s.index[-1].year, an_c)

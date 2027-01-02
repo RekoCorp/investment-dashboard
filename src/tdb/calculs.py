@@ -7,6 +7,8 @@ import math
 import numpy as np
 import pandas as pd
 
+from . import horloge
+
 REGIMES = ["Boom déflationniste", "Boom inflationniste", "Récession inflationniste", "Récession déflationniste"]
 COULEURS_CRYPTO = {"btc": "#f7931a", "eth": "#2f6fdf", "sol": "#8e44ec"}     # bitcoin orange, ethereum bleu, solana violet
 COULEURS_ZONES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647", "#8a6d3b",
@@ -48,7 +50,7 @@ def annee_en_cours(fin: pd.Timestamp, aujourd_hui: pd.Timestamp | None = None) -
     """L'année en cours suit le calendrier (heure de Paris), pas le dernier cours de bourse : le 1er janvier, la nouvelle
     année commence à 0 %, même si aucune bourse n'a encore ouvert (le 1er janvier est férié partout)."""
     if aujourd_hui is None:
-        aujourd_hui = pd.Timestamp.now(tz="Europe/Paris").tz_localize(None)
+        aujourd_hui = horloge.aujourd_hui()
     return max(fin.year, aujourd_hui.year)
 
 
@@ -56,7 +58,7 @@ def pts(s: pd.Series | None, n: int = 4) -> list:
     if s is None:
         return []
     s = s.replace([np.inf, -np.inf], np.nan).dropna()
-    auj = pd.Timestamp.today().normalize()
+    auj = horloge.aujourd_hui()
     return [[min(d, auj).strftime("%Y-%m-%d"), float(f"{v:.{n}g}")] for d, v in s.items()]   # jamais de date future affichée
 
 
@@ -378,7 +380,7 @@ def stats(v: pd.Series, periodes_par_an: int = 52) -> dict:
 
 
 def verifier_regles(ctx: Contexte, derive: list, mois_reeq: list) -> list:
-    out, today = [], pd.Timestamp.today().normalize()
+    out, today = [], horloge.aujourd_hui()
     for r in (ctx.cfg.get("regles") or {}).get("regles", []):
         t = r.get("type")
         it = {"nom": r["nom"], "type": t}

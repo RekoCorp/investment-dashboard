@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from . import horloge
 
 NIVEAUX = {
     "matieres": {"brent_usd": (25, 0.35, 0.03), "or_usd": (285, 0.16, 0.09),
@@ -95,7 +96,7 @@ FIN_BOURSES = {"jp": 41000, "cn": 3950, "hk": 21500, "kr": 2700, "tw": 23000, "a
 
 def generer(cfg: dict, fin: pd.Timestamp | None = None, graine: int = 7) -> tuple[dict, list]:
     rng = np.random.default_rng(graine)
-    fin = fin or pd.Timestamp.today().normalize() - pd.Timedelta(days=1)
+    fin = fin or horloge.aujourd_hui() - pd.Timedelta(days=1)
     debut = str(cfg["reglages"]["historique_debut"])
     jd, mois = _jours(debut, fin), pd.date_range(debut, fin, freq="MS")
     trim = pd.date_range(debut, fin, freq="QS")

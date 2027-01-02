@@ -2,6 +2,14 @@
 
 Du plus récent au plus ancien. L'état actuel du projet est décrit dans le [README](README.md) ; la fiabilité des données, dans [AUDIT.md](AUDIT.md). Les sections anciennes décrivent le projet tel qu'il était à leur date.
 
+## Tests à date fixe : plus d'échec « pour rien » (02/01/2027)
+
+- **Cause de fond des relevés bloqués** (28/12, 02/01…) : les tests utilisaient des données simulées qui s'arrêtaient à la date du jour. Chaque relevé testait une situation différente, et le jour où elle tombait sur un cas particulier, un test échouait et bloquait la publication alors que les vraies données étaient justes.
+- **Une seule horloge** (`src/tdb/horloge.py`, heure de Paris) pour tout ce qui dépend de la date : année en cours, fraîcheur des données, affichage, vérificateur. Avant, certains calculs lisaient l'heure de Paris et d'autres celle du serveur (UTC).
+- **Les tests tournent à une date fixe** (`tests/conftest.py`, vendredi 18/12/2026) : mêmes résultats chaque jour. Les dates délicates restent testées exprès, en fixant l'horloge à chacune (7 dates du calendrier).
+- Preuve : la suite complète rejouée en faisant croire au système qu'on est le 01/01/2027, le 04/01/2027, le 01/04/2027, le 31/12/2027 et le 29/02/2028 : 118 tests réussis à chaque fois.
+- Les bibliothèques restaient figées (`requirements.txt`) : aucune mise à jour nocturne ne peut changer le résultat.
+
 ## Relevés bloqués le 02/01/2027 : les pièges du calendrier traités à la racine
 
 - **Symptôme** : relevés de 6 h, 8 h et 11 h non publiés (e-mail « Some jobs were not successful ») ; la page est restée sur le relevé précédent, données justes.
